@@ -47,6 +47,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0251](0251-money-lead-scope.md) | Refunds, the ledger and event cancellation follow the event's current team | Addendum A (teams) | `tests/db/money/teams.test.ts` |
 | [0252](0252-money-refunded-order-state.md) | A refunded order is 409 `invalid_order_state`; a replayed key answers before the state check | Follow-up T3 (C-378) | `tests/db/money/refunds.test.ts` |
 | [0253](0253-money-fees-tax-refunds.md) | Refunds, event cancellation and the ledger summary carry fees and tax | Addendum B (fees and tax) | `tests/db/money/identity.test.ts` |
+| [0254](0254-money-ledger-one-snapshot.md) | The ledger page and its summary are read in one statement, so one snapshot | holdout C-402 | `tests/db/money/ledger.test.ts` |
 
 ## door
 
@@ -59,7 +60,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0350](0350-webhooks-delivery-and-ssrf.md) | Webhook delivery from a leased outbox, pinned to the checked address | initial spec | `tests/db/webhooks/webhooks.test.ts` |
-| [0351](0351-webhooks-unresolvable-hosts.md) | Unresolvable webhook hosts: accepted at registration unless the name marks them internal | organiser answer 12:11 | `tests/unit/webhooks/names.test.ts` |
+| [0351](0351-webhooks-unresolvable-hosts.md) | Unresolvable webhook hosts: accepted at registration unless the name marks them internal | Answered by Pierre (organizer), 12:11 PM | `tests/unit/webhooks/names.test.ts` |
 | [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | `tests/db/webhooks/webhooks.test.ts` |
 | [0353](0353-webhooks-special-use-ranges.md) | Webhook targets: special-use address ranges are blocked, and host names are canonicalised before the name rules | Security review (Gemini audit 15:57 item 10) | `tests/unit/webhooks/address.test.ts` |
 

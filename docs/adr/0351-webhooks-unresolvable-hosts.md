@@ -1,7 +1,7 @@
 # 0351. Unresolvable webhook hosts: accepted at registration unless the name marks them internal
 
 ## Status
-Accepted, 2026-12-05. Trigger: organiser answer at 12:11 recorded in docs/spec/ambiguities.md ("Webhook host that does not resolve at registration"). Supersedes the last bullet of [0350](0350-webhooks-delivery-and-ssrf.md).
+Accepted, 2026-12-05. Trigger: Answered by Pierre (organizer) at 12:11 PM, recorded in docs/spec/ambiguities.md ("Webhook host that does not resolve at registration"). Supersedes the last bullet of [0350](0350-webhooks-delivery-and-ssrf.md).
 
 ## Context
 The spec rejects "URLs whose host resolves to any loopback, private, link-local or cloud metadata address ... both when registering and at delivery time." It says nothing about a host that resolves to nothing. The organisers said either reading is fine; the lead chose to accept it (201), since tests may register made-up hosts to check list and delete. Accepting every unresolvable name has a cost: on a machine with no outbound DNS, names that exist only to point inward (`metadata.google.internal`, `127.0.0.1.nip.io`, `localtest.me`) also fail to resolve, and would then be stored although every resolver that can see them returns a blocked address.

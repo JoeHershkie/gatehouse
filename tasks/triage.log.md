@@ -227,3 +227,4 @@ Highest first. Tick the box and add the commit when done.
 | main (5cd0654) | Transfers T1 done | done |
 | testwriteredge.needs F2 (local) | 150 one-unit lines refused by a 100-item cap | task: orders T6 |
 | testwriteredge.needs A3 to A5 | Assumptions | taken by docs |
+| main (0e7c1f6) | Orders T6: up to 10,000 lines | done (testwriteredge F2) |

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
-import type { IncomingMessage } from "node:http";
+import { type IncomingMessage, STATUS_CODES } from "node:http";
+import type { Socket } from "node:net";
 import { join } from "node:path";
-import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import Fastify, { type ConnectionError, type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
 import swagger from "@fastify/swagger";
 import { authenticate } from "./shared/auth.ts";
@@ -14,6 +15,36 @@ import { INVALID_JSON, UNSUPPORTED_BODY } from "./shared/validate.ts";
 
 export const JSON_BODY_LIMIT = 1_048_576;
 export const MULTIPART_FILE_LIMIT = 5 * 1_048_576;
+export const REQUEST_TIMEOUT_MS = 60_000;
+
+/** Sent on every response unless the route set its own value (the cover image sets its own caching). */
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "cross-origin-resource-policy": "same-origin",
+  "cache-control": "no-store",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+} as const;
+
+/** Requests Node rejects before Fastify sees them (headers too large, malformed HTTP, timed out) still
+ * get the spec's error body. */
+function clientError(err: ConnectionError, socket: Socket): void {
+  if (err.code === "ECONNRESET" || socket.destroyed) return;
+  const tooLarge = err.code === "HPE_HEADER_OVERFLOW";
+  const timedOut = err.code === "ERR_HTTP_REQUEST_TIMEOUT";
+  const status = tooLarge ? 413 : 400;
+  const body = JSON.stringify(
+    tooLarge
+      ? errorBody("payload_too_large", "Request headers too large")
+      : errorBody("validation_error", timedOut ? "Request timed out" : "Malformed request"),
+  );
+  if (socket.writable && socket.bytesWritten === 0) {
+    socket.end(
+      `HTTP/1.1 ${status} ${STATUS_CODES[status] ?? ""}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
+    );
+  } else {
+    socket.destroy();
+  }
+}
 
 const MODULES_DIR = join(import.meta.dirname, "modules");
 
@@ -104,6 +135,8 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
     genReqId: () => randomUUID(),
     requestIdHeader: false,
     bodyLimit: JSON_BODY_LIMIT,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    clientErrorHandler: clientError,
     routerOptions: { maxParamLength: 300 },
     frameworkErrors: (err: FastifyError, _req: FastifyRequest, reply: FastifyReply) => {
       if (err.code === "FST_ERR_MAX_PARAM_LENGTH") void reply.code(404).send(errorBody("not_found", "Not found"));
@@ -113,6 +146,10 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
   app.decorateRequest("user", null);
   app.decorateRequest("token", null);
   app.setValidatorCompiler(() => () => true);
+  app.addHook("onSend", async (_req, reply, payload) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!reply.hasHeader(name)) void reply.header(name, value);
+    return payload;
+  });
 
   app.removeAllContentTypeParsers();
   app.addContentTypeParser("application/json", { parseAs: "string" }, (_req, body, done) => {

@@ -1,7 +1,7 @@
 import { newId, newTicketCode } from "./ids.ts";
 import { one, type Queryable } from "./db.ts";
 import type { EventRow, OrgRow, TicketRow, TicketTypeRow, UserRow } from "./serialize.ts";
-import type { Role } from "./types.ts";
+import type { Role, WebhookEventType } from "./types.ts";
 
 // Test data builders: one per entity, with defaults. Tests override only what they care about.
 // They write rows directly and are for database tests only, never for app code.
@@ -74,5 +74,19 @@ export async function buildCompTicket(db: Queryable, tt: TicketTypeRow, orgId: s
     [newId(), tt.id, tt.event_id, orgId, o.email ?? `guest-${unique()}@example.test`, o.name ?? "Guest", newTicketCode()],
   );
   if (!row) throw new Error("buildCompTicket failed");
+  return row;
+}
+
+export async function buildWebhook(
+  db: Queryable,
+  orgId: string,
+  o: Partial<{ url: string; events: WebhookEventType[]; secret: string }> = {},
+): Promise<{ id: string; org_id: string }> {
+  const row = await one<{ id: string; org_id: string }>(
+    db,
+    "INSERT INTO webhooks (id, org_id, url, event_types, secret) VALUES ($1, $2, $3, $4, $5) RETURNING id, org_id",
+    [newId(), orgId, o.url ?? "http://93.184.215.14/hook", o.events ?? ["order.paid"], o.secret ?? `secret-${unique()}`],
+  );
+  if (!row) throw new Error("buildWebhook failed");
   return row;
 }

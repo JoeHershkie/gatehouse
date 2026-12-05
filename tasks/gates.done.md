@@ -21,3 +21,13 @@ Landed on main: 0fa9957, d86b4db (scripts), 46fe0c7 (auth.sh fix), 3e4a952 (ADR 
 ## Stubbed or not done
 - No webhook load script: the acceptance list does not ask for one, and the conformance webhook concurrency test already needs a receiver named in `WEBHOOK_ALLOWED_HOSTS`.
 - `gates/gates.env` unchanged: the lead's values (port 8080, `/api/health`, `/openapi.json`) are right for this spec, and no script needs a variable passed in.
+
+## Follow-ups T1, T2, T3 and the triage answer (2026-12-05)
+Landed on main: 4c23e7f (T1: graders' boot), 4a9059c and db56610 (T2: auth.sh and auth.sh.example passwords generated at run time), 195e329 (T3: gitleaks `--log-opts=HEAD -v` and `gates/gate.sh selftest`), 38721ee (the zero-commit guard never matched gitleaks' colour-coded "0 commits scanned"; self-test case first failed, then passed), a02d4fd (`all` starts with the self-test), b89cee7 (README rows), plus needs items.
+
+- T1: `all` and `suites` run the bare-boot conformance step unchanged, then `graders-boot` (same clone, project and port, fresh volumes, `GATE_GRADER_ENV` from `gates/gates.env` added; it fails if the app container did not receive each variable, checked with `docker inspect`), `conformance-graders` (the suite with the same variables set) and `conformance-restart` (`CONFORMANCE_RESTART=1 node --test tests/conformance/expiry/restart.test.ts` alone; PASS with a note when the file is absent). `gates/gate.sh graders` runs only those from a fresh clone. Negative check: `GATE_GRADER_ENV="ORDER_HOLD_SECONDS=5 GATE_PROBE_NOT_IN_COMPOSE=1" gates/gate.sh graders` fails `graders-boot` (exit 24) naming the variable.
+- Evidence, `gates/gate.sh all` on main b89cee7: selftest, semgrep, gitleaks (126 commits of HEAD), trivy, boot, image-*, all seven load scripts, ZAP, graders-boot and conformance-restart (2/2) PASS; fuzz WARN; conformance and conformance-graders FAIL on app/test disagreements outside this lane (needs 4 and 5). Under the graders' variables only 3 tests skip (two restart tests, which run in conformance-restart, and the 24 h token test), so webhook delivery, expiry, waitlist and retry tests now run.
+- T3 self-test: a token only on a side branch passes, the same token in HEAD's history fails, a repo with no commits fails. The old every-ref invocation flagged the side-branch token.
+
+## Not done in this lane
+- The `C-536` order-creation p95 under a 5 s hold (508 ms) and `C-052 C-143` staff 404 vs 403 are app or test changes, filed in needs 4 and 5.

@@ -91,3 +91,7 @@ Highest first. Tick the box and add the commit when done.
 | lead-security.needs 5 | gate.sh image step | info |
 | gates (4a9059c, 4c23e7f) | T1 graders boot and T2 auth.sh password | done; auth.sh.example and README.md now on the gates Owns line |
 | money.needs 5 | Resolved | done (8d4e61e) |
+| testwritersec.needs N2 (worktree) | Precedence tests built to the withdrawn reading | task: testwritersec.md Follow-up T1 (flip to 404 for a missing sub-resource) |
+| testwritersec assumptions A1 to A4 | Staff self-removal 403, non-Bearer 401, body ids ignored, query ids never widen | taken by docs |
+| testwriter.needs (worktree, dc37fbf) | Staff 403 on missing target still on main | info: measured before the reverts (da86f7e, 8d4e61e); identity T4 still open for members |
+| money (37a1822, 7d004e6) | T2 tests and dispute resolved | done |

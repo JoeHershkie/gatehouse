@@ -10,3 +10,6 @@
   - In docs/spec/clauses.json change only `uncovered_at_most`, to the real uncovered count `python3 scripts/trace_check.py` prints. After every rebase, recompute it: a conflict on that line is resolved by taking the new real count.
   - Same runner and conventions as tasks/testwriter.md: node:test, titles start with the clause ids, base URL from CONFORMANCE_BASE_URL, then BASE_URL, then http://localhost:8080, every test makes its own users and orgs.
 - ADR: 0500-0519
+
+## Follow-up T1 (from triage, answer to needs N2): flip the "whether or not" precedence tests
+- The decision you followed was withdrawn at 12:37 (see `docs/spec/ambiguities.md`, "Owner-only routes on a sub-resource", corrected). SPEC.md: "When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409." Staff naming a sub-resource that does not exist (cancel, refunds, webhooks delete and deliveries, members PATCH and DELETE on a non-member) get 404; staff on one that exists get 403. Flip the three "... whether or not ..." tests in `tests/conformance/tenancy/precedence.test.ts` to that before landing. Your A1 to A4 assumptions stand.

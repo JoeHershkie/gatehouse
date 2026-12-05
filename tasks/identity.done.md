@@ -42,3 +42,12 @@ None.
 
 ## Stubs
 None.
+
+## Follow-up T7 (login password over 1,024 characters): done, landed ba04427
+- Login checks the password against the same TypeBox `maxLength` registration uses (`mayBeStoredPassword` in `schemas.ts`, code points, before NFC). A longer one skips the user lookup and scrypt and settles as a failed login: 401 `unauthenticated`, the same body as any failed login, counted toward the lockout. With an oversized email as well, nothing is hashed (that path records nothing, as in T3). A non-string password is still 400. ADR 0100 amended in place.
+- Held by database tests that count `scrypt` calls through `syncBuiltinESMExports`. They failed before the change (12 calls and 1 call, where 0 are expected): "a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout" (100 KB password, ten of them lock the account) and "a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed". A unit test checks that the login bound and registration's agree for ASCII, Latin-1 and astral characters at 10, 1,023, 1,024, 1,025, 2,048 and 102,400 characters.
+- On the stack (wt-identity): 100 KB passwords get 401 in about 6 ms. Ten of them, the last being 1,025 emoji, lock the email: a wrong password and then the right one both get 429. A non-string password gets 400, and a 1,024-emoji password registers (201) and logs in (200). The app log has no warnings.
+- Conformance at ba04427: the 18 files naming identity clauses give 438 pass, 4 skip, 0 fail. Whole suite run once: 1,295 tests, 71 skip, 1 fail. The failure is C-536/C-546 "order creation p95 under 500 ms" (501 ms over 1,098 requests on a Mac shared with other stacks; orders lane, not identity).
+
+## Stubs
+None.

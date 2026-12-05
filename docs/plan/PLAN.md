@@ -24,3 +24,21 @@ Regenerated after Addendum A. Every new clause is failing until the teams routes
 1. **Teams module: tree and membership routes** (`src/modules/teams/`). The seven team routes, depth and cycle checks, subtree depth rewrite on move, delete rules, lead management limits, all under the org row lock. Turns green directly: C-572 to C-586, C-596, C-621 to C-637, C-658 to C-667. It unblocks every clause the suite sets up through teams (all the ones below).
 2. **Events on the policy, with `team_id`** (`src/modules/events/`). `orgAccess` and `requireVisibleEvent` on every org event route, the list filter in the query, `team_id` on create and update with the create and move rules. Turns green: C-587 to C-595, C-597 to C-601, C-607 to C-609, C-615, C-618, C-638 to C-647, C-668, C-669.
 3. **Other lanes' call sites** (their tasks' "Update (lead, 13:17)"), green once slice 1 is on main: door C-611 to C-614, C-670; orders C-610, C-616, C-619, C-620, C-673, C-675, C-676; money C-602, C-605, C-606, C-617, C-648 to C-650, C-671, C-677 to C-679; webhooks C-604, C-651 to C-657, C-672, C-680 to C-683; identity C-633 (cascade is in the schema), C-674.
+
+## Twist 2 (Addendum B: promo codes, fees and tax, reserved seats, transfers)
+
+Contract first (lead): migration 003, the eight error codes, `ticket.transferred`, every new field in `src/shared/serialize.ts`, and the per-ticket pricing function in `src/shared/pricing.ts` (ADR 0006). Then these lanes at once, each with its own `tasks/<lane>.md`:
+
+| Lane | Slice, in order | Addendum B section |
+|---|---|---|
+| orders (main builder) | 1. the order body (`promo_code`, seated lines) priced per ticket; 2. promo redemption and seat holds claimed in the order's transaction, released on every pending-order death; 3. the idempotency hash with the code and sorted seats; 4. free only at `total_cents` 0; 5. codes shown only to the current holder in order reads | 1, 2, 3, 4 |
+| promos | 1. create, list and edit routes; 2. the redemption seam (`findUsablePromo`, `claimRedemption`, release), race-safe on the counter CHECK and the per-user row | 1 |
+| money | 1. refunds pay price paid plus tax, event cancel adds the fee, `refunded_cents` per ticket; 2. ledger summary `fees_cents` and `tax_cents` | 2 |
+| seats | 1. seat rows and the public seat map; 2. all-or-nothing holds in one conditional UPDATE, freed seats to the head of the waitlist | 3 |
+| events | `fee_cents`, `tax_rate_bps`, seated ticket type creation and its PATCH limits | 2, 3 |
+| transfers | 1. holder-only `GET` and `POST .../transfer` in one conditional UPDATE with a new code; 2. `ticket.transferred` in the same transaction | 4 |
+| door | seat in check-in, attendees and export; seated CSV rows are row errors | 3, 4 |
+| gates | race scripts: promo redemptions, overlapping seats, transfers, the ledger with fees and tax | all |
+| testwriter, testwritersec | every new clause; the code-visibility and promo-route team matrices | all |
+
+Lock order in one transaction: event row, ticket type rows by id, promo row, seat rows by `lower(label)` (docs/spec/contract.md, ADR 0201).

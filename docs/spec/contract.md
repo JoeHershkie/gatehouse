@@ -130,4 +130,4 @@ One pure integer function prices a ticket: `discount = percent ? floor(price × 
 - `src/shared/pricing.ts` (lead): `priceTicket`, `sumOrderMoney`, `refundCents`.
 - `src/modules/seats/hold.ts` (lane seats): `createSeats`, `holdSeats` (all or nothing, 409 `seat_unavailable`), `holdNextSeat` (waitlist), `sellOrderSeats`, `releaseOrderSeats`, `releaseTicketSeats`, `seatLabelsByType`.
 - `src/modules/promos/redeem.ts` (lane promos): `findUsablePromo` (400 `invalid_promo_code`, locks the promo row `FOR NO KEY UPDATE` after the ticket type rows), `claimRedemption` (409 `promo_code_already_used`, then `promo_code_exhausted`), `releaseRedemptions` (called from `releaseHolds`, so every pending-order death releases).
-- Lock order in one transaction: event row, ticket type rows by id, promo row, seat rows by `lower(label)`.
+- Lock order in one transaction: event row, ticket type rows by id, promo row, seat rows by `lower(label)`. An order with a promo code or a seated line therefore locks its ticket type rows (`FOR NO KEY UPDATE`, by id) before the promo row, instead of the plain order's single counter UPDATE (docs/adr/0201).

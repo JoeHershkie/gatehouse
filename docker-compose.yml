@@ -10,6 +10,13 @@ x-db-env: &db-env
   DB_NAME: gatehouse
   DB_PASSWORD_FILE: /run/gatehouse-secrets/db_password
 
+# The services built from this repo run read-only, with no Linux capabilities and no privilege gain.
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp"]
+
 services:
   secrets:
     image: postgres:18-alpine
@@ -42,6 +49,7 @@ services:
 
   migrate:
     build: .
+    <<: *hardened
     command: ["node", "src/migrate.ts"]
     depends_on:
       db:
@@ -54,6 +62,7 @@ services:
 
   app:
     build: .
+    <<: *hardened
     depends_on:
       db:
         condition: service_healthy

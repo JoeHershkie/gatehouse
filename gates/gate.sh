@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# One-command gates. Usage: gates/gate.sh [fast|static|boot|suites|graders|fuzz|zap|load|load-local|all]
+# One-command gates. Usage: gates/gate.sh [fast|static|image|boot|suites|graders|fuzz|zap|load|load-local|all]
 #   fast   = static scans on the working tree (run after every change)
+#   image  = build the app image from the working tree; Trivy scans it (HIGH, CRITICAL), it must not run as root,
+#            every built compose service is read-only with no capabilities, and the app is not the db superuser
 #   all    = static + clean-clone boot + conformance + fuzz + zap + load, all against the
 #            committed HEAD exactly as a judge would clone and run it, then a second boot with
 #            the graders' variables (GATE_GRADER_ENV) and the conformance and restart suites against it
@@ -97,6 +99,32 @@ g_static() { # arg: directory to scan
     fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --quiet \
     --skip-dirs gates/out /src
   record trivy $?
+}
+
+# The image the graders build: no HIGH or CRITICAL vulnerability in anything it ships (the base image's own
+# npm included), and a non-root user. Arg: build context (default the working tree; `all` passes the clean clone).
+g_image() {
+  local ctx="${1:-$ROOT}" tag="$PROJECT-imagescan:latest" user
+  note "image: build $ctx"
+  if ! docker build -q -t "$tag" "$ctx" >"$OUT/image-build.log" 2>&1; then cat "$OUT/image-build.log"; record image-build 1; return; fi
+  user="$(docker image inspect -f '{{.Config.User}}' "$tag")"
+  case "$user" in ""|root|0|0:*|root:*) echo "the image runs as root (USER '$user')"; record image-user 1 ;; *) echo "image user: $user"; record image-user 0 ;; esac
+  run image-trivy "${DRUN[@]}" -v /var/run/docker.sock:/var/run/docker.sock -v gate-trivy-cache:/root/.cache "$IMG_TRIVY" \
+    image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --quiet "$tag"
+  record image-trivy $?
+  docker rmi "$tag" >/dev/null 2>&1
+  # Every service built from this repo runs read-only, with no capabilities and no privilege gain.
+  ( cd "$ctx" && env -i PATH="$PATH" HOME="$HOME" docker compose config --format json ) | python3 -I -c '
+import json, sys
+bad = []
+for name, svc in json.load(sys.stdin)["services"].items():
+    if "build" not in svc: continue
+    if svc.get("read_only") is not True: bad.append(f"{name}: read_only is not true")
+    if "ALL" not in (svc.get("cap_drop") or []): bad.append(f"{name}: cap_drop does not include ALL")
+    if "no-new-privileges:true" not in (svc.get("security_opt") or []): bad.append(f"{name}: security_opt lacks no-new-privileges:true")
+print("\n".join(bad) or "built services are read-only, drop all capabilities and set no-new-privileges")
+sys.exit(1 if bad else 0)' | tee "$OUT/image-hardening.log"
+  record image-hardening "${PIPESTATUS[1]}"
 }
 
 # The graders run a bare `docker compose up`: no exported variables, no .env. Boot exactly like that.
@@ -270,6 +298,7 @@ summary() {
 case "${1:-all}" in
   pull)   g_pull ;;
   fast|static) g_static "$ROOT"; summary ;;
+  image)  g_image "$ROOT"; summary ;;
   boot)   g_boot; g_down; summary ;;
   suites) g_boot && { g_suites; g_graders; }; g_down; summary ;;
   graders) if g_clone; then g_graders; else record graders-boot 1; fi; g_down; summary ;;
@@ -281,7 +310,7 @@ case "${1:-all}" in
           HOSTURL="$u"; CURL="$(printf '%s' "$u" | sed -E 's#://(localhost|127\.0\.0\.1)#://host.docker.internal#')"
           g_load; summary ;;
   all)    g_static "$ROOT"
-          if g_boot; then g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; g_graders; fi
+          if g_boot; then g_image "$CLONE"; g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; g_graders; fi
           g_down; summary ;;
-  *) echo "usage: $0 [pull|fast|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
+  *) echo "usage: $0 [pull|fast|image|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
 esac

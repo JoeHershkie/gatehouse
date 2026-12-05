@@ -187,3 +187,6 @@ Highest first. Tick the box and add the commit when done.
 | main (651daa0) | Door Twist 2: seat and money fields on attendees, export seat column | done (door T2 done) |
 | door.needs | csv-export tests still assert the C-471 header | resolved: ec85960 rewrote them for C-827 |
 | gates.needs 7 | Flaky `upload-limits.test.ts` in the land gate (one ECONNRESET of 60) | task: door T3 |
+| cloud audit A+B (f085f2f), 1 | Transfer keeps the old holder_name | task: transfers T1 |
+| cloud audit A+B, 2 | No cap on teams per org | refused: the spec states no limit, so a 400 at 1,001 would be a made-up rule; orgAccess loads one org's teams |
+| cloud audit A+B, 3 | Door twist 2 (seated import rows, attendee fields, export seat column through exportCell) | done in 651daa0; exportCsv runs every cell, seat included, through exportCell |

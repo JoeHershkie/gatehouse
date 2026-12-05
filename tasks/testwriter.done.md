@@ -8,9 +8,13 @@ Acceptance for spec-twist step 5 holds on lane-testwriter, rebased onto main at 
 - Readings the new tests assume are in `tasks/testwriter.needs.md`, "Twist 2".
 - Not done here: the caller x route code-visibility matrix and the promo-route Addendum A matrix belong to testwritersec (`tasks/testwritersec.md`, "Twist 2"); this suite has only the basics.
 
-## Follow-up T2 (lead, 15:28) and the open disputes: done
+## Follow-up T3 (lead, 15:28; was labelled T2) and the open disputes: done
 - `security/addendum-b.test.ts`: no body on GET or HEAD in the 401 tests; the injection test reads `items`, requires 200 and a list, and prints the response on failure. Disputes `promos.md` (1, 2) and `orders.md` (1) answered and resolved; `money.md` C-396/C-778 remainder routed to testwritersec (its folder).
 - Hold-sensitive load races fixed (C-406, C-407, C-408 hold the unit with a paid order; C-286 and C-420 skip under a hold below 60 s).
 - Rerun on main at c829b2d: every Addendum B clause passes; the remaining failures and their causes are in `tasks/testwriter.needs.md`, "Twist 2 rerun".
 - `python3 scripts/trace_check.py`: 852 of 852 active clauses tested; `uncovered_at_most` 0, `retired_tags_at_most` 0.
 - Perf file timeout (C-539) left alone, as the lead asked.
+
+## Follow-up T4 (lead, 16:10): D5 order-creation precedence: done
+- `tests/conformance/promo-precedence.test.ts`, one test per adjacent pair, each with both conditions at once and named "(D5, answered by Pierre 4:02 PM)": unknown code on a closed type is 400 `invalid_promo_code`; a used code on a closed type is `sales_closed`; a used and exhausted code is `promo_code_already_used`; an exhausted code on a sold-out type is `promo_code_exhausted`; an exhausted code on a sold seat is `promo_code_exhausted`. Each test first shows the losing error on its own, so a swapped order fails it.
+- 5 of 5 pass on main at d5227f1: the app already follows D5, so lane orders has nothing to do. `event_cancelled` is not paired: Pierre's answer does not place it.

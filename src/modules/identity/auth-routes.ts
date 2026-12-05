@@ -7,7 +7,7 @@ import { serializeUser, type UserRow } from "../../shared/serialize.ts";
 import { parse } from "../../shared/validate.ts";
 import { releaseLoginAttempt, reserveLoginAttempt } from "./lockout.ts";
 import { dummyHash, hashPassword, verifyPassword } from "./password.ts";
-import { LoginBody, RegisterBody } from "./schemas.ts";
+import { EMAIL_MAX, LoginBody, RegisterBody } from "./schemas.ts";
 
 const LOGIN_FAILED = "Invalid email or password";
 const USER_COLUMNS = "id, email, name, created_at";
@@ -47,6 +47,10 @@ export const authRoutes: RouteDef[] = [
     schema: { tags: ["auth"], summary: "Log in", security: [], body: LoginBody },
     handler: async (req, _reply, ctx) => {
       const body = parse(LoginBody, req.body);
+      if (body.email.length > EMAIL_MAX) {
+        await verifyPassword(body.password, await dummyHash());
+        throw new ApiError("unauthenticated", LOGIN_FAILED);
+      }
       const slot = await reserveLoginAttempt(ctx.db, body.email);
       if (slot.kind === "locked") throw new ApiError("rate_limited", "Too many failed logins for this email; try again later");
       const row = await one<UserRow & { password_hash: string }>(

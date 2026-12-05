@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { one } from "../../../src/shared/db.ts";
@@ -153,4 +154,17 @@ test("concurrent failed logins never let more than 10 through", async () => {
   assert.equal(codes.filter((c) => c === 401).length, 10);
   assert.equal(codes.filter((c) => c === 429).length, 10);
   assert.equal((await login(a.email)).statusCode, 429);
+});
+
+test("login with an oversized email is the same 401 as any failed login, never a 5xx, and records nothing", async () => {
+  const huge = `${randomBytes(6 * 1024).toString("hex")}@example.com`;
+  const res = await login(huge, "wrong password!");
+  assert.equal(res.statusCode, 401);
+  assert.equal(errorCode(res), "unauthenticated");
+  const unknown = await login(uniqueEmail("ghost"), "wrong password!");
+  assert.deepEqual(res.json(), unknown.json());
+  const multibyte = await login(`${Array.from(randomBytes(4 * 1024), (b) => String.fromCodePoint(0x4e00 + b * 37)).join("")}@example.com`, "wrong password!");
+  assert.equal(multibyte.statusCode, 401);
+  const rows = await one<{ n: number }>(h.db, "SELECT count(*)::int AS n FROM login_failures WHERE length(email_lower) > 254");
+  assert.equal(rows?.n, 0);
 });

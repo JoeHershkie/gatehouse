@@ -110,3 +110,17 @@ test("an oversize JSON body gets a 413 in the error format, not a connection res
   }
   await guarded.close();
 });
+
+test("an over-long path parameter on a user route without a token is 401 first, and with a token the id is just not found", async () => {
+  const long = "a".repeat(400);
+  const res = await app.inject({ method: "GET", url: `/api/orgs/${long}/events` });
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.json<{ error: { code: string } }>().error.code, "unauthenticated");
+  const user = await db.query<{ id: string }>(
+    "INSERT INTO users (id, email, name, password_hash) VALUES (gen_random_uuid()::text, gen_random_uuid()::text || '@example.test', 'U', 'x') RETURNING id",
+  );
+  const { issueToken } = await import("../../src/shared/auth.ts");
+  const token = await issueToken(db, user.rows[0]?.id ?? "");
+  const authed = await app.inject({ method: "GET", url: `/api/orgs/${long}/events`, headers: { authorization: `Bearer ${token}` } });
+  assert.equal(authed.statusCode, 404);
+});

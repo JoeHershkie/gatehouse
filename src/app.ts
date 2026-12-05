@@ -134,7 +134,7 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
     bodyLimit: JSON_BODY_LIMIT,
     requestTimeout: REQUEST_TIMEOUT_MS,
     clientErrorHandler: clientError,
-    routerOptions: { maxParamLength: 300 },
+    routerOptions: { maxParamLength: 8192 },
     frameworkErrors: (err: FastifyError, _req: FastifyRequest, reply: FastifyReply) => {
       if (err.code === "FST_ERR_MAX_PARAM_LENGTH") void reply.code(404).send(errorBody("not_found", "Not found"));
       else void reply.code(400).send(errorBody("validation_error", "Invalid request"));

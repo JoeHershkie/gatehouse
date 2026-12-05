@@ -4,7 +4,7 @@ import { api, expectError, expectOk } from "./lib/http.ts";
 import type { Page } from "./lib/http.ts";
 import { world } from "./lib/fixtures.ts";
 import type { Webhook } from "./lib/fixtures.ts";
-import { hookReq, hooked, paidFor, waitAt } from "./lib/hooks.ts";
+import { createHook, hookReq, hooked, paidFor, waitAt, waitDeliveries } from "./lib/hooks.ts";
 import { ALLOWED_HOSTS, WEBHOOKS_SKIP } from "./lib/webhooks.ts";
 
 const NO_ALLOWED = ALLOWED_HOSTS.length ? false : "needs a stack and suite started with WEBHOOK_ALLOWED_HOSTS set (for example host.docker.internal)";
@@ -95,8 +95,13 @@ describe("webhook URL rules at registration", () => {
     ]);
   });
 
-  test("C-530 a host that does not resolve is rejected with 400 at registration", async () => {
-    await rejects(["http://does-not-exist.invalid/hook", "https://no-such-host-gatehouse.invalid:8443/x"]);
+  test("C-530 C-495 a host that does not resolve is accepted at registration and every attempt to it records status_code null", async () => {
+    const w = await world();
+    const { webhook } = await createHook(w.owner.token, w.org.id, "http://does-not-exist-gatehouse.invalid/hook", ["order.paid"]);
+    expectOk(await hookReq(w.owner.token, w.org.id, "https://no-such-host-gatehouse.invalid:8443/x", ["order.paid"]), 201);
+    await paidFor(w);
+    const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, "an attempt to a host that does not resolve", (d) => d.length >= 1);
+    for (const d of items) assert.equal(d.status_code, null, `an attempt to an unresolvable host has a status: ${JSON.stringify(d)}`);
   });
 });
 
@@ -118,10 +123,10 @@ describe("allowed hosts", () => {
     }
   });
 
-  test("C-533 an allowed host matches exactly, not by prefix, suffix or substring", { skip: NO_ALLOWED }, async () => {
+  test("C-533 an allowed host matches exactly: a longer name containing it that resolves to loopback is rejected", { skip: NO_ALLOWED }, async () => {
     const w = await world();
     for (const h of ALLOWED_HOSTS) {
-      for (const near of [`x${h}`, `${h}.evil.invalid`, `${h}x`, `evil-${h}.invalid`]) {
+      for (const near of [`x${h}.127.0.0.1.nip.io`, `${h}.127.0.0.1.nip.io`, `${h}x.127.0.0.1.nip.io`, `evil-${h}.127.0.0.1.nip.io`]) {
         expectError(await hookReq(w.owner.token, w.org.id, `http://${near}:9/hook`, ["order.paid"]), 400, "validation_error");
       }
     }

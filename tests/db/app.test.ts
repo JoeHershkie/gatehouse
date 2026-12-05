@@ -39,6 +39,12 @@ test("the OpenAPI document is served", async () => {
   assert.equal(res.json<{ openapi: string }>().openapi, "3.1.0");
 });
 
+test("the OpenAPI document marks health as needing no token", async () => {
+  const res = await app.inject({ method: "GET", url: "/openapi.json" });
+  const doc = res.json<{ paths: Record<string, Record<string, { security?: unknown[] }>> }>();
+  assert.deepEqual(doc.paths["/api/health"]?.get?.security, []);
+});
+
 test("a user route authenticates before anything else and rejects a missing token with 401", async () => {
   const guarded = await buildApp({ db, config }, [
     { routes: [{ method: "POST", url: "/api/guarded", auth: "user", handler: () => Promise.resolve({ ok: true }) }] },

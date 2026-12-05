@@ -185,7 +185,7 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
   app.setNotFoundHandler((_req, reply) => reply.code(404).send(errorBody("not_found", "Not found")));
 
   const core: RouteDef[] = [
-    { method: "GET", url: "/api/health", auth: "public", handler: () => Promise.resolve({ status: "ok" }) },
+    { method: "GET", url: "/api/health", auth: "public", schema: { tags: ["health"], summary: "Liveness", security: [] }, handler: () => Promise.resolve({ status: "ok" }) },
     { method: "GET", url: "/openapi.json", auth: "public", schema: { hide: true }, handler: () => Promise.resolve(app.swagger()) },
   ];
   for (const route of [...core, ...modules.flatMap((m) => m.routes)]) register(app, ctx, route);

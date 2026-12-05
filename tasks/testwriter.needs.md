@@ -7,7 +7,7 @@
 5. **C-553 scan and gate fixtures.** The no-hardcoded-credentials test skips `gates/`, because `gates/auth.sh` and `gates/auth.sh.example` hold passwords for users the gate creates for itself. An outside secret scanner may still flag them; consider generating them at run time.
 6. **HARNESS.md names paths that do not exist yet** (`docs/audit`, `docs/audit/holdout.md`, `tests/holdout`), so the "include those files" test (C-007 to C-009) stays red until the freeze copies them in.
 
-## App findings from the suite (latest run: main at 881fd6f, fast suite 608/611, expiry 14/14 with 3 skipped by design, restart 2/2)
+## App findings from the suite (latest run: main at 370e690, full suite 623/625, both failures tests that assumed the withdrawn role-first reading, 3 skipped by design)
 
 - **Oversized JSON bodies reset the connection** (app shell, C-047/C-082). A 1.1 MB JSON body gets `413` with `connection: close` before the server reads the upload; about 1 request in 4 the client sees `SocketError: other side closed` instead of the 413 (login, `POST /api/orgs`, members). The door lane drained multipart uploads in 3f05572; JSON bodies still need the same. Test: `security/malformed.test.ts` "a JSON body over 1 MB is 413 ...".
 - **Order creation p95 1.7 s under 50 clients** (C-536/C-546; was 4.6 s at bb59f93) on the spec's dataset, all clients ordering one ticket type. Test: `load/latency.test.ts`. Measured on a laptop running several stacks.

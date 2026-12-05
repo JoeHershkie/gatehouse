@@ -30,3 +30,6 @@
 
 ## Follow-up T5 (from triage, lead-security.needs 1; low)
 - `sessions` rows are never removed. Have the existing pruner in `src/modules/identity/lockout.ts` also delete sessions expired or revoked more than a day ago, with a database test. Same Owns as above.
+
+## Follow-up T6 (from triage, Gemini audit 12:29 item 1; do before T5)
+- 20 concurrent logins with the right password give 6 × 429 `rate_limited` with no failed login at all: the failure row is reserved before the scrypt check, so pending correct logins count toward the limit. A load test that logs many clients into one account would hit it. The spec counts only failed logins ("More than 10 failed logins ... returns 429"). Keep the per-email limit exact for wrong passwords under concurrency, but decide a correct password's 429 only from failures that actually failed (not pending reservations). Add a database test: 20 concurrent correct logins all get 200, and the existing "11th failed attempt" concurrency test still holds. Same Owns as above.

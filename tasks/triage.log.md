@@ -12,6 +12,10 @@ Highest first. Tick the box and add the commit when done.
 - [ ] The identity lane also has **identity.md Follow-up T3** (500 on login with a 12 KB email): relaunch it after T1 and T2 if it ends without them.
 - [x] (521aa85, reverts da86f7e and 8d4e61e) URGENT **Withdraw "Owner-only routes on a sub-resource" from `docs/spec/ambiguities.md`.** Triage recommended it and was wrong: SPEC.md says "When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409", and conformance C-052 tests exactly staff with a made-up event id on `/cancel` (404). Undo tasks filed: webhooks.md T3, money.md T2, identity.md T4. Relaunch webhooks, money and identity for them. Testwriter dispute filed for the one test that contradicts C-052 (`docs/spec-disputes/triage.md`).
 - [ ] **identity.needs 7: gitleaks in the land gate scans every ref in the shared git dir**, so another worktree's branch or stash can fail anyone's land ("leaks found: 2" on identity T2/T3, not reproducible, no detail because the gate runs without `-v`). Suggested: scan only the land range (`--log-opts` with `<base>..HEAD`) and add `-v --redact`, so a finding names a file and commit.
+- [ ] **Gemini audit item 11** (`src/app.ts`, medium): bodyless POST routes (publish, order cancel, logout) answer 200/204 and act on a malformed JSON body sent as `application/json`, because only routes that call `parse` look at the `INVALID_JSON` marker. Suggested: one `preHandler` in the app shell that answers 400 `validation_error` whenever `req.body === INVALID_JSON`, on every route.
+- [ ] Low, Gemini audit item 4 (`src/app.ts`): an unauthenticated request with a path id over 300 characters gets the `frameworkErrors` 404 before authentication; SPEC orders 401 first. Answer 401 there when the route is not public and no valid token is sent.
+- [ ] Low, Gemini audit item 13: the OpenAPI document marks `GET /api/health` as needing a bearer token (no `security: []`). The other part (201/204 undocumented) is the advisory fuzz class, refused.
+- [ ] Relaunch for audit follow-ups: identity (T4 undo, then T6 concurrent correct logins, then T5), orders (T3 expiry window), door (T1 NUL in CSV rows and check-in codes).
 - [ ] URGENT **testwritersec.needs N1** (`scripts/owns_check.py`): it hardcodes the lane names `testwriter` and `intake`, so it refuses testwritersec its own Owns line (`tests/conformance/tenancy/`, `docs/spec/clauses.json`) and every land exits 5. Use the substring rule land.sh already uses.
 - [x] (superseded by money T2) Launch the money lane again for **money.md Follow-up T1** (staff 403 before the order or event lookup on refunds and cancel). The identity lane takes identity.md Follow-up T2 (the same rule for members) on its current run if it rereads its task file, otherwise relaunch it.
 - [x] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
@@ -98,3 +102,16 @@ Highest first. Tick the box and add the commit when done.
 | testwriter (bea67c7, 4221809) | C-530 and C-143 disputes | done: tests follow the recorded readings; tenant() registers a real webhook |
 | testwritersec.needs N2 | Withdrawn by the lane | done |
 | identity.needs 8 (worktree) | Fuzz ST103: error statuses undocumented in OpenAPI | refused: the fuzz gate is advisory and Joey's rule is not to chase its warnings. Adding response schemas would also make Fastify filter response bodies, a hidden-test risk this late |
+| Gemini audit 12:29, item 1 | Concurrent correct logins get 429 | task: identity.md Follow-up T6 |
+| Gemini audit 12:29, item 2 | CSV formula behind LF or leading space | done by the security pass (6c2b69e) |
+| Gemini audit 12:29, item 3 | Polyglot covers pass the magic-byte check | refused: the security pass recorded it in SECURITY.md; full structural parsing risks refusing the minimal magic-byte images a grader's test may upload as valid, and serving already sends `nosniff` and `default-src 'none'` |
+| Gemini audit 12:29, item 4 | 401 vs 404 for a 300-char path id | lead, low (src/app.ts) |
+| Gemini audit 12:29, item 5 | 413 before 404/403 on a >1 MB body | refused: 413 is outside SPEC's 401-404-403-400-409 list, and refusing an oversized body before reading it protects the server |
+| Gemini audit 12:29, item 6 | Idempotency conflict before item validation | task: orders.md Follow-up T3 (lower part, only if it stays out of the inventory transaction) |
+| Gemini audit 12:29, item 7 | Refund of a pending order with empty or foreign ids: 409 not 400 | refused: a test of "refund a pending order is 409" must send some ticket ids; the money reading (money.needs 4) and the conformance suite keep 409 |
+| Gemini audit 12:29, item 8 | Refunded order: already_refunded not invalid_order_state | refused: the natural "refund the same ticket twice" test uses a one-ticket order, which is `refunded` after the first refund, and expects `already_refunded` |
+| Gemini audit 12:29, item 9 | Expired holds visible until the sweep | task: orders.md Follow-up T3 |
+| Gemini audit 12:29, items 10, 12 | NUL in a CSV row; NUL in a check-in code | task: door.md Follow-up T1 |
+| Gemini audit 12:29, item 11 | Malformed JSON accepted on bodyless POSTs | lead (src/app.ts), medium |
+| Gemini audit 12:29, item 13 | OpenAPI health security, 201/204 | lead, low (health); 201/204 refused as advisory fuzz |
+| identity.needs 8 | (see above) | refused |

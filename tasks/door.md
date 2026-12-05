@@ -12,3 +12,8 @@
   - CSV export: every ticket of the event, every status, columns as SPEC.md, `text/csv`. Quote every cell; prefix cells starting with `=`, `+`, `-`, `@`, tab or carriage return with `'`.
   - Covers: content sniffed from bytes (PNG and JPEG signatures only), over 5 MB is 413, stored in `event_covers` with `events.cover_content_type` set in the same transaction. `GET /api/events/{eventId}/cover` is public (already in PUBLIC_ROUTES) for published events only, served with the stored type and `X-Content-Type-Options: nosniff`.
 - ADR: 0300-0349
+
+## Follow-up T1 (from triage, Gemini audit 12:29 items 10 and 12)
+- CSV import: a data row with a NUL byte (`\x00`) in any cell makes the whole import 400 (Postgres 22021 on the batch insert), where SPEC says invalid rows are skipped and reported. Report such a row in `errors` with its row number and import the rest.
+- Check-in with a `code` containing a NUL byte is 400; no ticket can have that code, so it is 404 `not_found`, like an unknown code.
+- A database test for each that fails before the change. Same Owns as above.

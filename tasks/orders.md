@@ -21,3 +21,8 @@
 ## Lead answer to orders.needs (12:12)
 - Confirmed: order creation may take inventory with one conditional counter `UPDATE` whose `ticket_types_no_oversell` CHECK refuses an oversell (the UPDATE holds the row lock itself, so it is atomic). Every other inventory path keeps `SELECT ... FOR NO KEY UPDATE`.
 - Confirmed: `SET LOCAL synchronous_commit TO off` on order creation only. A clean `docker compose restart` flushes the WAL, so nothing committed is lost there; only a host crash could lose the last fraction of a second of pending holds, never a payment, refund or ledger entry, which stay synchronous. Keep the oversell race and the restart persistence tests green with it.
+
+## Follow-up T3 (from triage, Gemini audit 12:29 items 9 and 6)
+- Expired holds linger until the next sweep, up to 1 s: past `expires_at`, `GET /api/events/{id}` still shows `remaining: 0` and joining the waitlist is 201 instead of 409 `not_sold_out` (later promoting the joiner from a hold that expired before they joined). Waitlist join must reclaim the type's due holds before it checks `remaining`, as order creation already does (`reclaimDueHolds`), and the sweeper should run every 250 ms or less so plain reads see released stock promptly. Add a database test with a hold that is due but not yet swept: the waitlist join is 409 `not_sold_out`.
+- Lower: a reused `Idempotency-Key` with items that are invalid on their own (a ticket type not in the event, a quantity over `max_per_order`) answers 409 `idempotency_conflict`; SPEC orders 400 before 409. Check those two 400s before claiming the key only if it adds no statement inside the inventory transaction; otherwise leave it and say so in the done file.
+- Same Owns as above.

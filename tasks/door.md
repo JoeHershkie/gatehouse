@@ -17,3 +17,6 @@
 - CSV import: a data row with a NUL byte (`\x00`) in any cell makes the whole import 400 (Postgres 22021 on the batch insert), where SPEC says invalid rows are skipped and reported. Report such a row in `errors` with its row number and import the rest.
 - Check-in with a `code` containing a NUL byte is 400; no ticket can have that code, so it is 404 `not_found`, like an unknown code.
 - A database test for each that fails before the change. Same Owns as above.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `staffEvent` in `src/modules/door/scope.ts` onto the policy in `src/shared/access.ts` (staff in a team who do not cover the event get 404 on check-in, attendees, CSV import and export, and cover upload). Nothing else changes in this lane. Acceptance: C-611 to C-614 and C-670 pass once the teams module lands; your tests stay green.

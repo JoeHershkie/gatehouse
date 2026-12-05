@@ -74,3 +74,62 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **Requests Node rejects before routing** (security pass): headers over Node's 16 KB limit are 413 `payload_too_large`; malformed HTTP (for example both `Content-Length` and `Transfer-Encoding`) and a request that is not complete within 60 seconds are 400 `validation_error`. All use the error format. The spec's status table has no 431 or 408, so the nearest listed status is used.
 - **No per-client rate limit** beyond the login lockout: the spec asks only for the per-email lockout, and its load test runs 50 clients that may share one address.
 - **No cap on webhooks per org or ticket types per event**: the spec sets none, and a hidden pagination test may create more than any cap we would pick. Deliveries are bounded instead (5 s timeout, 16 at once, response bodies never read).
+
+# Addendum A: Teams (spec v2, received 12:59 PM ET)
+
+Clauses C-572 to C-683. C-668 to C-683 replace v1 permission clauses (`supersedes` on each, and `aspect` names the v1 row). Below: what the addendum leaves open, the reading we build to (what a literal test author would pick), and why.
+
+## Ask in the room (most score-relevant first)
+
+**B1. May a lead read deliveries of their own webhook?** The addendum's Leads section gives leads "create, list and delete"; rule 5 says "manage webhooks"; `GET /webhooks/{id}/deliveries` is not named.
+Readings: (a) a lead reads deliveries of their own webhooks (another's is 404); (b) deliveries stay owner-only, so a lead gets 403.
+Chosen: (a). A lead "only sees ... their own webhooks", and an owned webhook's attempts are part of it. Clause C-683 (replaces C-497).
+
+**B2. Creating an event in a team the caller would not cover.** "On create, staff in teams can set `team_id` to no team or to any team whose events they would cover." The status for any other team of the org is not stated.
+Readings: (a) 403 `forbidden`, since every org member can list the org's teams, so the team is visible; (b) 404.
+Chosen: (a). A team of another org, or an id that names no team, is 404 (C-638). Clause C-641.
+
+**B3. A former lead (or plain staff) on the webhook routes.** "A lead whose team membership is removed keeps their webhooks." Can they still list or delete them?
+Readings: (a) webhook rights come only from leading at least one team now, so a user who leads no team gets 403 on create, list, delete and deliveries; their webhooks stay, the owner sees and deletes them; (b) anyone who owns a webhook can list and delete it.
+Chosen: (a). "A lead can create, list and delete webhooks"; someone who leads nothing is not a lead. Clauses C-651, C-656, C-657.
+
+**B4. PATCH with the event's current `team_id`.** Does sending the same value count as "changing" the team?
+Readings: (a) no: a PATCH whose `team_id` equals the current one needs only edit rights; (b) yes: owner or double lead only.
+Chosen: (a). "Changing an existing event's `team_id`" means the value changes. A client that resends a whole event must not get 403. Clause C-643.
+
+**B5. Ledger and refund scope follow the event's current team.** A lead's ledger "only contains entries for events they lead". Entries are not moved when an event changes team.
+Chosen: entries of orders whose event the caller leads at request time; moving the event moves its entries into the new lead's ledger. `summary` (gross, refunded, net) is computed over exactly those entries, on every page; a lead who leads no event gets an empty list and zeros. The v1 ledger invariants (C-397 to C-401) describe the owner's whole-org summary and still hold there. Clauses C-649, C-650, C-679.
+
+**B6. Lead webhook fan-out is decided when the event fires.** "It only receives events for events the lead leads when the event fires."
+Chosen: when the triggering action commits (the outbox row is written in the same transaction), the lead's webhook gets a delivery if and only if its owner leads the event at that moment. Retries of an enqueued delivery go out even if the lead loses the team later. An event that has no team never reaches a lead's webhook. Clause C-652.
+
+**B7. Deleting a team whose events are all cancelled.** "Deleting a team with child teams or events returns 409 `team_not_empty`."
+Chosen: any event with that `team_id`, in any status, blocks the delete (409). Only moving the events off (owner PATCH) empties the team. Clause C-663.
+
+**B8. Both `team_cycle` and `team_too_deep` apply.** Moving a team under its own descendant also makes the tree deeper.
+Chosen: `team_cycle` wins, since a cycle has no depth. Both are 400, after 404 (team or parent in another org) and 403 (not owner). Clauses C-659, C-661.
+
+## Decided without asking
+
+- **Owners see every webhook.** Rule 2 ("full access to everything"): the owner's list includes leads' webhooks, and an owner can delete any of them and read their deliveries. Webhooks created by an owner are org-wide and receive every event, as in v1, also if that owner later becomes staff. A webhook created by a staff lead is lead-scoped and belongs to them.
+- **Team visibility.** `GET /teams` and `GET /teams/{id}/members` list every team of the org to any member, whatever their teams (the table says "Any org member"; rule 4 limits events, not teams).
+- **Team object:** `{id, org_id, name, parent_team_id, created_at}`; `parent_team_id` is null for a root. Team member: `{user, role}`; the add response is `{team_id, user, role}`. Lists are oldest first, paginated like every list.
+- **Team names:** 1 to 200 characters, not unique (the addendum lists no conflict code for names).
+- **`PATCH` team with `parent_team_id: null`** makes it a root team (the route is owner-only, and owners create roots).
+- **Ids in bodies** (`team_id`, `parent_team_id`, `user_id`): any string that names no team (or user) of this org is 404, including malformed ones; a non-string value is 400 `validation_error`. `team_id: null` on an event means no team.
+- **Precedence on team routes** (401, 404, 403, 400, 409, as SPEC.md orders it): caller's org membership (404), team in this org (404), the right to manage that team (403), the body (400), ids in the body: `user_id` not an org member or `parent_team_id` not a team of this org (404), the lead's subtree and first-team limits (403), then depth and cycle (400), then `already_member` and `team_not_empty` (409). Removing a user who is not in the team is 404 before the lead's last-team 403. Note the body-dependent 403s come after the 400: a lead's right to add a given user can only be judged once the body names one.
+- **Who manages which team.** Owners: every team. A lead: the teams in the subtree of a team where they are `lead` (adding and removing, roles `lead` and `member`, creating children). A team `member` manages nothing. Only owners rename, move and delete teams.
+- **"First team" and "last team"** count the user's teams in this org. A lead adding a user who is in no team of the org, or in teams only outside the lead's subtree, gets 403. A lead removing a user from the only team that user has in the org gets 403, the lead themselves included.
+- **Event access by role, cell by cell** (S = staff in no team, T = staff in at least one team; "covered" and "led" as the addendum defines them):
+  - Owner: everything, as v1.
+  - S: every event, as v1 (rule 3). No refunds, ledger or webhooks (403), unless they lead a team, which makes them T.
+  - T on an event they do not cover: 404 on every route that names it or something inside it (orders, tickets, check-in, attendees, CSV, cover upload, publish, cancel, ticket types), even where the role alone would be 403 (cancel).
+  - T on a covered event: as v1 staff (edit, publish, ticket types, check-in, attendees, CSV, cover; cancel 403).
+  - T on refunds: an order for a led event 201; an order for a covered but not led event 403; an order for an uncovered event 404.
+  - T on the ledger and webhooks: lead of at least one team 200 (scoped); otherwise 403.
+  - Buyers, whatever their role: their own orders, pay, cancel and tickets as v1 (rule 9).
+- **Lists** (org events, org orders, ledger) for T hold only covered (ledger: led) events' rows; an event's attendee list and CSV export are all-or-404. Cursors and pagination behave as v1 over the filtered list.
+- **Removing a user from the org** deletes their team memberships in the same transaction; their lead webhooks remain and receive nothing. Re-adding them to the org does not restore their teams.
+- **Demoting an owner to staff** keeps their team memberships, so they become T (or S) at once; promoting staff to owner gives full access whatever their teams.
+- **Concurrency.** Team tree changes (create, move, delete), team membership changes and event team moves for one org are serialised on the org row (`FOR NO KEY UPDATE`), so two concurrent moves cannot build a cycle or pass level 5, and a team delete racing an event move into it gives either 409 `team_not_empty` or 404 for the move, never an event in a deleted team (foreign key). Access is decided per request from committed rows.
+- **Ledger traceability choice.** The v1 permission-table cells and owner-only route clauses whose truth the addendum changes were superseded (C-117, C-120, C-126, C-129, C-132, C-138, C-143, C-145, C-146, C-367, C-369, C-393, C-487, C-490, C-492, C-497). The route clauses "caller: owner or staff" for event-scoped routes were kept: they still name the roles allowed, and the covers restriction is its own clauses (C-600 to C-617), the same way the v1 non-member 404 was its own clause. Each replacement quotes the addendum sentence that changes the v1 clause and names the v1 row it replaces in `aspect` ("replaces C-117: ..."), since the quote check requires verbatim text.

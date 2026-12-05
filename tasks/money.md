@@ -17,3 +17,6 @@
 
 ## Follow-up T2 (from triage, 12:35): undo T1, 404 before 403 again
 - Your money.needs 5 is right: SPEC.md says "return the first that applies in this order: 401, 404, 403, 400, then 409", so staff naming an order or event that does not exist get 404 (conformance C-052 tests exactly staff, a made-up event id and `/cancel`). Move the lookup back before `requireOwner` in `refunds.ts` and `cancel.ts`; staff on an order or event that exists still get 403. The ambiguities.md entry "Owner-only routes on a sub-resource" is withdrawn. Update the T1 tests to match. Same Owns.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `refunds.ts`, `ledger.ts` and `cancel.ts` onto the policy in `src/shared/access.ts`: refunds by an owner or a lead of the order's event (covered but not led 403, uncovered 404); the ledger for an owner (whole org) or a lead (entries of led events only, `summary` over the same entries, on every page); cancel stays owner-only but an uncovered event is 404 first. `enqueueWebhookEvent` now takes the event id. Acceptance: C-602, C-603, C-605, C-617, C-648 to C-650, C-671, C-677 to C-679; the v1 ledger invariants for owners stay green.

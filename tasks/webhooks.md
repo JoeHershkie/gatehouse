@@ -21,3 +21,6 @@
 
 ## Follow-up T3 (from triage, 12:35): undo T2, 404 before 403 again
 - SPEC.md: "When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409." Staff naming a webhook id that does not exist have two problems, so the answer is 404 (conformance C-052, and `orgs-members.test.ts` "C-132 staff managing webhooks get 403" expects 404 for staff on `DELETE /webhooks/{GHOST}`). Put the webhook lookup back before `requireOwner` on delete and deliveries; staff on a webhook that exists still get 403. The ambiguities.md entry "Owner-only routes on a sub-resource" is withdrawn. Update or remove the T2 tests to match. Same Owns.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `src/modules/webhooks/routes.ts` onto the policy in `src/shared/access.ts`: owners manage every webhook as before; a lead (staff who lead at least one team) creates webhooks that belong to them (`webhooks.lead_user_id`), lists, deletes and reads deliveries of their own only (another's is 404); anyone else 403. Fan-out is in `src/shared/outbox.ts` (lead): a lead's webhook gets a delivery only if its lead leads the event when the action commits. The worker is unchanged. Acceptance: C-604, C-651 to C-657, C-672, C-680 to C-683.

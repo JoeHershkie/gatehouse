@@ -13,3 +13,6 @@
 
 ## Follow-up T1 (from triage, answer to needs N2): flip the "whether or not" precedence tests
 - The decision you followed was withdrawn at 12:37 (see `docs/spec/ambiguities.md`, "Owner-only routes on a sub-resource", corrected). SPEC.md: "When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409." Staff naming a sub-resource that does not exist (cancel, refunds, webhooks delete and deliveries, members PATCH and DELETE on a non-member) get 404; staff on one that exists get 403. Flip the three "... whether or not ..." tests in `tests/conformance/tenancy/precedence.test.ts` to that before landing. Your A1 to A4 assumptions stand.
+
+## Twist 1 (Addendum A, teams)
+- Extend the tenancy suite with the team positions: a table-driven matrix over every org-scoped route for owner, staff in no team, and team member and lead placed at the event's team, an ancestor, a descendant, a sibling, and in no team that touches the event, expecting 200/201/204, 403 or 404 exactly as the contract's "access policy" and ambiguities.md "Event access by role, cell by cell" say. Cross-org team ids (team routes, `parent_team_id`, event `team_id`, `user_id` from another org) are 404. Only `tests/conformance/tenancy/`; recompute `uncovered_at_most` after each rebase.

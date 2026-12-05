@@ -29,3 +29,6 @@
 
 ## Follow-up T4 (from triage, cloud audit of 1f5e3e3, item 5; low)
 - `GET .../waitlist/me` (`myWaitlistPosition` in `src/modules/orders/waitlist.ts`) answers a ticket type of a draft or cancelled event, including another tenant's, with a different 404 message from an unknown one, so a caller can tell unpublished ticket types exist. Join the event with `status = 'published'` in the existence check and use one 404 message for every miss. A database test that fails before the change. Same Owns as above.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `orderAccess` (`src/modules/orders/payment.ts`) and `listOrgOrders` (`src/modules/orders/reads.ts`) onto the policy in `src/shared/access.ts`: a buyer keeps their own orders (rule 9); staff in a team see orders only for events they cover (others 404, also on pay and cancel); the org order list is filtered in the query. `enqueueWebhookEvent` now takes the order's event id (one changed line per caller, named in the land's commit). Acceptance: C-610, C-616, C-619, C-620, C-673, C-675, C-676.

@@ -15,3 +15,6 @@
 
 ## Follow-up T1 (lead, 12:37): C-143 on a webhook that exists
 - docs/spec-disputes/triage.md is right. In `tests/conformance/lib/routes.ts`, `tenant()` keeps the placeholder webhook id when `WEBHOOK_ALLOWED_HOSTS` is empty, so "staff get 403 forbidden on every owner-only route" sends staff to a webhook that does not exist and expects 403. By SPEC.md's order (401, 404, 403, 400, 409) that request is a 404, as C-052 and "C-132 staff managing webhooks get 403" already assert. Have `tenant()` always create a real webhook: the allowed host when one is set, otherwise a made-up unresolvable public-looking host such as `https://hooks.gatehouse-test.example/x` (ambiguities.md: registration accepts a host that does not resolve). Staff on that real webhook get 403. Bundle with the C-530 dispute.
+
+## Twist 1 (Addendum A, teams): spec-twist step 5
+- Rewrite the 59 retired tags (`python3 scripts/trace_check.py` lists them) against their successors C-668 to C-683, and write tests for the 112 new clauses (C-572 to C-683), lowering `retired_tags_at_most` and `uncovered_at_most` with each land. tasks/twist.md "Tests the lead asks for" is the list of matrices, races and boundaries to cover. Record the failing clause ids for lane events in `tasks/testwriter.needs.md`.

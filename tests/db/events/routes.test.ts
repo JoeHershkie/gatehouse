@@ -46,6 +46,8 @@ interface TicketTypeJson {
   sales_end: string | null;
   name: string;
   price_cents: number;
+  fee_cents: number;
+  seated: boolean;
 }
 
 async function call(method: "GET" | "POST" | "PATCH", url: string, token?: string, payload?: unknown) {
@@ -361,4 +363,136 @@ test("a PATCH whose JSON body is empty or not an object is 400 validation_error"
       assert.equal(res.json<{ error: { code: string } }>().error.code, "validation_error");
     }
   }
+});
+
+test("tax_rate_bps defaults to 0, is set on create and PATCH, and shows on the public event", async () => {
+  const s = await setup();
+  const plain = await createEvent(s.org.id, s.owner);
+  assert.equal((plain as EventJson & { tax_rate_bps: number }).tax_rate_bps, 0);
+  const taxed = await createEvent(s.org.id, s.owner, { ...eventBody, tax_rate_bps: 1300 });
+  assert.equal((taxed as EventJson & { tax_rate_bps: number }).tax_rate_bps, 1300);
+  for (const v of [-1, 2501, 12.5, "13"]) {
+    const bad = await call("POST", `/api/orgs/${s.org.id}/events`, s.owner, { ...eventBody, tax_rate_bps: v });
+    assert.equal(bad.status, 400, String(v));
+    assert.equal(bad.body.error?.code, "validation_error");
+    assert.equal((await call("PATCH", `/api/orgs/${s.org.id}/events/${taxed.id}`, s.owner, { tax_rate_bps: v })).status, 400);
+  }
+  const patched = await call("PATCH", `/api/orgs/${s.org.id}/events/${taxed.id}`, s.staff, { tax_rate_bps: 2500 });
+  assert.equal(patched.status, 200);
+  assert.equal((patched.body.event as Json).tax_rate_bps, 2500);
+  const untouched = await call("PATCH", `/api/orgs/${s.org.id}/events/${taxed.id}`, s.owner, { title: "Renamed" });
+  assert.equal((untouched.body.event as Json).tax_rate_bps, 2500);
+  await addTicketType(s.org.id, taxed.id, s.owner);
+  assert.equal((await call("POST", `/api/orgs/${s.org.id}/events/${taxed.id}/publish`, s.owner)).status, 200);
+  const pub = await call("GET", `/api/events/${taxed.id}`);
+  assert.equal((pub.body.event as Json).tax_rate_bps, 2500);
+  const list = await call("GET", `/api/events?org=${s.org.slug}`);
+  assert.equal((list.body.items as Json[])[0]?.tax_rate_bps, 2500);
+});
+
+test("a tax-only PATCH on a cancelled event is 409 event_cancelled", async () => {
+  const s = await setup();
+  const ev = await buildEvent(db, s.org.id, { status: "cancelled" });
+  const res = await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}`, s.owner, { tax_rate_bps: 100 });
+  assert.equal(res.status, 409);
+  assert.equal(res.body.error?.code, "event_cancelled");
+  assert.equal((await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}`, s.owner, { tax_rate_bps: 9999 })).status, 400);
+});
+
+test("fee_cents defaults to 0, is set on create and PATCH, and shows on the public ticket type", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const plain = await addTicketType(s.org.id, ev.id, s.owner);
+  assert.equal(plain.fee_cents, 0);
+  assert.equal(plain.seated, false);
+  const fee = await addTicketType(s.org.id, ev.id, s.owner, { name: "VIP", price_cents: 5000, quantity: 5, fee_cents: 250 });
+  assert.equal(fee.fee_cents, 250);
+  for (const v of [-1, 100_000_001, 1.5, "250", null]) {
+    const bad = await call("POST", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types`, s.owner, { name: "X", price_cents: 0, quantity: 1, fee_cents: v });
+    assert.equal(bad.status, 400, String(v));
+    assert.equal((await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${fee.id}`, s.owner, { fee_cents: v })).status, 400);
+  }
+  const patched = await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${fee.id}`, s.staff, { fee_cents: 100_000_000 });
+  assert.equal(patched.status, 200);
+  assert.equal((patched.body.ticket_type as TicketTypeJson).fee_cents, 100_000_000);
+  const renamed = await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${fee.id}`, s.owner, { name: "VIP2" });
+  assert.equal((renamed.body.ticket_type as TicketTypeJson).fee_cents, 100_000_000);
+  assert.equal((await call("POST", `/api/orgs/${s.org.id}/events/${ev.id}/publish`, s.owner)).status, 200);
+  const pub = await call("GET", `/api/events/${ev.id}`);
+  const types = pub.body.ticket_types as TicketTypeJson[];
+  assert.deepEqual(types.map((t) => [t.fee_cents, t.seated]), [[0, false], [100_000_000, false]]);
+});
+
+test("a seated ticket type is created from its labels: quantity is the seat count and every seat is available", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const tt = await addTicketType(s.org.id, ev.id, s.owner, { name: "Floor", price_cents: 4000, seats: ["A1", "a2", "BAL-3"] });
+  assert.equal(tt.seated, true);
+  assert.equal(tt.quantity, 3);
+  assert.equal(tt.remaining, 3);
+  const rows = await db.query<{ label: string; status: string }>("SELECT label, status FROM seats WHERE ticket_type_id = $1 ORDER BY id", [tt.id]);
+  assert.deepEqual(rows.rows, [
+    { label: "A1", status: "available" },
+    { label: "a2", status: "available" },
+    { label: "BAL-3", status: "available" },
+  ]);
+  const detail = await call("GET", `/api/orgs/${s.org.id}/events/${ev.id}`, s.owner);
+  assert.equal((detail.body.ticket_types as TicketTypeJson[])[0]?.seated, true);
+});
+
+test("seated create refuses both, neither, bad labels and duplicates ignoring case, and writes nothing", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const url = `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types`;
+  const base = { name: "Floor", price_cents: 0 };
+  const bodies: Json[] = [
+    { ...base, seats: ["A1"], quantity: 1 },
+    base,
+    { ...base, seats: [] },
+    { ...base, seats: Array.from({ length: 5001 }, (_, i) => `S${i}`) },
+    { ...base, seats: ["A1", "a1"] },
+    { ...base, seats: ["TOOLONGLABEL"] },
+    { ...base, seats: ["A 1"] },
+    { ...base, seats: [""] },
+  ];
+  for (const body of bodies) {
+    const res = await call("POST", url, s.owner, body);
+    assert.equal(res.status, 400, JSON.stringify(body).slice(0, 80));
+    assert.equal(res.body.error?.code, "validation_error");
+  }
+  assert.equal((await call("POST", url, s.outsider, { ...base, seats: [] })).status, 404);
+  const count = await one<{ n: number }>(db, "SELECT count(*)::int AS n FROM ticket_types WHERE event_id = $1", [ev.id]);
+  assert.equal(count?.n, 0);
+  const big = await addTicketType(s.org.id, ev.id, s.owner, { ...base, seats: Array.from({ length: 5000 }, (_, i) => `S${i}`) });
+  assert.equal(big.quantity, 5000);
+});
+
+test("PATCH on a seated type refuses seats and quantity with 400, even unchanged, and allows the rest", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const seated = await addTicketType(s.org.id, ev.id, s.owner, { name: "Floor", price_cents: 0, seats: ["A1", "A2"] });
+  const plain = await addTicketType(s.org.id, ev.id, s.owner);
+  const url = (id: string) => `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${id}`;
+  for (const body of [{ quantity: 2 }, { quantity: 5 }, { seats: ["A1", "A2"] }, { seats: ["B1"] }, { name: "x", quantity: 2 }]) {
+    const res = await call("PATCH", url(seated.id), s.owner, body);
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(res.body.error?.code, "validation_error");
+  }
+  assert.equal((await call("PATCH", url(plain.id), s.owner, { seats: ["A1"] })).status, 400);
+  assert.equal((await call("PATCH", url(plain.id), s.owner, { quantity: 20 })).status, 200);
+  const ok = await call("PATCH", url(seated.id), s.owner, { name: "Floor seats", price_cents: 100, fee_cents: 50, max_per_order: 2 });
+  assert.equal(ok.status, 200);
+  const t = ok.body.ticket_type as TicketTypeJson;
+  assert.deepEqual([t.name, t.price_cents, t.fee_cents, t.quantity, t.seated, t.remaining], ["Floor seats", 100, 50, 2, true, 2]);
+  assert.equal((await call("PATCH", url(seated.id), s.outsider, { quantity: 1 })).status, 404);
+});
+
+test("a seated type on a cancelled event is 409 after its 400 checks", async () => {
+  const s = await setup();
+  const ev = await buildEvent(db, s.org.id, { status: "cancelled" });
+  const url = `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types`;
+  assert.equal((await call("POST", url, s.owner, { name: "F", price_cents: 0, seats: ["A1", "a1"] })).status, 400);
+  const res = await call("POST", url, s.owner, { name: "F", price_cents: 0, seats: ["A1"] });
+  assert.equal(res.status, 409);
+  assert.equal(res.body.error?.code, "event_cancelled");
 });

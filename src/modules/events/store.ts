@@ -24,6 +24,7 @@ export interface EventFields {
   title: string;
   description: string;
   teamId: string | null;
+  taxRateBps: number;
   times: ResolvedTimes;
 }
 
@@ -31,9 +32,9 @@ export function insertEvent(db: Queryable, orgId: string, f: EventFields): Promi
   const t = f.times;
   return one<EventRowSeq>(
     db,
-    `INSERT INTO events (id, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, team_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${EVENT_COLUMNS}`,
-    [newId(), orgId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId],
+    `INSERT INTO events (id, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, team_id, tax_rate_bps)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${EVENT_COLUMNS}`,
+    [newId(), orgId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId, f.taxRateBps],
   );
 }
 
@@ -42,9 +43,9 @@ export function updateEvent(db: Queryable, eventId: string, f: EventFields): Pro
   return one<EventRowSeq>(
     db,
     `UPDATE events SET title = $2, description = $3, timezone = $4, starts_at_local = $5, ends_at_local = $6, starts_at = $7,
-       ends_at = $8, team_id = $9, updated_at = now()
+       ends_at = $8, team_id = $9, tax_rate_bps = $10, updated_at = now()
      WHERE id = $1 RETURNING ${EVENT_COLUMNS}`,
-    [eventId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId],
+    [eventId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId, f.taxRateBps],
   );
 }
 
@@ -101,27 +102,32 @@ export function findEventTicketType(db: Queryable, eventId: string, ticketTypeId
 export interface TicketTypeFields {
   name: string;
   priceCents: number;
+  feeCents: number;
   quantity: number;
   maxPerOrder: number;
   salesStart: Date | null;
   salesEnd: Date | null;
 }
 
-export function insertTicketType(db: Queryable, eventId: string, f: TicketTypeFields): Promise<TicketTypeRow | undefined> {
+export function insertTicketType(
+  db: Queryable,
+  eventId: string,
+  f: TicketTypeFields & { seated: boolean },
+): Promise<TicketTypeRow | undefined> {
   return one<TicketTypeRow>(
     db,
-    `INSERT INTO ticket_types (id, event_id, name, price_cents, quantity, max_per_order, sales_start, sales_end)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${TICKET_TYPE_COLUMNS}`,
-    [newId(), eventId, f.name, f.priceCents, f.quantity, f.maxPerOrder, f.salesStart, f.salesEnd],
+    `INSERT INTO ticket_types (id, event_id, name, price_cents, fee_cents, seated, quantity, max_per_order, sales_start, sales_end)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${TICKET_TYPE_COLUMNS}`,
+    [newId(), eventId, f.name, f.priceCents, f.feeCents, f.seated, f.quantity, f.maxPerOrder, f.salesStart, f.salesEnd],
   );
 }
 
 export function updateTicketType(db: Queryable, ticketTypeId: string, f: TicketTypeFields): Promise<TicketTypeRow | undefined> {
   return one<TicketTypeRow>(
     db,
-    `UPDATE ticket_types SET name = $2, price_cents = $3, quantity = $4, max_per_order = $5, sales_start = $6, sales_end = $7,
-       updated_at = now()
+    `UPDATE ticket_types SET name = $2, price_cents = $3, fee_cents = $4, quantity = $5, max_per_order = $6, sales_start = $7,
+       sales_end = $8, updated_at = now()
      WHERE id = $1 RETURNING ${TICKET_TYPE_COLUMNS}`,
-    [ticketTypeId, f.name, f.priceCents, f.quantity, f.maxPerOrder, f.salesStart, f.salesEnd],
+    [ticketTypeId, f.name, f.priceCents, f.feeCents, f.quantity, f.maxPerOrder, f.salesStart, f.salesEnd],
   );
 }

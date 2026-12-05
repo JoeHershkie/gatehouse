@@ -11,12 +11,15 @@ import { resolveEventTimes } from "./localtime.ts";
 import {
   CreateEventBody,
   CreateTicketTypeBody,
+  inventoryOf,
   PatchEventBody,
   PatchTicketTypeBody,
   parseUtcTimestamp,
+  refuseSeatChange,
   requireSalesWindow,
 } from "./schemas.ts";
 import * as store from "./store.ts";
+import { createSeats } from "../seats/hold.ts";
 import { findTeam } from "../teams/store.ts";
 
 const MAX_PER_ORDER_DEFAULT = 10;
@@ -27,7 +30,7 @@ function written<T>(row: T | undefined): T {
 }
 
 const FK_VIOLATION = "23503";
-const EDIT_FIELDS = ["title", "description", "timezone", "starts_at_local", "ends_at_local"] as const;
+const EDIT_FIELDS = ["title", "description", "timezone", "starts_at_local", "ends_at_local", "tax_rate_bps"] as const;
 
 function idOf(value: string): string {
   if (value.includes("\u0000")) throw notFound();
@@ -84,7 +87,13 @@ async function createEvent(req: FastifyRequest, reply: FastifyReply, ctx: AppCon
   const first = await memberOrg(req, ctx);
   const body = parse(CreateEventBody, req.body);
   const times = resolveEventTimes(body.timezone, body.starts_at_local, body.ends_at_local);
-  const fields = (teamId: string | null): store.EventFields => ({ title: body.title, description: body.description ?? "", teamId, times });
+  const fields = (teamId: string | null): store.EventFields => ({
+    title: body.title,
+    description: body.description ?? "",
+    teamId,
+    taxRateBps: body.tax_rate_bps ?? 0,
+    times,
+  });
   const teamId = body.team_id ?? null;
   const event =
     teamId === null
@@ -129,7 +138,13 @@ async function patchEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppCon
       if (!mayMoveEvent(a, event.team_id, teamId)) throw forbidden("Only an org owner, or a lead of both teams, can move an event");
     }
     if (!onlyMoves) refuseCancelled(event);
-    const fields = { title: body.title ?? event.title, description: body.description ?? event.description, teamId, times };
+    const fields = {
+      title: body.title ?? event.title,
+      description: body.description ?? event.description,
+      teamId,
+      taxRateBps: body.tax_rate_bps ?? event.tax_rate_bps,
+      times,
+    };
     return written(await store.updateEvent(tx, event.id, fields).catch(teamWriteFailed));
   });
   return { event: serializeEvent(updated) };
@@ -151,22 +166,27 @@ async function publish(req: FastifyRequest, _reply: FastifyReply, ctx: AppContex
 async function createTicketType(req: FastifyRequest, reply: FastifyReply, ctx: AppContext) {
   const { a, event: found } = await memberEvent(req, ctx);
   const body = parse(CreateTicketTypeBody, req.body);
+  const inventory = inventoryOf(body);
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start) ?? null;
   const salesEnd = parseUtcTimestamp("sales_end", body.sales_end) ?? null;
   requireSalesWindow(salesStart, salesEnd);
   const ticketType = await withTx(ctx.db, async (tx) => {
     const event = visible(a, await store.findOrgEvent(tx, a.orgId, found.id, "FOR SHARE"));
     refuseCancelled(event);
-    return written(
+    const created = written(
       await store.insertTicketType(tx, event.id, {
         name: body.name,
         priceCents: body.price_cents,
-        quantity: body.quantity,
+        feeCents: body.fee_cents ?? 0,
+        seated: inventory.seated,
+        quantity: inventory.quantity,
         maxPerOrder: body.max_per_order ?? MAX_PER_ORDER_DEFAULT,
         salesStart,
         salesEnd,
       }),
     );
+    if (inventory.seated) await createSeats(tx, created.id, inventory.seats);
+    return created;
   });
   return reply.code(201).send({ ticket_type: serializeTicketType(ticketType) });
 }
@@ -174,8 +194,10 @@ async function createTicketType(req: FastifyRequest, reply: FastifyReply, ctx: A
 async function patchTicketType(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
   const { a, event: found } = await memberEvent(req, ctx);
   const ttId = pathId(req, "ttId");
-  if (!(await store.findEventTicketType(ctx.db, found.id, ttId))) throw notFound();
+  const existing = await store.findEventTicketType(ctx.db, found.id, ttId);
+  if (!existing) throw notFound();
   const body = parse(PatchTicketTypeBody, patchBody(req.body));
+  refuseSeatChange(existing.seated, body);
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start);
   const salesEnd = parseUtcTimestamp("sales_end", body.sales_end);
   const ticketType = await withTx(ctx.db, async (tx) => {
@@ -185,6 +207,7 @@ async function patchTicketType(req: FastifyRequest, _reply: FastifyReply, ctx: A
     const next: store.TicketTypeFields = {
       name: body.name ?? current.name,
       priceCents: body.price_cents ?? current.price_cents,
+      feeCents: body.fee_cents ?? current.fee_cents,
       quantity: body.quantity ?? current.quantity,
       maxPerOrder: body.max_per_order ?? current.max_per_order,
       salesStart: salesStart === undefined ? current.sales_start : salesStart,

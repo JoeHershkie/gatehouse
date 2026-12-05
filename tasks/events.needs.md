@@ -42,3 +42,9 @@ Regenerated after Addendum A. Every new clause is failing until the teams routes
 - **"A team of that subtree" for a lead with several lead teams.** Chosen: the subtree of the caller's lead team that contains the target team, so a lead of Music and of Sports cannot pull a Sports member into Music by leading both. A literal author testing one lead team sees no difference.
 - **PATCH team with no `name` and no `parent_team_id`** (`{}`) is 400 `validation_error` ("either, or both").
 - **Team names** are 1 to 200 characters, whitespace allowed (only the length is stated).
+
+## N10. Twist 2 readings the lane chose (for docs/spec/ambiguities.md)
+- `PATCH` of a ticket type with `seats` is 400 on any type, seated or not (seats cannot be changed after the type is created; an unseated type cannot become seated). `seats: null` is also 400. `quantity` on an unseated type is unchanged from v1.
+- Ticket type create with `seats: null` or `quantity: null` is 400 (`null` is not "omitted" there).
+- A seated create's labels must all be valid and distinct ignoring case before anything is written; a cancelled event is 409 only after those 400 checks.
+- `tax_rate_bps` counts as an edit field: a PATCH carrying it on a cancelled event is 409 `event_cancelled` (only a `team_id`-only PATCH may touch a cancelled event, N9).

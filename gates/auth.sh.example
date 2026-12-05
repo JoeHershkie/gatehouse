@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Copy to gates/auth.sh and chmod +x once the spec defines auth.
+# Prints ONE header line ("Name: value") that fuzz, zap and load attach to every request.
+# $1 is the base URL (http://localhost:PORT). Register/login a throwaway user here.
+BASE="$1"
+curl -fsS -X POST "$BASE/auth/register" -H 'Content-Type: application/json' \
+  -d '{"email":"gate@example.com","password":"gate-Passw0rd!"}' >/dev/null 2>&1
+TOKEN=$(curl -fsS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email":"gate@example.com","password":"gate-Passw0rd!"}' | sed -E 's/.*"(access_)?token":"([^"]+)".*/\2/')
+echo "Authorization: Bearer $TOKEN"

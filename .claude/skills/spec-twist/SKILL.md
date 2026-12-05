@@ -1,0 +1,18 @@
+---
+name: spec-twist
+description: Absorb a mid-event spec change so the ledger, tests, plan, code and docs all move together. Use the moment the organisers announce a twist.
+---
+
+# Spec twist
+
+If the twist changes the data model, the auth model, adds a non-functional requirement (rate limits, tenancy) or renames the API, also follow [big-twists.md](big-twists.md) for that kind.
+
+1. Commit or stash all work so the tree is clean. Tag the commit `pre-twist-<N>` and push the tag.
+2. Intake (`SPEC_ROLE=intake`), on a branch named `twist-intake` from main (the name lets `land.sh` accept `docs/spec/` changes): save the announcement verbatim as `docs/spec/SPEC-v<N>.md`, append it to `SPEC.md` under a dated heading (never change earlier text), bump `spec_version`. For each affected clause: new requirement gets a new id; changed requirement retires the old id (`"status": "superseded", "superseded_by": "C-0xx"`) and adds a new one; dropped requirement becomes `"status": "removed"`. Never edit a clause's text in place. Raise `uncovered_at_most` by the number of new clauses.
+3. On the same branch, the intake (or the lead) updates the contract files that hold a changed value (shared schemas, constants, the OpenAPI document, a new migration) and every affected `tasks/<lane>.md` (Owns, Acceptance). It writes `tasks/twist.md`: the clauses to turn green, the clauses that must stay green, and the builder lane on one line, `Builder lane: <name>`. That builder works on `lane-<name>` under `tasks/<name>.md`, so `tasks/twist.md` has no Owns line.
+4. Run `trace_check.py`. Its errors are the full work list: retired tags are tests to rewrite, uncovered clauses are tests to write. Set `retired_tags_at_most` in the ledger to the retired-tag count it reports, so the check passes with a WARNING per stale test, and land the intake on main with `scripts/land.sh`. Builders now see which failing tests name only retired clauses: those failures are expected, not app bugs.
+   Fallback if the ratchet cannot be used: push the intake as branch `twist-intake` without landing it, and the testwriter lands it together with the rewritten tests from a local branch `twist-intake` (not `lane-testwriter`, whose Owns line would refuse the intake's files).
+5. Test writer (`SPEC_ROLE=testwriter`, branch `lane-testwriter`) rewrites and adds tests, shows them failing against the current app, and lowers `retired_tags_at_most` and `uncovered_at_most` with each land, to 0. The trace check sees only tests that name a superseded id, so the testwriter also rechecks every test that passed before the twist for a value the twist changed (a range, a duration, a count), whatever clause it names.
+6. Before code, a fresh subagent answers in `docs/adr/` (one ADR): which modules the twist touches, whether it fits the current boundaries, and, if it does not, the boundary change to make first. Change the design, then the code; never bolt on a special case. If this session cannot spawn a subagent, start a new headless session with the same brief and only those files (`claude -p "<brief>"` in the repo); if that is not possible either, do the pass yourself against this step as a checklist and mark the result "not independent".
+7. Throw away `docs/plan/PLAN.md` (KICKOFF step 2 creates it) and regenerate it: failing and untested clauses grouped into vertical slices, ordered by clauses turned green per slice. Builders then run as usual.
+8. The lead or the testwriter adds a line to `docs/SPEC-CHANGES.md`: time, what changed, clause ids, ADR, the commit where the new tests went green, and regenerates `docs/TRACEABILITY.md`. Builders write neither, nor anything in `docs/spec/`. Run the clean-clone check.

@@ -1,0 +1,35 @@
+// Correctness-under-load gate: many concurrent writers on ONE resource, then an invariant
+// that holds for any interleaving. Copy to race-<invariant>.js, one file per invariant in the spec
+// (balances, stock, seats, counters, unique names, idempotency keys, state machines), then delete
+// this template. Each iteration makes a fresh resource and sends every conflicting write in one
+// http.batch, so it sees all the replies and can compare the winners with the final state.
+// Variables named in GATE_ENV_PASS (gates/gates.env) arrive as __ENV, e.g. __ENV.ADMIN_TOKEN.
+import http from 'k6/http';
+import { check, fail } from 'k6';
+const BASE = __ENV.BASE_URL;
+const H = { 'Content-Type': 'application/json' };
+if (__ENV.AUTH_HEADER) { const i = __ENV.AUTH_HEADER.indexOf(':'); H[__ENV.AUTH_HEADER.slice(0, i)] = __ENV.AUTH_HEADER.slice(i + 1).trim(); }
+const WRITERS = 50, START = 100, AMOUNT = 10;   // 50 writers want 500, only 100 exists
+export const options = {
+  batch: WRITERS, batchPerHost: WRITERS,          // k6 sends only 6 per host at once by default
+  scenarios: { rounds: { executor: 'shared-iterations', vus: 4, iterations: 20, maxDuration: '60s' } },
+  thresholds: { 'checks{gate:invariant}': ['rate==1'], 'checks{gate:no5xx}': ['rate==1'] },
+};
+export default function () {
+  // TODO(agent): create the contended resource.
+  const name = `race-${__VU}-${__ITER}-${Date.now()}`;
+  const c = http.post(`${BASE}/accounts`, JSON.stringify({ name, balance: START }), { headers: H });
+  if (c.status >= 300) fail(`setup failed: ${c.status} ${c.body}`);
+  // TODO(agent): the conflicting write, sent WRITERS times at once.
+  const write = { method: 'POST', url: `${BASE}/withdraw`, body: JSON.stringify({ name, amount: AMOUNT }),
+    params: { headers: H, responseCallback: http.expectedStatuses(200, 409) } };
+  const replies = http.batch(Array.from({ length: WRITERS }, () => write));
+  const won = replies.filter((r) => r.status === 200).length;
+  check(replies, { 'no 5xx': (rs) => rs.every((r) => r.status < 500) }, { gate: 'no5xx' });
+  // TODO(agent): read the final state and assert the invariant against the replies.
+  const bal = http.get(`${BASE}/accounts/${name}`, { headers: H }).json('balance');
+  check(bal, {
+    'winners equal what the stock allows': () => won === Math.min(WRITERS, START / AMOUNT),
+    'final state matches the winners': (b) => b === START - won * AMOUNT,
+  }, { gate: 'invariant' });
+}

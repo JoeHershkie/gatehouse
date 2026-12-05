@@ -1,0 +1,10 @@
+# Known Schemathesis false positives. One per line, fields split by " | " (space, bar, space): check text | operation regex | reason
+# A matching non-5xx finding is listed as ignored and does not count. A 5xx or crash is never ignored.
+# Add a line only with a reason that cites the spec clause or ADR that makes the response correct.
+# Seeded from the rehearsals; delete any line the real spec contradicts.
+Unsupported method | ^(QUERY|TRACE) | Schemathesis sends non-standard methods; the spec names only its own routes (rehearsal B, ST204)
+# Never ignore ignored-auth wholesale. If a header is an identity claim, not a credential, fix the OpenAPI document instead (rehearsal B, ADR 0006). Example shape:
+# API accepts requests without authentication | ^POST /holds | only when the header is an identity claim, not a credential; prefer fixing the OpenAPI document (rehearsal B, ADR 0006)
+# A header the gate itself sends (gates/auth.sh) overwrites Schemathesis's invalid value, so the app never saw it.
+# Seen on the Mac smoke run of rehearsal B with X-User-Id. Uncomment with this spec's header name:
+# parameter `x-user-id` in header | .* | gates/auth.sh sends a valid value that replaces the fuzzed one; the app never received the invalid header

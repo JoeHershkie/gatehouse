@@ -44,6 +44,7 @@ Each dangerous capability has one owner module. Modules are discovered by folder
 | `src/modules/orders/` | Order creation, idempotency, mock payments, expiry sweeper, cancellation, waitlist and promotion (`releaseUnits` in `src/modules/orders/inventory.ts`) |
 | `src/modules/money/` | Refunds, the ledger and its summary, event cancellation |
 | `src/modules/door/` | Check-in, attendee list and search, CSV import and export, cover images |
+| `src/modules/teams/` | Teams (Addendum A): the seven team routes, depth and cycle rules (`tree.ts`), the lead limits on adding and removing members ([ADR 0151](adr/0151-events-teams-module.md)) |
 | `src/modules/webhooks/` | Webhook registration, the SSRF guard, the outbox delivery worker, delivery history |
 
 Shared seams in `src/shared/`, used by every module:

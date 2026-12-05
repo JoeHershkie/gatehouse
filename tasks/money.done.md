@@ -13,3 +13,8 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 
 
 ## Seen while running the full suite, not in this lane
 - C-555 (events PATCH accepts a non-object body), C-557 (check-in with a 100 kB code answers 400, test wants 404), C-536/C-546 (order creation p95 over 500 ms), C-047 (a 1.1 MB JSON body resets the connection on some route; the money routes answer 413 to the same request).
+
+## Follow-up T1 (owner-only precedence), landed `3306e5c`
+- `refunds.ts` and `cancel.ts` now check membership (404), then role (403, whether or not the order or event exists), then the order or event in this org (404), then the body (400). `tests/db/money/refunds.test.ts` and `cancel.test.ts` each have a staff + made-up id case, and a staff + another org's id case. Both failed before the change.
+- Checked with curl on the stack: staff cancel or refund of a made-up id is 403; the owner gets 404; the owner's bad body on a made-up order is 404; staff on the ledger is 403; anonymous is 401. No server errors in the app log.
+- Full conformance run on main `3306e5c` + this lane: 625 of 628 pass. Failing: **C-052** "404 comes before 403" (sends staff + made-up event to `/cancel`, expects 404). It fails because of T1, which this lane was asked to build. It is disputed in `docs/spec-disputes/money.md` and raised in `tasks/money.needs.md` item 5. The other two are not in this lane: C-132 (webhooks, same T1 cause) and C-530 (webhooks, already disputed).

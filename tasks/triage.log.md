@@ -147,3 +147,4 @@ Highest first. Tick the box and add the commit when done.
 | webhooks.done (Twist 1) | Teams webhooks done (d59fb97); ADR 0352 row | done (row already in the index) |
 | webhooks.done (Twist 1) | Flaky C-049 C-452 C-453 C-556 `q=a b matched 1` | lead: not another test's data; `stripNulQuery` turns `a\u0000b` into `ab`, which matches a buyer whose random email contains `ab` |
 | main (eab2365) | N8 shared lead limits and locked access read | done |
+| money.done (Twist 1) | Teams refunds, ledger, cancel done (b3a0694, 0b7f7d5) | done; money T3 (C-378) still open |

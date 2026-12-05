@@ -1,6 +1,13 @@
 # door: done
 
-Landed on main: 992dc27 and 651daa0 (Twist 2), eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
+Landed on main: 992dc27 and 651daa0 (Twist 2), eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes), 957eb48 (follow-up T3, upload-limit test).
+
+## Follow-up T3 (gates.needs 7, flaky upload-limit test): 957eb48
+- `tests/db/door/upload-limits.test.ts` tags each upload with an id header and watches the raw server's replies. For each upload it asserts that the server answered 413 (no 5xx, nothing unanswered). Every reply the client completed must be the `payload_too_large` body. A client network error counts as its own outcome only when the server sent its 413 before it had read the whole request body: the reset-while-sending race. Any other client error fails. At least 90% of the uploads must read the 413 body.
+- No app change. The drain was already in place (`drainingOnError` in `upload.ts` and the 413 branch of the error handler in `src/app.ts`).
+- Old test: 20 of 20 passed at load average around 50, so the reset did not reproduce. New test: 20 of 20 passed at load averages 50 to 70 before landing.
+- Mutation checks, reverted before commit: a 500 from `readUpload` fails on "the server answered 500". Replying 413 before reading the body, with draining off and `Connection: close`, fails on "only 45 of 60 uploads read the 413 body; 15 were reset while sending". The test still catches a dropped drain and a non-413 reply.
+- Conformance on this worktree's stack at 957eb48: the door files (attendees, checkin, covers, csv-export, csv-import, load/checkin) give 91 of 91. The full suite gives 1287 of 1290. The 3 failures are not door clauses and are the known test-client errors: C-039/C-040 (GET with a body) and C-556/C-693 (`every` of undefined).
 
 ## Twist 2 (Addendum B): 992dc27 (structural), 651daa0 (behaviour)
 - Attendee list items select every ticket column the serializer reads: `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count` (C-826). Check-in already returned every column (C-825).

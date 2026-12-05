@@ -21,12 +21,15 @@ interface VoidedTicket {
   price_cents: number;
 }
 
-/** POST /api/orgs/:orgId/events/:eventId/cancel: 404 (membership), 403 (owner only, whether or not the
- * event exists), then 404 (the event in this org) and 409 event_cancelled under the event lock. */
+/** POST /api/orgs/:orgId/events/:eventId/cancel: 404 (membership, then the event in this org), 403 (owner
+ * only), then 409 event_cancelled under the event lock. */
 export async function cancelEventHandler(req: FastifyRequest, _reply: unknown, ctx: AppContext): Promise<{ event: ReturnType<typeof serializeEvent> }> {
   const user = caller(req);
   const { orgId = "", eventId = "" } = pathParams(req);
-  requireOwner(await requireMember(ctx.db, orgId, user.id));
+  const role = await requireMember(ctx.db, orgId, user.id);
+  const exists = await one(ctx.db, "SELECT 1 FROM events WHERE id = $1 AND org_id = $2", [eventId, orgId]);
+  if (!exists) throw notFound();
+  requireOwner(role);
   const event = await withTx(ctx.db, (client) => cancelEventInTx(client, orgId, eventId));
   return { event };
 }

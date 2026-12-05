@@ -29,15 +29,15 @@ interface TicketLockRow {
   price_cents: number;
 }
 
-/** POST /api/orgs/:orgId/orders/:orderId/refunds. Checks run in the spec's order: 404 (membership), 403
- * (owner only, whether or not the order exists), 404 (the order in this org), 400 (body and key), then the
- * order and its tickets under lock. */
+/** POST /api/orgs/:orgId/orders/:orderId/refunds. Checks run in the spec's order: 404 (membership, then
+ * the order in this org), 403 (owner only), 400 (body and key), then the order and its tickets under lock. */
 export async function refundHandler(req: FastifyRequest, reply: FastifyReply, ctx: AppContext): Promise<unknown> {
   const user = caller(req);
   const { orgId = "", orderId = "" } = pathParams(req);
-  requireOwner(await requireMember(ctx.db, orgId, user.id));
+  const role = await requireMember(ctx.db, orgId, user.id);
   const exists = await one(ctx.db, "SELECT 1 FROM orders WHERE id = $1 AND org_id = $2", [orderId, orgId]);
   if (!exists) throw notFound();
+  requireOwner(role);
   const body = parse(RefundBody, req.body);
   const key = idempotencyKey(req.headers["idempotency-key"]);
   const ticketIds = uniqueIds(body.ticket_ids);

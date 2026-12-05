@@ -118,6 +118,23 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
     ok(await send("GET", `${base}/events`, { token: t }), 200, "still a member");
   });
 
+  test("C-097 C-165 C-129 C-128 a role holds only in its own org: owner of one org and staff of another acts as staff there", async () => {
+    const w = await world();
+    const dual = await person("dual");
+    await join(w.a.owner, w.a.org.id, dual, "staff");
+    await join(w.b.owner, w.b.org.id, dual, "owner");
+    const roleOf = new Map((await myOrgs(dual)).map((o) => [o.id, o.role]));
+    assert.equal(roleOf.get(w.a.org.id), "staff");
+    assert.equal(roleOf.get(w.b.org.id), "owner");
+    ok(await send("GET", `/api/orgs/${w.b.org.id}/ledger`, { token: dual.token }), 200, "ledger where owner");
+    deny(await send("GET", `/api/orgs/${w.a.org.id}/ledger`, { token: dual.token }), 403, "forbidden", "ledger where staff");
+    deny(await send("POST", `/api/orgs/${w.a.org.id}/members`, { token: dual.token, body: { email: w.stranger.email, role: "owner" } }), 403, "forbidden", "add member where staff");
+    deny(await send("PATCH", `/api/orgs/${w.a.org.id}/members/${dual.id}`, { token: dual.token, body: { role: "owner" } }), 403, "forbidden", "promote self where staff");
+    deny(await send("POST", `/api/orgs/${w.a.org.id}/orders/${w.a.paid.id}/refunds`, { token: dual.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 403, "forbidden", "refund where staff");
+    deny(await send("POST", `/api/orgs/${w.b.org.id}/orders/${w.a.paid.id}/refunds`, { token: dual.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 404, "not_found", "refund org A's order through the org where owner");
+    assert.equal((await roles(w.a))[dual.id], "staff");
+  });
+
   test("C-161 C-096 C-164 creating an org with fields naming another user makes only the caller a member", async () => {
     const w = await world();
     const slug = `ten-${tag()}`;

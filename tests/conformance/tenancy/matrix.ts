@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { deny, ok } from "./http.ts";
 import { call, phantom } from "./routes.ts";
 import type { Route } from "./routes.ts";
-import { snapshot, world } from "./world.ts";
+import { join, person, snapshot, world } from "./world.ts";
 import type { Person, Side, World } from "./world.ts";
 
 async function unchanged(sides: Side[], act: () => Promise<void>): Promise<void> {
@@ -69,11 +69,16 @@ export function staffForbidden(r: Route): void {
 }
 
 export function crossPath(r: Route): void {
-  test(`C-045 C-049 C-050 ${r.who} ${r.key}: ids from one org under the other org's path get 404 not_found for that org's owner, both ways, and nothing changes`, async () => {
+  test(`C-045 C-049 C-050 ${r.who} ${r.key}: ids from one org under the other org's path get 404 not_found for that org's owner, both ways, and for an owner of both orgs, and nothing changes`, async () => {
     const w = await world();
+    const both = await person("both");
+    await join(w.a.owner, w.a.org.id, both, "owner");
+    await join(w.b.owner, w.b.org.id, both, "owner");
     await unchanged([w.a, w.b], async () => {
       deny(await call(r, w.b.owner.token, w.b, w.a, w), 404, "not_found", `${r.key} as org B's owner with org A's ids under org B`);
       deny(await call(r, w.a.owner.token, w.a, w.b, w), 404, "not_found", `${r.key} as org A's owner with org B's ids under org A`);
+      deny(await call(r, both.token, w.a, w.b, w), 404, "not_found", `${r.key} as an owner of both orgs with org B's ids under org A`);
+      deny(await call(r, both.token, w.b, w.a, w), 404, "not_found", `${r.key} as an owner of both orgs with org A's ids under org B`);
     });
   });
 }

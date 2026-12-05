@@ -73,14 +73,14 @@ describe("tenancy: what each list and lookup shows", { concurrency: 4 }, () => {
     deny(await send("GET", `/api/orders/${cross.order.id}`, { token: w.a.owner.token }), 404, "not_found", "org A's owner reads the buyer's order in org B");
   });
 
-  test("C-368 C-679 the ledger and its summary count only the org's own money", async () => {
+  test("C-368 C-679 C-778 the ledger and its summary count only the org's own money", async () => {
     const w = await world();
-    const before = ok<{ items: { order_id: string; org_id: string }[]; summary: { gross_cents: number; refunded_cents: number; net_cents: number } }>(
+    const before = ok<{ items: { order_id: string; org_id: string }[]; summary: Record<string, number> }>(
       await send("GET", `/api/orgs/${w.a.org.id}/ledger`, { token: w.a.owner.token }),
       200,
       "ledger",
     );
-    assert.deepEqual(before.summary, { gross_cents: 5000, refunded_cents: 0, net_cents: 5000 });
+    assert.deepEqual(before.summary, { gross_cents: 5000, refunded_cents: 0, net_cents: 5000, fees_cents: 0, tax_cents: 0 });
     assert.deepEqual(before.items.map((e) => [e.org_id, e.order_id]), [[w.a.org.id, w.a.paid.id]]);
     const cross = await buyIn(w.b, w.a.buyer);
     const firstB = cross.tickets[0];

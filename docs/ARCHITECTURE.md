@@ -1,0 +1,307 @@
+# Architecture
+
+Gatehouse is one Node 24 process (Fastify 5, TypeScript run directly with no build step) in front of one Postgres 18 database. All state, including the webhook queue, lives in Postgres, so a restart loses nothing and every concurrency rule is a row lock or a constraint. Why this stack: [ADR 0001](adr/0001-lead-stack.md).
+
+## Context
+
+```mermaid
+C4Context
+  Person(client, "API client", "Organiser, staff or attendee; the graders' test suite")
+  System(gh, "Gatehouse API", "Multi-tenant event ticketing")
+  System_Ext(recv, "Webhook receiver", "An org's HTTPS endpoint")
+  Rel(client, gh, "JSON over HTTP, Bearer token", "port 8080, /api")
+  Rel(gh, recv, "Signed POST, retried with backoff")
+```
+
+## Containers
+
+```mermaid
+C4Container
+  Person(client, "API client")
+  System_Boundary(compose, "docker compose up") {
+    Container(app, "app", "Node 24, Fastify 5", "HTTP API on 8080, expiry sweeper, webhook outbox worker")
+    ContainerDb(db, "db", "Postgres 18", "All state, append-only ledger, webhook outbox")
+    Container(migrate, "migrate", "Node 24, one-shot", "Applies db/migrations/*.sql, then exits")
+    Container(secrets, "secrets", "one-shot", "Generates the database password into a volume on first boot")
+  }
+  System_Ext(recv, "Webhook receiver")
+  Rel(client, app, "HTTP")
+  Rel(app, db, "SQL, pg pool")
+  Rel(migrate, db, "DDL")
+  Rel(app, recv, "HTTPS POST")
+```
+
+`docker-compose.yml` orders the start: `secrets` writes a random database password once into a named volume (nothing secret is committed and nothing needs exporting), `db` becomes healthy, `migrate` applies the schema and exits, then `app` starts and serves `GET /api/health`. Every service has a healthcheck. The app runs as the non-root `node` user.
+
+## Components
+
+Each dangerous capability has one owner module. Modules are discovered by folder: `src/app.ts` imports every `src/modules/<name>/index.ts`, so adding a feature never edits a shared route list.
+
+| Module | Owns |
+|---|---|
+| `src/modules/identity/` | Users, password hashing, login lockout, tokens, orgs, memberships, the last-owner rule |
+| `src/modules/events/` | Events, DST-correct local times, ticket types, publishing, public event routes |
+| `src/modules/orders/` | Order creation, idempotency, mock payments, expiry sweeper, cancellation, waitlist and promotion (`releaseUnits` in `src/modules/orders/inventory.ts`) |
+| `src/modules/money/` | Refunds, the ledger and its summary, event cancellation |
+| `src/modules/door/` | Check-in, attendee list and search, CSV import and export, cover images |
+| `src/modules/webhooks/` | Webhook registration, the SSRF guard, the outbox delivery worker, delivery history |
+
+Shared seams in `src/shared/`, used by every module:
+
+| File | What it guarantees |
+|---|---|
+| `src/shared/route.ts`, `src/shared/public-routes.ts` | Every route declares `auth`. A route that is not `public` authenticates before its body is read; a `public` route missing from the allowlist stops the app from starting ([ADR 0003](adr/0003-lead-default-deny-and-precedence.md)). |
+| `src/shared/auth.ts` | Bearer tokens are 32 random bytes; only their SHA-256 is stored, with a 24-hour expiry and a revocation time. |
+| `src/shared/access.ts` | `requireMember` returns 404 for a missing org and for a non-member alike, so another tenant's data is never revealed; `requireOwner` returns 403. |
+| `src/shared/errors.ts` | The one error body, `{"error": {"code", "message"}}`, with the spec's codes only. |
+| `src/shared/validate.ts` | `parse()` runs inside handlers after the 404 and 403 checks, which gives the spec's 401, 404, 403, 400, 409 order. |
+| `src/shared/pagination.ts` | Opaque cursors, signed with a key generated at first boot and bound to the list that issued them. |
+| `src/shared/serialize.ts` | The only place response and webhook shapes are built; password hashes, tokens and webhook-bound ticket codes never leave through it. |
+| `src/shared/outbox.ts` | `enqueueWebhookEvent` writes one delivery row per subscribed webhook inside the caller's transaction. |
+
+## Data model
+
+Generated from `db/migrations/001_schema.sql` (columns `seq`, used for ordering and cursors, are left out).
+
+```mermaid
+erDiagram
+  users {
+    text id PK
+    text email
+    text email_lower
+    text name
+    text password_hash
+    timestamptz created_at
+  }
+  sessions {
+    text token_hash PK
+    text user_id FK
+    timestamptz created_at
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  login_failures {
+    bigint id PK
+    text email_lower
+    timestamptz created_at
+  }
+  orgs {
+    text id PK
+    text name
+    text slug
+    timestamptz created_at
+  }
+  memberships {
+    text org_id FK
+    text user_id FK
+    text role
+    timestamptz created_at
+  }
+  events {
+    text id PK
+    text org_id FK
+    text title
+    text description
+    text timezone
+    text starts_at_local
+    text ends_at_local
+    timestamptz starts_at
+    timestamptz ends_at
+    text status
+    text cover_content_type
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  event_covers {
+    text event_id PK,FK
+    text content_type
+    bytea bytes
+    timestamptz updated_at
+  }
+  ticket_types {
+    text id PK
+    text event_id FK
+    text name
+    bigint price_cents
+    integer quantity
+    integer max_per_order
+    timestamptz sales_start
+    timestamptz sales_end
+    integer reserved
+    integer issued
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  orders {
+    text id PK
+    text user_id FK
+    text event_id FK
+    text org_id FK
+    text status
+    bigint total_cents
+    timestamptz expires_at
+    text card_last4
+    text source
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz paid_at
+  }
+  order_items {
+    text order_id FK
+    text ticket_type_id FK
+    integer quantity
+    bigint unit_price_cents
+  }
+  idempotency_keys {
+    text user_id FK
+    text scope
+    text key
+    text request_hash
+    integer response_status
+    jsonb response_body
+    timestamptz created_at
+  }
+  tickets {
+    text id PK
+    text order_id FK
+    text ticket_type_id FK
+    text event_id FK
+    text org_id FK
+    text holder_email
+    text holder_name
+    text code
+    text status
+    bigint price_cents
+    timestamptz checked_in_at
+    timestamptz created_at
+  }
+  waitlist_entries {
+    text ticket_type_id FK
+    text user_id FK
+    timestamptz created_at
+  }
+  refunds {
+    text id PK
+    text org_id FK
+    text order_id FK
+    bigint amount_cents
+    text reason
+    timestamptz created_at
+  }
+  refund_tickets {
+    text ticket_id PK,FK
+    text refund_id FK
+  }
+  ledger_entries {
+    text id PK
+    text org_id FK
+    text order_id FK
+    text type
+    bigint amount_cents
+    timestamptz created_at
+  }
+  webhooks {
+    text id PK
+    text org_id FK
+    text url
+    text_array event_types
+    text secret
+    timestamptz created_at
+  }
+  webhook_deliveries {
+    text id PK
+    text event_id
+    text webhook_id FK
+    text org_id FK
+    text type
+    jsonb payload
+    timestamptz created_at
+    text state
+    integer attempts
+    timestamptz next_attempt_at
+    timestamptz locked_until
+  }
+  webhook_attempts {
+    text id PK
+    text delivery_id FK
+    text webhook_id FK
+    integer attempt
+    integer status_code
+    timestamptz created_at
+  }
+  users ||--o{ sessions : "user_id"
+  orgs ||--o{ memberships : "org_id"
+  users ||--o{ memberships : "user_id"
+  orgs ||--o{ events : "org_id"
+  events ||--o{ event_covers : "event_id"
+  events ||--o{ ticket_types : "event_id"
+  users ||--o{ orders : "user_id"
+  events ||--o{ orders : "event_id"
+  orgs ||--o{ orders : "org_id"
+  orders ||--o{ order_items : "order_id"
+  ticket_types ||--o{ order_items : "ticket_type_id"
+  users ||--o{ idempotency_keys : "user_id"
+  orders ||--o{ tickets : "order_id"
+  ticket_types ||--o{ tickets : "ticket_type_id"
+  events ||--o{ tickets : "event_id"
+  orgs ||--o{ tickets : "org_id"
+  ticket_types ||--o{ waitlist_entries : "ticket_type_id"
+  users ||--o{ waitlist_entries : "user_id"
+  orgs ||--o{ refunds : "org_id"
+  orders ||--o{ refunds : "order_id"
+  tickets ||--o{ refund_tickets : "ticket_id"
+  refunds ||--o{ refund_tickets : "refund_id"
+  orgs ||--o{ ledger_entries : "org_id"
+  orders ||--o{ ledger_entries : "order_id"
+  orgs ||--o{ webhooks : "org_id"
+  webhooks ||--o{ webhook_deliveries : "webhook_id"
+  orgs ||--o{ webhook_deliveries : "org_id"
+  webhook_deliveries ||--o{ webhook_attempts : "delivery_id"
+  webhooks ||--o{ webhook_attempts : "webhook_id"
+```
+
+Constraints that hold the spec's invariants in the database itself:
+
+| Invariant | Where |
+|---|---|
+| No ticket type is ever oversold | `ticket_types_no_oversell`: `reserved + issued <= quantity` ([ADR 0002](adr/0002-lead-inventory-counters.md)) |
+| Paying twice never charges twice | Unique index `ledger_one_payment_per_order` |
+| The ledger is append-only | Triggers `ledger_no_update` and `ledger_no_truncate` raise on update, delete and truncate |
+| One logical webhook delivery per action and webhook | `UNIQUE (webhook_id, event_id)` on `webhook_deliveries` |
+| A refund never covers a ticket twice | `refund_tickets.ticket_id` is a primary key |
+| An idempotency key does its work once | Primary key `(user_id, scope, key)` on `idempotency_keys`, inserted in the same transaction as the work |
+| Emails are unique ignoring case | `users.email_lower`, a generated unique column |
+
+## Request flow
+
+The hottest and most expensive path is `POST /api/events/{eventId}/orders`.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant A as app (orders module)
+  participant P as Postgres
+  C->>A: POST /orders, Bearer token, Idempotency-Key
+  A->>P: look up token hash (401 if missing, expired or revoked)
+  A->>P: BEGIN
+  A->>P: INSERT idempotency_keys (blocks a concurrent request with the same key)
+  A->>P: SELECT ticket_types ... FOR NO KEY UPDATE, in id order
+  Note over A,P: 409 sold_out if any line exceeds quantity - reserved - issued
+  A->>P: UPDATE ticket_types SET reserved = reserved + n (CHECK holds)
+  A->>P: INSERT orders, order_items (expires_at = now + ORDER_HOLD_SECONDS)
+  A->>P: store the response on the idempotency row, COMMIT
+  A-->>C: 201 {order, tickets: []}
+```
+
+Lock order is by ticket type id, so two orders for the same pair of types cannot deadlock. `FOR NO KEY UPDATE` is used instead of `FOR UPDATE` because inserting order items takes a key-share lock on the ticket type row, which `FOR UPDATE` would block. A failed request rolls back its idempotency row, so its key stays unused.
+
+Every path that frees units (cancel, expiry, refund) decrements `reserved` or `issued` under the same lock and calls `releaseUnits`, which offers each unit to the waitlist before it goes back on sale.
+
+## Trade-offs
+
+| Choice | Cost | Record |
+|---|---|---|
+| Plain SQL through `pg`, no ORM | More SQL to write; in exchange every lock and constraint is visible | [ADR 0001](adr/0001-lead-stack.md) |
+| Inventory counters on the ticket type row | Every inventory change must take the row lock; `remaining` costs one subtraction | [ADR 0002](adr/0002-lead-inventory-counters.md) |
+| Validation inside handlers, not by the framework | Each handler calls `parse()` itself; the error order the spec demands needs the database first | [ADR 0003](adr/0003-lead-default-deny-and-precedence.md) |
+| Webhook outbox in Postgres, no message broker | Delivery polls a table; one fewer service to boot and nothing lost on restart | [DECISIONS.md](../DECISIONS.md) |

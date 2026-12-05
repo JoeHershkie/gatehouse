@@ -51,6 +51,16 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 
 ## Follow-up T4 (empty `ticket_ids`), landed `95ac94e`
 - `ticket_ids` has `minItems: 1` in the body schema, so an empty list is 400 `validation_error` for every order status, before the state check. A made-up or other-order id on a non-refundable order stays 409 (ADR 0252, updated). The database tests in `refunds.test.ts` failed before the change. Curl: empty list on a pending order 400, made-up id 409.
 
-## Conformance at main `95ac94e` + this lane
-- Refund, event-cancel, ledger, team-leads, load refunds-ledger and latency: everything passes except 7 tests that compare the ledger summary to the v1 three-field object. They fail only on the new `fees_cents` and `tax_cents` (C-396 is superseded by C-778). Disputed in `docs/spec-disputes/money.md` for the testwriter.
-- No Twist 2 conformance tests name C-772 to C-781, C-864 or C-865 yet; these clauses are covered by the database tests above.
+## Follow-up T5 (event cancel releases promo redemptions; no waitlist promotion)
+- Already in `95ac94e`. `cancelEventInTx` deletes the event's waitlist and sets the event `cancelled` before calling `releaseHolds`, which releases redemptions, held seats and reserved units. `tests/db/money/identity.test.ts`, "an event cancel releases a pending order's promo redemption and never promotes the waitlist", has a pending order with a code (redeemed 1, then 0) and one person on the waitlist who gets no order. It failed before the Twist 2 change.
+
+## Conformance
+- At `40f9a7e`, the money files (money-refunds, load/money, transfers, load/transfers, event-cancel, ledger, refunds, load/refunds-ledger) ran 125 tests: 121 pass, 0 fail, 4 skipped. The testwriter's Twist 2 commit retagged C-396 to C-778, which resolved the ledger part of my dispute.
+- Full suite (`npm run test:conformance`), 1,161 tests: 45 failed, all outside this lane's code. The run used a stale image (built before the seats lane landed). After rebuilding on `f085f2f`, the files with failures leave 15:
+  - CSV export with the seat column: C-827, C-434.
+  - The attendee list has no `seat`: C-825, C-826. C-819 "a seat bought, refunded and bought again" fails only on this: the refund and the rebuy both succeed.
+  - Seat races and CSV import of seated rows: C-819 to C-821, C-823.
+  - 401 on the new routes: C-039, C-040.
+  - Promo injection strings: C-556, C-693.
+  - `tenancy/isolation.test.ts` "C-368 C-679 the ledger and its summary count only the org's own money": the last test that still compares the v1 three-field summary. It stays in `docs/spec-disputes/money.md`.
+- The latency suite passed on every route when run alone (ledger included). In the full run it failed under machine load, as every timed route did.

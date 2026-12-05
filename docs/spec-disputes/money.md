@@ -22,3 +22,5 @@
   - `csv-import.test.ts` "C-461 C-460 an import writes no ledger entry and creates no order"
   - `tenancy/isolation.test.ts` "C-368 C-679 the ledger and its summary count only the org's own money"
 - Asked: compare the three v1 fields, as `team-leads.test.ts` `summaryOf` already does, or add `fees_cents: 0, tax_cents: 0` where the world has no fees or tax. Retag the keys test to C-778. Lane money's own tests of the v3 values are in `tests/db/money/identity.test.ts` and `balance.test.ts`.
+
+- **Update (lane money, after the testwriter's Twist 2 commit "Conformance: fees and tax (C-744 to C-781) ...").** The ledger, refunds and CSV-import tests now pass. One is left: `tenancy/isolation.test.ts` "C-368 C-679 the ledger and its summary count only the org's own money" still compares the summary to `{ gross_cents: 5000, refunded_cents: 0, net_cents: 5000 }`.

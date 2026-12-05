@@ -3,7 +3,7 @@ import type { Reply } from "./http.ts";
 import { CARD_OK, csvForm, eventBody, pngForm, ttBody } from "./world.ts";
 import type { Side, World } from "./world.ts";
 
-export type Access = "auth" | "team" | "owner" | "buyer" | "reader";
+export type Access = "auth" | "team" | "owner" | "buyer" | "reader" | "holder";
 export type Role = "owner" | "staff" | "buyer";
 
 export interface Route {
@@ -31,6 +31,11 @@ const MONEY: [string, string, string] = ["C-128", "C-671", "C-130"];
 const MANAGE: [string, string, string] = ["C-131", "C-672", "C-133"];
 const ORDER_VIEW: [string, string, string] = ["C-137", "C-673", "C-139"];
 const ORDER_ACT: [string, string, string] = ["C-140", "C-141", "C-142"];
+const TEAM_READ: [string, string, string] = ["C-597", "C-576", "C-637"];
+const TEAM_OWN: [string, string, string] = ["C-597", "C-636", "C-637"];
+const PROMO: [string, string, string] = ["C-597", "C-684", "C-685"];
+const HOLDER: [string, string, string] = ["C-833", "C-834", "C-832"];
+const team = (o: Side, r: Side) => `${org(o)}/teams/${r.teamId}`;
 
 export const ROUTES: Route[] = [
   { key: "POST /api/auth/logout", method: "POST", access: "auth", who: "C-156", perm: undefined, path: () => "/api/auth/logout", nested: false },
@@ -160,6 +165,85 @@ export const ROUTES: Route[] = [
     nested: true,
   },
 
+  {
+    key: "POST /api/orgs/{orgId}/teams",
+    method: "POST",
+    access: "owner",
+    who: "C-572 C-621",
+    perm: TEAM_OWN,
+    path: (o) => `${org(o)}/teams`,
+    body: () => ({ name: `Tenancy root ${tag()}` }),
+    allowed: { as: "owner", status: 201 },
+    nested: false,
+  },
+  { key: "GET /api/orgs/{orgId}/teams", method: "GET", access: "team", who: "C-574 C-576", perm: TEAM_READ, path: (o) => `${org(o)}/teams`, allowed: { as: "staff", status: 200 }, nested: false },
+  {
+    key: "PATCH /api/orgs/{orgId}/teams/{teamId}",
+    method: "PATCH",
+    access: "owner",
+    who: "C-577 C-579",
+    perm: TEAM_OWN,
+    path: team,
+    body: () => ({ name: "Hijacked team" }),
+    allowed: { as: "owner", status: 200 },
+    nested: true,
+  },
+  { key: "DELETE /api/orgs/{orgId}/teams/{teamId}", method: "DELETE", access: "owner", who: "C-580 C-581", perm: TEAM_OWN, path: team, allowed: { as: "owner", status: 204 }, nested: true },
+  {
+    key: "GET /api/orgs/{orgId}/teams/{teamId}/members",
+    method: "GET",
+    access: "team",
+    who: "C-582 C-583",
+    perm: TEAM_READ,
+    path: (o, r) => `${team(o, r)}/members`,
+    allowed: { as: "staff", status: 200 },
+    nested: true,
+  },
+  {
+    key: "POST /api/orgs/{orgId}/teams/{teamId}/members",
+    method: "POST",
+    access: "owner",
+    who: "C-584 C-624",
+    perm: TEAM_OWN,
+    path: (o, r) => `${team(o, r)}/members`,
+    body: (r) => ({ user_id: r.staff.id, role: "lead" }),
+    allowed: { as: "owner", status: 201 },
+    nested: true,
+  },
+  {
+    key: "DELETE /api/orgs/{orgId}/teams/{teamId}/members/{userId}",
+    method: "DELETE",
+    access: "owner",
+    who: "C-586 C-624",
+    perm: TEAM_OWN,
+    path: (o, r) => `${team(o, r)}/members/${r.staff2.id}`,
+    allowed: { as: "owner", status: 204 },
+    nested: true,
+  },
+  {
+    key: "POST /api/orgs/{orgId}/events/{eventId}/promo-codes",
+    method: "POST",
+    access: "team",
+    who: "C-686",
+    perm: PROMO,
+    path: (o, r) => `${ev(o, r)}/promo-codes`,
+    body: () => ({ code: `TEN-${tag().toUpperCase()}`, discount_type: "amount", discount_value: 100 }),
+    allowed: { as: "staff", status: 201 },
+    nested: true,
+  },
+  { key: "GET /api/orgs/{orgId}/events/{eventId}/promo-codes", method: "GET", access: "team", who: "C-688", perm: PROMO, path: (o, r) => `${ev(o, r)}/promo-codes`, allowed: { as: "staff", status: 200 }, nested: true },
+  {
+    key: "PATCH /api/orgs/{orgId}/events/{eventId}/promo-codes/{promoId}",
+    method: "PATCH",
+    access: "team",
+    who: "C-690",
+    perm: PROMO,
+    path: (o, r) => `${ev(o, r)}/promo-codes/${r.promoId}`,
+    body: () => ({ active: false }),
+    allowed: { as: "staff", status: 200 },
+    nested: true,
+  },
+
   { key: "POST /api/orgs/{orgId}/events/{eventId}/cancel", method: "POST", access: "owner", who: "C-226", perm: CANCEL, path: (o, r) => `${ev(o, r)}/cancel`, allowed: { as: "owner", status: 200 }, nested: true },
   {
     key: "POST /api/orgs/{orgId}/members",
@@ -234,6 +318,18 @@ export const ROUTES: Route[] = [
   },
   { key: "POST /api/orders/{orderId}/cancel", method: "POST", access: "buyer", who: "C-295", perm: ORDER_ACT, path: (_o, r) => `/api/orders/${r.pending.id}/cancel`, allowed: { as: "buyer", status: 200 }, nested: false },
   { key: "GET /api/orders/{orderId}", method: "GET", access: "reader", who: "C-297 C-298", perm: ORDER_VIEW, path: (_o, r) => `/api/orders/${r.paid.id}`, allowed: { as: "staff", status: 200 }, nested: false },
+  {
+    key: "POST /api/tickets/{ticketId}/transfer",
+    method: "POST",
+    access: "holder",
+    who: "C-828 C-829",
+    perm: HOLDER,
+    path: (_o, r) => `/api/tickets/${r.ticket.id}/transfer`,
+    body: () => ({ to_email: `passed-${tag()}@example.com` }),
+    allowed: { as: "buyer", status: 200 },
+    nested: false,
+  },
+  { key: "GET /api/tickets/{ticketId}", method: "GET", access: "holder", who: "C-830 C-831", perm: HOLDER, path: (_o, r) => `/api/tickets/${r.ticket.id}`, allowed: { as: "buyer", status: 200 }, nested: false },
 ];
 
 export function call(route: Route, token: string | undefined, o: Side, r: Side, w: World, extra: { headers?: Record<string, string> } = {}): Promise<Reply> {
@@ -256,6 +352,9 @@ export function phantom(s: Side): Side {
     paid: { ...s.paid, id: ghost() },
     staff2: { ...s.staff2, id: ghost() },
     webhookId: ghost(),
+    teamId: ghost(),
+    promoId: ghost(),
+    ticket: { ...s.ticket, id: ghost() },
   };
 }
 

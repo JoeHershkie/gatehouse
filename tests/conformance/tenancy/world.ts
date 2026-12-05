@@ -43,6 +43,8 @@ export interface Side {
   paid: Order;
   ticket: Ticket & { code: string };
   webhookId: string;
+  teamId: string;
+  promoId: string;
 }
 
 export interface World {
@@ -120,6 +122,24 @@ export async function webhook(owner: Person, orgId: string): Promise<string> {
   return ok<{ webhook: { id: string } }>(last as Reply, 201, "create webhook").webhook.id;
 }
 
+export async function team(owner: Person, orgId: string, parent: string | null = null): Promise<string> {
+  return ok<{ team: { id: string } }>(await send("POST", `/api/orgs/${orgId}/teams`, { token: owner.token, body: { name: `Tenancy team ${tag()}`, parent_team_id: parent } }), 201, "create team").team.id;
+}
+
+export async function placeIn(owner: Person, orgId: string, teamId: string, userId: string, role: "lead" | "member"): Promise<void> {
+  ok(await send("POST", `/api/orgs/${orgId}/teams/${teamId}/members`, { token: owner.token, body: { user_id: userId, role } }), 201, "add team member");
+}
+
+export const promoCode = (): string => `TEN-${tag().toUpperCase()}`;
+
+export async function promo(token: string, orgId: string, eventId: string): Promise<string> {
+  return ok<{ promo_code: { id: string } }>(
+    await send("POST", `/api/orgs/${orgId}/events/${eventId}/promo-codes`, { token, body: { code: promoCode(), discount_type: "percent", discount_value: 10 } }),
+    201,
+    "create promo code",
+  ).promo_code.id;
+}
+
 async function side(): Promise<Side> {
   const [owner, staff, staff2, buyer] = await Promise.all([person("owner"), person("staff"), person("staff2"), person("buyer")]);
   const org = await makeOrg(owner);
@@ -133,6 +153,9 @@ async function side(): Promise<Side> {
   const first = paid.tickets[0];
   if (!first?.code) throw new Error("a paid order must return its tickets with codes to the buyer");
   const hookId = await webhook(owner, org.id);
+  const teamId = await team(owner, org.id);
+  await placeIn(owner, org.id, teamId, staff2.id, "member");
+  const promoId = await promo(owner.token, org.id, live.eventId);
   return {
     org,
     owner,
@@ -148,6 +171,8 @@ async function side(): Promise<Side> {
     paid: paid.order,
     ticket: { ...first, code: first.code },
     webhookId: hookId,
+    teamId,
+    promoId,
   };
 }
 
@@ -190,12 +215,18 @@ export async function snapshot(s: Side): Promise<string> {
   const details = await Promise.all(events.map(async (e) => ok(await send("GET", `${base}/events/${e.id}`, { token: t }), 200, "snapshot event")));
   const attendees = await Promise.all(events.map((e) => all(`${base}/events/${e.id}/attendees`, t)));
   const ledger = ok<{ summary: unknown }>(await send("GET", `${base}/ledger?limit=100`, { token: t }), 200, "snapshot ledger");
+  const promos = await Promise.all(events.map((e) => all(`${base}/events/${e.id}/promo-codes`, t)));
+  const teams = (await all(`${base}/teams`, t)) as { id: string }[];
+  const teamMembers = await Promise.all(teams.map((x) => all(`${base}/teams/${x.id}/members`, t)));
   const orders = await Promise.all([s.pending.id, s.paid.id].map(async (id) => ok(await send("GET", `/api/orders/${id}`, { token: s.buyer.token }), 200, "snapshot order")));
   return JSON.stringify({
     org: ok(await send("GET", base, { token: t }), 200, "snapshot org"),
     members: await all(`${base}/members`, t),
     events: details,
     attendees,
+    promos,
+    teams,
+    teamMembers,
     orgOrders: await all(`${base}/orders`, t),
     ledger: { items: await all(`${base}/ledger`, t), summary: ledger.summary },
     webhooks: await all(`${base}/webhooks`, t),

@@ -107,3 +107,21 @@ export function orderReader(r: Route): void {
     }
   });
 }
+
+export function holderOnly(r: Route): void {
+  test(`C-833 C-834 C-832 ${r.who} ${r.key}: the event org's owner and staff, another org's owner, another buyer and a stranger get 404 not_found and nothing changes; the holder succeeds`, async () => {
+    const w = await world();
+    await unchanged([w.a], async () => {
+      const callers: [string, Person][] = [
+        ["the event org's owner", w.a.owner],
+        ["the event org's staff", w.a.staff],
+        ["the event org's staff in a team", w.a.staff2],
+        ["another org's owner", w.b.owner],
+        ["another buyer", w.b.buyer],
+        ["a stranger", w.stranger],
+      ];
+      for (const [label, p] of callers) deny(await call(r, p.token, w.a, w.a, w), 404, "not_found", `${r.key} as ${label}`);
+    }, "requests that were all refused");
+    await allowed(r, w);
+  });
+}

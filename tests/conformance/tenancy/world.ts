@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { idem, ok, send, tag } from "./http.ts";
 import type { Reply } from "./http.ts";
 
@@ -200,4 +201,27 @@ export async function snapshot(s: Side): Promise<string> {
     webhooks: await all(`${base}/webhooks`, t),
     orders,
   });
+}
+
+async function heldOrderExpired(sides: Side[]): Promise<boolean> {
+  const states = await Promise.all(sides.map(async (s) => ok<{ order: Order }>(await send("GET", `/api/orders/${s.pending.id}`, { token: s.buyer.token }), 200, "held order").order.status));
+  return states.includes("expired");
+}
+
+export async function unchanged(sides: Side[], act: () => Promise<void>, what: string): Promise<void> {
+  const before = await Promise.all(sides.map(snapshot));
+  await act();
+  const after = await Promise.all(sides.map(snapshot));
+  if (after.every((a, i) => a === before[i]) || !(await heldOrderExpired(sides))) {
+    sides.forEach((s, i) => assert.equal(after[i], before[i], `org ${s.org.id} changed after ${what}`));
+    return;
+  }
+  const settled = await Promise.all(sides.map(snapshot));
+  await act();
+  const again = await Promise.all(sides.map(snapshot));
+  sides.forEach((s, i) => assert.equal(again[i], settled[i], `org ${s.org.id} changed after ${what}, repeated once its held order had expired`));
+}
+
+export async function freshHold(s: Side): Promise<Side> {
+  return { ...s, pending: await order(s.buyer, s.eventId, s.ttId) };
 }

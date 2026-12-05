@@ -1,17 +1,13 @@
-import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { deny, ghost, idem, ok, send } from "./http.ts";
 import type { Reply } from "./http.ts";
-import { snapshot, world } from "./world.ts";
+import { freshHold, unchanged, world } from "./world.ts";
 import type { Side, World } from "./world.ts";
 
 const BAD_CARD = "1234";
 
-async function same(sides: Side[], act: () => Promise<void>): Promise<void> {
-  const before = await Promise.all(sides.map(snapshot));
-  await act();
-  const after = await Promise.all(sides.map(snapshot));
-  sides.forEach((s, i) => assert.equal(after[i], before[i], `org ${s.org.id} changed after refused requests`));
+function same(sides: Side[], act: () => Promise<void>): Promise<void> {
+  return unchanged(sides, act, "refused requests");
 }
 
 type Probe = [string, (token: string | undefined, s: Side, w: World) => Promise<Reply>];
@@ -195,8 +191,9 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     const base = `/api/orgs/${w.a.org.id}`;
     deny(await send("POST", `${base}/orders/${w.a.pending.id}/refunds`, { token: w.a.owner.token, idem: idem(), body: { ticket_ids: "all" } }), 400, "validation_error", "refund a pending order with a string");
     deny(await send("POST", `${base}/orders/${w.a.pending.id}/refunds`, { token: w.a.owner.token, body: { ticket_ids: [w.a.ticket.id] } }), 400, "validation_error", "refund a pending order without a key");
-    ok(await send("POST", `/api/orders/${w.a.pending.id}/cancel`, { token: w.a.buyer.token }), 200, "buyer cancels");
-    deny(await send("POST", `/api/orders/${w.a.pending.id}/pay`, { token: w.a.buyer.token, body: { card_number: "1234" } }), 400, "invalid_card", "pay a cancelled order with a bad card");
+    const held = (await freshHold(w.a)).pending;
+    ok(await send("POST", `/api/orders/${held.id}/cancel`, { token: w.a.buyer.token }), 200, "buyer cancels");
+    deny(await send("POST", `/api/orders/${held.id}/pay`, { token: w.a.buyer.token, body: { card_number: "1234" } }), 400, "invalid_card", "pay a cancelled order with a bad card");
     deny(await send("POST", `/api/orders/${w.a.paid.id}/pay`, { token: w.a.buyer.token, body: { card_number: "1234" } }), 400, "invalid_card", "pay a paid order with a bad card");
   });
 

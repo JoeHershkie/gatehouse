@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { deny, idem, ok, send, tag } from "./http.ts";
-import { PASSWORD, eventBody, join, makeOrg, person, snapshot, ttBody, world } from "./world.ts";
+import { PASSWORD, eventBody, join, makeOrg, person, ttBody, unchanged, world } from "./world.ts";
 import type { Person, Side } from "./world.ts";
 
 interface Membership {
@@ -62,15 +62,15 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
 
   test("C-133 C-144 C-131 a non-member cannot add themselves to an org, change their role there or remove its owner", async () => {
     const w = await world();
-    const before = await snapshot(w.a);
     const base = `/api/orgs/${w.a.org.id}/members`;
-    for (const p of [w.stranger, w.a.buyer, w.b.owner, w.b.staff]) {
-      deny(await send("POST", base, { token: p.token, body: { email: p.email, role: "owner" } }), 404, "not_found", `${p.email} add themselves as owner`);
-      deny(await send("PATCH", `${base}/${p.id}`, { token: p.token, body: { role: "owner" } }), 404, "not_found", `${p.email} set their own role`);
-      deny(await send("DELETE", `${base}/${w.a.owner.id}`, { token: p.token }), 404, "not_found", `${p.email} remove the owner`);
-      deny(await send("GET", `/api/orgs/${w.a.org.id}`, { token: p.token }), 404, "not_found", `${p.email} still cannot see the org`);
-    }
-    assert.equal(await snapshot(w.a), before, "the org changed after refused member requests");
+    await unchanged([w.a], async () => {
+      for (const p of [w.stranger, w.a.buyer, w.b.owner, w.b.staff]) {
+        deny(await send("POST", base, { token: p.token, body: { email: p.email, role: "owner" } }), 404, "not_found", `${p.email} add themselves as owner`);
+        deny(await send("PATCH", `${base}/${p.id}`, { token: p.token, body: { role: "owner" } }), 404, "not_found", `${p.email} set their own role`);
+        deny(await send("DELETE", `${base}/${w.a.owner.id}`, { token: p.token }), 404, "not_found", `${p.email} remove the owner`);
+        deny(await send("GET", `/api/orgs/${w.a.org.id}`, { token: p.token }), 404, "not_found", `${p.email} still cannot see the org`);
+      }
+    }, "refused member requests");
     assert.deepEqual(await myOrgs(w.stranger), []);
   });
 

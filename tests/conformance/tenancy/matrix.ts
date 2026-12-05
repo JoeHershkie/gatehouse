@@ -3,19 +3,14 @@ import { test } from "node:test";
 import { deny, ok } from "./http.ts";
 import { call, phantom } from "./routes.ts";
 import type { Route } from "./routes.ts";
-import { join, person, snapshot, world } from "./world.ts";
-import type { Person, Side, World } from "./world.ts";
+import { freshHold, join, person, unchanged, world } from "./world.ts";
+import type { Person, World } from "./world.ts";
 
-async function unchanged(sides: Side[], act: () => Promise<void>): Promise<void> {
-  const before = await Promise.all(sides.map(snapshot));
-  await act();
-  const after = await Promise.all(sides.map(snapshot));
-  sides.forEach((s, i) => assert.equal(after[i], before[i], `org ${s.org.id} changed after requests that were all refused`));
-}
 
 async function allowed(r: Route, w: World): Promise<void> {
   if (!r.allowed) return;
-  ok(await call(r, w.a[r.allowed.as].token, w.a, w.a, w), r.allowed.status, `${r.key} as the org's ${r.allowed.as}`);
+  const s = r.allowed.as === "buyer" ? await freshHold(w.a) : w.a;
+  ok(await call(r, s[r.allowed.as].token, s, s, w), r.allowed.status, `${r.key} as the org's ${r.allowed.as}`);
 }
 
 function role(r: Route): string {
@@ -37,7 +32,7 @@ export function unauthenticated(r: Route): void {
         deny(await call(r, undefined, o, s, w, { headers: { authorization: basic } }), 401, "unauthenticated", `${r.key} with Basic auth`);
         deny(await call(r, undefined, o, s, w, { headers: { authorization: w.a.owner.token } }), 401, "unauthenticated", `${r.key} with a bare token and no Bearer scheme`);
       }
-    });
+    }, "requests that were all refused");
     if (r.access === "auth") await allowed(r, w);
   });
 }
@@ -50,7 +45,7 @@ export function outsiders(r: Route): void {
     await unchanged([w.a], async () => {
       const callers: [string, Person][] = [["another org's owner", w.b.owner], ["another org's staff", w.b.staff], ["an attendee of this org", w.a.buyer], ["a stranger", w.stranger]];
       for (const [label, p] of callers) deny(await call(r, p.token, w.a, w.a, w), 404, "not_found", `${r.key} as ${label}`);
-    });
+    }, "requests that were all refused");
     await allowed(r, w);
   });
 }
@@ -63,7 +58,7 @@ export function staffForbidden(r: Route): void {
     await unchanged([w.a], async () => {
       deny(await call(r, w.a.staff.token, w.a, w.a, w), 403, "forbidden", `${r.key} as staff`);
       deny(await call(r, w.a.staff2.token, w.a, w.a, w), 403, "forbidden", `${r.key} as other staff`);
-    });
+    }, "requests that were all refused");
     await allowed(r, w);
   });
 }
@@ -79,7 +74,7 @@ export function crossPath(r: Route): void {
       deny(await call(r, w.a.owner.token, w.a, w.b, w), 404, "not_found", `${r.key} as org A's owner with org B's ids under org A`);
       deny(await call(r, both.token, w.a, w.b, w), 404, "not_found", `${r.key} as an owner of both orgs with org B's ids under org A`);
       deny(await call(r, both.token, w.b, w.a, w), 404, "not_found", `${r.key} as an owner of both orgs with org A's ids under org B`);
-    });
+    }, "requests that were all refused");
   });
 }
 
@@ -94,7 +89,7 @@ export function orderActor(r: Route): void {
       deny(await call(r, w.a.staff.token, w.a, w.a, w), 403, "forbidden", `${r.key} as the event org's staff`);
       const callers: [string, Person][] = [["another org's owner", w.b.owner], ["another org's staff", w.b.staff], ["another buyer", w.b.buyer], ["a stranger", w.stranger]];
       for (const [label, p] of callers) deny(await call(r, p.token, w.a, w.a, w), 404, "not_found", `${r.key} as ${label}`);
-    });
+    }, "requests that were all refused");
     await allowed(r, w);
   });
 }

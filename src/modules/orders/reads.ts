@@ -1,0 +1,68 @@
+import { requireMember } from "../../shared/access.ts";
+import { many, type Queryable } from "../../shared/db.ts";
+import { notFound } from "../../shared/errors.ts";
+import { parsePage, toPage, type Page } from "../../shared/pagination.ts";
+import { caller, pathParams, type Handler } from "../../shared/route.ts";
+import { serializeTicket, type OrderRow, type TicketRow } from "../../shared/serialize.ts";
+import { expireOrderIfDue } from "./expiry.ts";
+import { orderAccess } from "./payment.ts";
+import { effectiveStatus } from "./rules.ts";
+import { loadItems, loadOrderTickets, orderJson, ticketsJson, type OrderJson } from "./store.ts";
+
+export const getOrder: Handler = async (req, _reply, ctx) => {
+  const user = caller(req);
+  const { orderId = "" } = pathParams(req);
+  let access = await orderAccess(ctx.db, orderId, user.id);
+  if (!access) throw notFound();
+  if (effectiveStatus(access.order, Date.now()) !== access.order.status) {
+    await expireOrderIfDue(ctx.db, orderId, ctx.config.orderHoldSeconds);
+    access = await orderAccess(ctx.db, orderId, user.id);
+    if (!access) throw notFound();
+  }
+  const [items, tickets] = await Promise.all([loadItems(ctx.db, [orderId]), loadOrderTickets(ctx.db, orderId)]);
+  return { order: orderJson(access.order, items.get(orderId) ?? []), tickets: ticketsJson(tickets, access.buyer) };
+};
+
+const ORDER_LIST_SQL = {
+  user_id: "SELECT * FROM orders WHERE user_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
+  org_id: "SELECT * FROM orders WHERE org_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
+} as const;
+
+async function orderPage(db: Queryable, where: keyof typeof ORDER_LIST_SQL, param: string, query: unknown, scope: string): Promise<Page<OrderJson>> {
+  const page = parsePage(query, scope);
+  const rows = await many<OrderRow & { seq: number }>(
+    db,
+    ORDER_LIST_SQL[where],
+    [param, page.afterSeq, page.limit + 1],
+  );
+  const items = await loadItems(
+    db,
+    rows.slice(0, page.limit).map((r) => r.id),
+  );
+  const now = Date.now();
+  return toPage(rows, page, scope, (r) => orderJson(r, items.get(r.id) ?? [], now));
+}
+
+export const listMyOrders: Handler = async (req, _reply, ctx) => {
+  const user = caller(req);
+  return orderPage(ctx.db, "user_id", user.id, req.query, `me-orders:${user.id}`);
+};
+
+export const listOrgOrders: Handler = async (req, _reply, ctx) => {
+  const user = caller(req);
+  const { orgId = "" } = pathParams(req);
+  await requireMember(ctx.db, orgId, user.id);
+  return orderPage(ctx.db, "org_id", orgId, req.query, `org-orders:${orgId}`);
+};
+
+export const listMyTickets: Handler = async (req, _reply, ctx) => {
+  const user = caller(req);
+  const scope = `me-tickets:${user.id}`;
+  const page = parsePage(req.query, scope);
+  const rows = await many<TicketRow & { seq: number }>(
+    ctx.db,
+    "SELECT * FROM tickets WHERE lower(holder_email) = lower($1) AND seq > $2 ORDER BY seq LIMIT $3",
+    [user.email, page.afterSeq, page.limit + 1],
+  );
+  return toPage(rows, page, scope, serializeTicket);
+};

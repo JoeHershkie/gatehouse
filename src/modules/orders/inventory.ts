@@ -1,4 +1,42 @@
-import type { Client } from "../../shared/db.ts";
+import { loadConfig } from "../../shared/config.ts";
+import { many, one, type Client, type Queryable } from "../../shared/db.ts";
+import { newId } from "../../shared/ids.ts";
+import { enqueueWebhookEvent } from "../../shared/outbox.ts";
+import type { OrderRow, TicketTypeRow } from "../../shared/serialize.ts";
+import { issueTickets, orderJson } from "./store.ts";
+
+let seamHoldSeconds: number | undefined;
+
+function defaultHoldSeconds(): number {
+  seamHoldSeconds ??= loadConfig().orderHoldSeconds;
+  return seamHoldSeconds;
+}
+
+export async function lockTicketTypes(db: Queryable, ids: readonly string[]): Promise<Map<string, TicketTypeRow>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const rows = await many<TicketTypeRow>(
+    db,
+    "SELECT * FROM ticket_types WHERE id = ANY($1::text[]) ORDER BY id FOR NO KEY UPDATE",
+    [unique],
+  );
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+export async function releaseHolds(db: Queryable, orderIds: readonly string[], holdSeconds: number): Promise<void> {
+  if (orderIds.length === 0) return;
+  const lines = await many<{ ticket_type_id: string; units: number }>(
+    db,
+    `SELECT ticket_type_id, sum(quantity)::int AS units FROM order_items
+      WHERE order_id = ANY($1::text[]) GROUP BY ticket_type_id ORDER BY ticket_type_id`,
+    [orderIds],
+  );
+  await lockTicketTypes(db, lines.map((l) => l.ticket_type_id));
+  for (const line of lines) {
+    await db.query("UPDATE ticket_types SET reserved = reserved - $2 WHERE id = $1", [line.ticket_type_id, line.units]);
+    await offerToWaitlist(db, line.ticket_type_id, line.units, holdSeconds);
+  }
+}
 
 /**
  * Seam owned by the orders lane, called by every path that frees inventory (order cancel, expiry,
@@ -9,6 +47,87 @@ import type { Client } from "../../shared/db.ts";
  * Units nobody on the waitlist takes simply stay available.
  * Event cancellation does not call it: the event is closed and its waitlist cleared.
  */
-export async function releaseUnits(_client: Client, _ticketTypeId: string, _units: number): Promise<void> {
-  // Contract stub: with no waitlist promotion yet, freed units go straight back on sale.
+export async function releaseUnits(client: Client, ticketTypeId: string, units: number): Promise<void> {
+  await offerToWaitlist(client, ticketTypeId, units, defaultHoldSeconds());
+}
+
+interface PromotionTarget {
+  ticket_type_id: string;
+  event_id: string;
+  org_id: string;
+  price_cents: number;
+  open: boolean;
+}
+
+interface Promoted {
+  user_id: string;
+  email: string;
+  name: string;
+}
+
+export async function offerToWaitlist(db: Queryable, ticketTypeId: string, units: number, holdSeconds: number): Promise<void> {
+  if (units <= 0) return;
+  const target = await one<PromotionTarget>(
+    db,
+    `SELECT tt.id AS ticket_type_id, tt.event_id, e.org_id, tt.price_cents,
+            (e.status = 'published' AND e.starts_at > now()) AS open
+       FROM ticket_types tt JOIN events e ON e.id = tt.event_id WHERE tt.id = $1`,
+    [ticketTypeId],
+  );
+  if (!target?.open) return;
+  for (let i = 0; i < units; i++) {
+    const next = await one<Promoted>(
+      db,
+      `WITH first AS (
+         SELECT ticket_type_id, user_id FROM waitlist_entries WHERE ticket_type_id = $1 ORDER BY seq LIMIT 1 FOR UPDATE
+       )
+       DELETE FROM waitlist_entries w USING first, users u
+        WHERE w.ticket_type_id = first.ticket_type_id AND w.user_id = first.user_id AND u.id = w.user_id
+       RETURNING w.user_id, u.email, u.name`,
+      [ticketTypeId],
+    );
+    if (!next) return;
+    await promote(db, target, next, holdSeconds);
+  }
+}
+
+async function promote(db: Queryable, t: PromotionTarget, user: Promoted, holdSeconds: number): Promise<void> {
+  const free = t.price_cents === 0;
+  const order = await one<OrderRow>(
+    db,
+    `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at, paid_at, source)
+     VALUES ($1, $2, $3, $4, $5, $6,
+             CASE WHEN $7::boolean THEN NULL ELSE now() + make_interval(secs => $8::double precision) END,
+             CASE WHEN $7::boolean THEN now() END, 'waitlist')
+     RETURNING *`,
+    [newId(), user.user_id, t.event_id, t.org_id, free ? "paid" : "pending", t.price_cents, free, holdSeconds],
+  );
+  if (!order) throw new Error("waitlist promotion insert returned nothing");
+  await db.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, 1, $3)", [
+    order.id,
+    t.ticket_type_id,
+    t.price_cents,
+  ]);
+  await db.query(
+    free
+      ? "UPDATE ticket_types SET issued = issued + 1 WHERE id = $1"
+      : "UPDATE ticket_types SET reserved = reserved + 1 WHERE id = $1",
+    [t.ticket_type_id],
+  );
+  const items = [{ ticket_type_id: t.ticket_type_id, quantity: 1, unit_price_cents: t.price_cents }];
+  const payload = { order: orderJson(order, items) };
+  await enqueueWebhookEvent(db, t.org_id, "waitlist.promoted", payload);
+  if (free) {
+    await issueTickets(db, {
+      orderId: order.id,
+      ticketTypeId: t.ticket_type_id,
+      eventId: t.event_id,
+      orgId: t.org_id,
+      holderEmail: user.email,
+      holderName: user.name,
+      priceCents: 0,
+      count: 1,
+    });
+    await enqueueWebhookEvent(db, t.org_id, "order.paid", payload);
+  }
 }

@@ -1,7 +1,7 @@
 import { newId } from "../../shared/ids.ts";
 import { many, withTx, type Pool } from "../../shared/db.ts";
 import type { AppContext, Worker } from "../../shared/route.ts";
-import { DELIVERY_TIMEOUT_MS, postPinned } from "./send.ts";
+import { DELIVERY_TIMEOUT_MS, isDelivered, postPinned } from "./send.ts";
 import { signedHeaders } from "./signature.ts";
 import { checkTarget, parseWebhookUrl, systemResolver, type Resolver } from "./target.ts";
 
@@ -79,7 +79,7 @@ export async function attemptDelivery(db: Pool, claimed: ClaimedDelivery, opts: 
   const attempt = claimed.attempts + 1;
   const startedAt = new Date();
   const status = await send(claimed, opts);
-  const delivered = status !== null && status >= 200 && status < 300;
+  const delivered = isDelivered(status);
   const state = delivered ? "delivered" : attempt >= MAX_ATTEMPTS ? "failed" : "pending";
   await withTx(db, async (tx) => {
     const updated = await tx.query(

@@ -5,6 +5,10 @@ import { hostOf, type ResolvedAddress } from "./target.ts";
 
 export const DELIVERY_TIMEOUT_MS = 5000;
 
+export function isDelivered(status: number | null): boolean {
+  return status !== null && status >= 200 && status < 300;
+}
+
 export interface PostRequest {
   url: URL;
   address: ResolvedAddress;
@@ -51,10 +55,17 @@ export function postPinned(req: PostRequest): Promise<number | null> {
       finish(null);
     }, req.timeoutMs);
     outgoing.on("response", (res) => {
-      finish(res.statusCode ?? null);
-      res.destroy();
+      const status = res.statusCode ?? null;
+      res.on("end", () => {
+        finish(status);
+        outgoing.destroy();
+      });
+      res.on("error", () => finish(null));
+      res.on("close", () => finish(null));
+      res.resume();
     });
     outgoing.on("error", () => finish(null));
+    outgoing.on("close", () => finish(null));
     outgoing.end(payload);
   });
 }

@@ -75,7 +75,7 @@ test("a partial refund voids the tickets, releases inventory, writes one refund 
   assert.deepEqual(await counters(db, w.tt.id), { reserved: 0, issued: 0 });
 });
 
-test("access: a non-member and an order of another org are 404, staff is 403, all before the body is read", async () => {
+test("access: a non-member, and anyone naming an order outside the org, get 404 before 403; staff on an order of the org get 403; all before the body is read", async () => {
   const w = await buildWorld(db);
   const other = await buildWorld(db);
   const order = await buildPaidOrder(db, w, 1);
@@ -86,8 +86,11 @@ test("access: a non-member and an order of another org are 404, staff is 403, al
   assert.equal(errorCode(outsider), "not_found");
   const crossOrg = await refund(w, otherOrder.id, otherOrder.ticketIds);
   assert.equal(crossOrg.statusCode, 404);
-  const missing = await refund(w, "no-such-order", [], { token: w.staffToken });
-  assert.equal(missing.statusCode, 404);
+  for (const orderId of ["no-such-order", otherOrder.id]) {
+    const missing = await refund(w, orderId, "not-a-list", { token: w.staffToken, key: null });
+    assert.equal(missing.statusCode, 404, orderId);
+    assert.equal(errorCode(missing), "not_found");
+  }
   const staff = await refund(w, order.id, "not-a-list", { token: w.staffToken, key: null });
   assert.equal(staff.statusCode, 403);
   assert.equal(errorCode(staff), "forbidden");

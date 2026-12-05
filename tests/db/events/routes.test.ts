@@ -103,7 +103,7 @@ test("owner and staff create draft events with local and UTC times; outsiders ge
   assert.equal(ev.cover_url, null);
   assert.deepEqual(Object.keys(ev).sort(), [
     "cover_url", "created_at", "description", "ends_at", "ends_at_local", "id", "org_id", "starts_at", "starts_at_local", "status",
-    "team_id", "timezone", "title", "updated_at",
+    "tax_rate_bps", "team_id", "timezone", "title", "updated_at",
   ]);
   await createEvent(s.org.id, s.staff);
   assert.equal((await call("POST", `/api/orgs/${s.org.id}/events`, s.outsider, eventBody)).status, 404);

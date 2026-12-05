@@ -21,6 +21,7 @@
 
 ## Twist 2 (Addendum B): fees, tax and seated ticket types
 Start after the lead's contract land ("Contract: Addendum B" on main). Contract: docs/spec/contract.md "Twist 2". Same Owns.
+- Lead edits in your code (contract land): `store.ts` `EVENT_COLUMNS` gains `tax_rate_bps`, `TICKET_TYPE_COLUMNS` gains `fee_cents, seated`, so responses already carry them at their defaults; `tests/db/events/routes.test.ts` line 106 expects `tax_rate_bps` in the event keys.
 - Event create and `PATCH`: `tax_rate_bps` integer 0 to 2,500, default 0 (C-748 to C-751); the serializer already returns it.
 - Ticket type create and `PATCH`: `fee_cents` integer 0 to 100,000,000, default 0 (C-744 to C-747).
 - Seated ticket types (C-782 to C-795): create with `seats` (1 to 5,000 labels, `^[A-Za-z0-9-]{1,10}$`, unique ignoring case, else 400) instead of `quantity`; both or neither 400; `quantity` = number of seats, `seated` = true; insert the seat rows with `createSeats` (`src/modules/seats/hold.ts`) in the same transaction. `PATCH` with `seats` or `quantity` on a seated type is 400.

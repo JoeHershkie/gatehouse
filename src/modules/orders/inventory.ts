@@ -3,6 +3,9 @@ import { many, one, type Client, type Queryable } from "../../shared/db.ts";
 import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
 import type { OrderRow, TicketTypeRow } from "../../shared/serialize.ts";
+import { priceTicket } from "../../shared/pricing.ts";
+import { releaseRedemptions } from "../promos/redeem.ts";
+import { holdNextSeat, releaseOrderSeats } from "../seats/hold.ts";
 import { issueTickets, orderJson } from "./store.ts";
 
 let seamHoldSeconds: number | undefined;
@@ -32,6 +35,8 @@ export async function releaseHolds(db: Queryable, orderIds: readonly string[], h
     [orderIds],
   );
   await lockTicketTypes(db, lines.map((l) => l.ticket_type_id));
+  await releaseRedemptions(db, orderIds);
+  await releaseOrderSeats(db, orderIds);
   for (const line of lines) {
     await db.query("UPDATE ticket_types SET reserved = reserved - $2 WHERE id = $1", [line.ticket_type_id, line.units]);
     await offerToWaitlist(db, line.ticket_type_id, line.units, holdSeconds);
@@ -56,6 +61,9 @@ interface PromotionTarget {
   event_id: string;
   org_id: string;
   price_cents: number;
+  fee_cents: number;
+  seated: boolean;
+  tax_rate_bps: number;
   open: boolean;
 }
 
@@ -69,7 +77,7 @@ export async function offerToWaitlist(db: Queryable, ticketTypeId: string, units
   if (units <= 0) return;
   const target = await one<PromotionTarget>(
     db,
-    `SELECT tt.id AS ticket_type_id, tt.event_id, e.org_id, tt.price_cents,
+    `SELECT tt.id AS ticket_type_id, tt.event_id, e.org_id, tt.price_cents, tt.fee_cents, tt.seated, e.tax_rate_bps,
             (e.status = 'published' AND e.starts_at > now()) AS open
        FROM ticket_types tt JOIN events e ON e.id = tt.event_id WHERE tt.id = $1`,
     [ticketTypeId],
@@ -92,41 +100,51 @@ export async function offerToWaitlist(db: Queryable, ticketTypeId: string, units
 }
 
 async function promote(db: Queryable, t: PromotionTarget, user: Promoted, holdSeconds: number): Promise<void> {
-  const free = t.price_cents === 0;
+  const unit = priceTicket(t, t.tax_rate_bps, null);
+  const free = unit.total_cents === 0;
   const order = await one<OrderRow>(
     db,
-    `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at, paid_at, source)
+    `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at, paid_at, source,
+                         subtotal_cents, discount_cents, fees_cents, tax_cents)
      VALUES ($1, $2, $3, $4, $5, $6,
              CASE WHEN $7::boolean THEN NULL ELSE now() + make_interval(secs => $8::double precision) END,
-             CASE WHEN $7::boolean THEN now() END, 'waitlist')
+             CASE WHEN $7::boolean THEN now() END, 'waitlist', $9, 0, $10, $11)
      RETURNING *`,
-    [newId(), user.user_id, t.event_id, t.org_id, free ? "paid" : "pending", t.price_cents, free, holdSeconds],
+    [newId(), user.user_id, t.event_id, t.org_id, free ? "paid" : "pending", unit.total_cents, free, holdSeconds,
+     unit.price_cents, unit.fee_cents, unit.tax_cents],
   );
   if (!order) throw new Error("waitlist promotion insert returned nothing");
-  await db.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, 1, $3)", [
-    order.id,
-    t.ticket_type_id,
-    t.price_cents,
-  ]);
+  const seat = t.seated ? await holdNextSeat(db, order.id, t.ticket_type_id, free ? "sold" : "held") : null;
+  const item = {
+    ticket_type_id: t.ticket_type_id,
+    quantity: 1,
+    unit_price_cents: unit.price_cents,
+    unit_discount_cents: 0,
+    unit_fee_cents: unit.fee_cents,
+    unit_tax_cents: unit.tax_cents,
+    seats: seat === null ? null : [seat],
+  };
+  await db.query(
+    `INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents, unit_fee_cents, unit_tax_cents, seats)
+     VALUES ($1, $2, 1, $3, $4, $5, $6)`,
+    [order.id, t.ticket_type_id, unit.price_cents, unit.fee_cents, unit.tax_cents, item.seats],
+  );
   await db.query(
     free
       ? "UPDATE ticket_types SET issued = issued + 1 WHERE id = $1"
       : "UPDATE ticket_types SET reserved = reserved + 1 WHERE id = $1",
     [t.ticket_type_id],
   );
-  const items = [{ ticket_type_id: t.ticket_type_id, quantity: 1, unit_price_cents: t.price_cents }];
-  const payload = { order: orderJson(order, items) };
+  const payload = { order: orderJson(order, [item]) };
   await enqueueWebhookEvent(db, t.org_id, "waitlist.promoted", payload, t.event_id);
   if (free) {
     await issueTickets(db, {
       orderId: order.id,
-      ticketTypeId: t.ticket_type_id,
       eventId: t.event_id,
       orgId: t.org_id,
       holderEmail: user.email,
       holderName: user.name,
-      priceCents: 0,
-      count: 1,
+      item,
     });
     await enqueueWebhookEvent(db, t.org_id, "order.paid", payload, t.event_id);
   }

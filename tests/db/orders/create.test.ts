@@ -88,7 +88,7 @@ test("lines of one type are summed against max_per_order", async () => {
     { ticket_type_id: s.tt.id, quantity: 2 },
   ]);
   assert.equal(ok.statusCode, 201);
-  assert.deepEqual(ok.json<OrderBody>().order.items, [{ ticket_type_id: s.tt.id, quantity: 3, unit_price_cents: 2500 }]);
+  assert.deepEqual(ok.json<OrderBody>().order.items, [{ ticket_type_id: s.tt.id, quantity: 3, unit_price_cents: 2500, seats: null }]);
 });
 
 test("malformed bodies are 400 validation_error", async () => {

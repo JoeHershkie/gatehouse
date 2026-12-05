@@ -1,6 +1,7 @@
 import { many, one, type Queryable } from "../../shared/db.ts";
 import { newId, newTicketCode } from "../../shared/ids.ts";
 import {
+  ORDER_ITEM_COLUMNS,
   serializeOrder,
   serializeTicket,
   serializeTicketNoCode,
@@ -17,13 +18,21 @@ export async function loadItems(db: Queryable, orderIds: readonly string[]): Pro
   if (orderIds.length === 0) return byOrder;
   const rows = await many<OrderItemRow & { order_id: string }>(
     db,
-    `SELECT order_id, ticket_type_id, quantity, unit_price_cents FROM order_items
+    `SELECT order_id, ${ORDER_ITEM_COLUMNS} FROM order_items
       WHERE order_id = ANY($1::text[]) ORDER BY order_id, ticket_type_id`,
     [orderIds],
   );
   for (const r of rows) {
     const list = byOrder.get(r.order_id) ?? [];
-    list.push({ ticket_type_id: r.ticket_type_id, quantity: r.quantity, unit_price_cents: r.unit_price_cents });
+    list.push({
+      ticket_type_id: r.ticket_type_id,
+      quantity: r.quantity,
+      unit_price_cents: r.unit_price_cents,
+      unit_discount_cents: r.unit_discount_cents,
+      unit_fee_cents: r.unit_fee_cents,
+      unit_tax_cents: r.unit_tax_cents,
+      seats: r.seats,
+    });
     byOrder.set(r.order_id, list);
   }
   return byOrder;
@@ -50,29 +59,37 @@ export function ticketsJson(tickets: readonly TicketRow[], withCode: boolean): R
 
 export interface TicketIssue {
   orderId: string;
-  ticketTypeId: string;
   eventId: string;
   orgId: string;
   holderEmail: string;
   holderName: string;
-  priceCents: number;
-  count: number;
+  item: OrderItemRow;
 }
 
-/** Inserts the ticket rows only: the caller moves the ticket type's `issued` counter under its row lock. */
+/**
+ * Inserts one ticket per unit of the order item, copying the item's stored unit price, discount, fee and tax
+ * (ADR 0006) and, for a seated line, one label per ticket in the item's order. The caller moves the ticket
+ * type's `issued` counter under its row lock.
+ */
 export async function issueTickets(db: Queryable, t: TicketIssue): Promise<TicketRow[]> {
   const ids: string[] = [];
   const codes: string[] = [];
-  for (let i = 0; i < t.count; i++) {
+  const seats: (string | null)[] = [];
+  for (let i = 0; i < t.item.quantity; i++) {
     ids.push(newId());
     codes.push(newTicketCode());
+    seats.push(t.item.seats?.[i] ?? null);
   }
+  const unit = t.item;
   return many<TicketRow>(
     db,
-    `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code, price_cents)
-     SELECT x.id, $3, $4, $5, $6, $7, $8, x.code, $9 FROM unnest($1::text[], $2::text[]) WITH ORDINALITY AS x(id, code, n)
+    `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code,
+                          price_cents, price_paid_cents, fee_cents, tax_cents, seat)
+     SELECT x.id, $4, $5, $6, $7, $8, $9, x.code, $10::bigint, $10::bigint - $11::bigint, $12::bigint, $13::bigint, x.seat
+       FROM unnest($1::text[], $2::text[], $3::text[]) WITH ORDINALITY AS x(id, code, seat, n)
       ORDER BY x.n
      RETURNING *`,
-    [ids, codes, t.orderId, t.ticketTypeId, t.eventId, t.orgId, t.holderEmail, t.holderName, t.priceCents],
+    [ids, codes, seats, t.orderId, t.item.ticket_type_id, t.eventId, t.orgId, t.holderEmail, t.holderName,
+     unit.unit_price_cents, unit.unit_discount_cents, unit.unit_fee_cents, unit.unit_tax_cents],
   );
 }

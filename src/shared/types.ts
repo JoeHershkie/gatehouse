@@ -17,7 +17,15 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number];
 export const LEDGER_TYPES = ["payment", "refund"] as const;
 export type LedgerType = (typeof LEDGER_TYPES)[number];
 
-export const WEBHOOK_EVENT_TYPES = ["order.paid", "order.refunded", "ticket.checked_in", "waitlist.promoted", "event.cancelled"] as const;
+export const SEAT_STATUSES = ["available", "held", "sold"] as const;
+export type SeatStatus = (typeof SEAT_STATUSES)[number];
+
+export const DISCOUNT_TYPES = ["percent", "amount"] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
+
+export const MAX_TRANSFERS = 3;
+
+export const WEBHOOK_EVENT_TYPES = ["order.paid", "order.refunded", "ticket.checked_in", "waitlist.promoted", "event.cancelled", "ticket.transferred"] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
 export interface AuthUser {

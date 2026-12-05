@@ -7,6 +7,7 @@ import { caller, type Handler } from "../../shared/route.ts";
 import { pathId } from "./params.ts";
 import type { OrderItemRow, OrderRow, TicketRow, TicketTypeRow } from "../../shared/serialize.ts";
 import type { AuthUser } from "../../shared/types.ts";
+import { priceTicket, sumOrderMoney } from "../../shared/pricing.ts";
 import { parse } from "../../shared/validate.ts";
 import { reclaimDueHolds } from "./expiry.ts";
 import { mergeLines, orderRequestHash, parseIdempotencyKey, type Line } from "./rules.ts";
@@ -25,6 +26,7 @@ export const CreateOrderBody = Type.Object({
 interface PublishedEvent {
   id: string;
   org_id: string;
+  tax_rate_bps: number;
 }
 
 interface StoredResponse {
@@ -44,7 +46,7 @@ interface CreateInput {
 export const createOrder: Handler = async (req, reply, ctx) => {
   const user = caller(req);
   const eventId = pathId(req, "eventId");
-  const event = await one<PublishedEvent>(ctx.db, "SELECT id, org_id FROM events WHERE id = $1 AND status = 'published'", [eventId]);
+  const event = await one<PublishedEvent>(ctx.db, "SELECT id, org_id, tax_rate_bps FROM events WHERE id = $1 AND status = 'published'", [eventId]);
   if (!event) throw notFound();
   const key = parseIdempotencyKey(req.headers["idempotency-key"]);
   const body = parse(CreateOrderBody, req.body);
@@ -177,24 +179,44 @@ async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): P
   if (types.some((t) => t.closed)) throw new ApiError("sales_closed", "Ticket sales are closed");
   if (reclaim) await reclaimDueHolds(c, ids, input.holdSeconds);
 
-  const items: OrderItemRow[] = types.map((t) => ({ ticket_type_id: t.id, quantity: wanted.get(t.id) ?? 0, unit_price_cents: t.price_cents }));
-  const total = items.reduce((sum, i) => sum + i.quantity * i.unit_price_cents, 0);
-  const free = total === 0;
+  const priced = types.map((t) => ({ type: t, unit: priceTicket(t, event.tax_rate_bps, null), quantity: wanted.get(t.id) ?? 0 }));
+  const items: OrderItemRow[] = priced.map(({ type, unit, quantity }) => ({
+    ticket_type_id: type.id,
+    quantity,
+    unit_price_cents: unit.price_cents,
+    unit_discount_cents: unit.discount_cents,
+    unit_fee_cents: unit.fee_cents,
+    unit_tax_cents: unit.tax_cents,
+    seats: null,
+  }));
+  const money = sumOrderMoney(priced);
+  const free = money.total_cents === 0;
 
   const order = await one<OrderRow>(
     c,
-    `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at, paid_at)
+    `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at, paid_at,
+                         subtotal_cents, discount_cents, fees_cents, tax_cents)
      VALUES ($1, $2, $3, $4, $5, $6,
              CASE WHEN $7::boolean THEN NULL ELSE now() + make_interval(secs => $8::double precision) END,
-             CASE WHEN $7::boolean THEN now() END)
+             CASE WHEN $7::boolean THEN now() END, $9, $10, $11, $12)
      RETURNING *`,
-    [newId(), user.id, event.id, event.org_id, free ? "paid" : "pending", total, free, input.holdSeconds],
+    [newId(), user.id, event.id, event.org_id, free ? "paid" : "pending", money.total_cents, free, input.holdSeconds,
+     money.subtotal_cents, money.discount_cents, money.fees_cents, money.tax_cents],
   );
   if (!order) throw new Error("order insert returned nothing");
   await c.query(
-    `INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents)
-     SELECT $1, x.tt, x.q, x.p FROM unnest($2::text[], $3::int[], $4::bigint[]) AS x(tt, q, p)`,
-    [order.id, items.map((i) => i.ticket_type_id), items.map((i) => i.quantity), items.map((i) => i.unit_price_cents)],
+    `INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents, unit_discount_cents, unit_fee_cents, unit_tax_cents)
+     SELECT $1, x.tt, x.q, x.p, x.d, x.f, x.t
+       FROM unnest($2::text[], $3::int[], $4::bigint[], $5::bigint[], $6::bigint[], $7::bigint[]) AS x(tt, q, p, d, f, t)`,
+    [
+      order.id,
+      items.map((i) => i.ticket_type_id),
+      items.map((i) => i.quantity),
+      items.map((i) => i.unit_price_cents),
+      items.map((i) => i.unit_discount_cents),
+      items.map((i) => i.unit_fee_cents),
+      items.map((i) => i.unit_tax_cents),
+    ],
   );
   const tickets: TicketRow[] = [];
   if (free) {
@@ -202,13 +224,11 @@ async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): P
       tickets.push(
         ...(await issueTickets(c, {
           orderId: order.id,
-          ticketTypeId: i.ticket_type_id,
           eventId: event.id,
           orgId: event.org_id,
           holderEmail: user.email,
           holderName: user.name,
-          priceCents: i.unit_price_cents,
-          count: i.quantity,
+          item: i,
         })),
       );
     }

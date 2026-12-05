@@ -76,15 +76,15 @@ export async function buildPaidOrder(db: Pool, w: { org: OrgRow; event: EventRow
     const id = newId();
     const total = price * quantity;
     await c.query(
-      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, card_last4, paid_at)
-       VALUES ($1, $2, $3, $4, 'paid', $5, '4242', now())`,
+      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, card_last4, paid_at)
+       VALUES ($1, $2, $3, $4, 'paid', $5, $5, '4242', now())`,
       [id, w.buyer.id, w.event.id, w.org.id, total],
     );
     await c.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, $3, $4)", [id, w.tt.id, quantity, price]);
     const ticketIds = Array.from({ length: quantity }, () => newId());
     await c.query(
-      `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code, price_cents)
-       SELECT t.id, $2, $3, $4, $5, $6, $7, t.code, $8 FROM unnest($1::text[], $9::text[]) AS t(id, code)`,
+      `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code, price_cents, price_paid_cents)
+       SELECT t.id, $2, $3, $4, $5, $6, $7, t.code, $8, $8 FROM unnest($1::text[], $9::text[]) AS t(id, code)`,
       [ticketIds, id, w.tt.id, w.event.id, w.org.id, w.buyer.email, w.buyer.name, price, ticketIds.map(() => newTicketCode())],
     );
     if (total > 0) {
@@ -101,8 +101,8 @@ export async function buildPendingOrder(db: Pool, w: { org: OrgRow; event: Event
     await c.query("UPDATE ticket_types SET reserved = reserved + $2 WHERE id = $1", [w.tt.id, quantity]);
     const id = newId();
     await c.query(
-      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, expires_at)
-       VALUES ($1, $2, $3, $4, 'pending', $5, now() + interval '10 minutes')`,
+      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, expires_at)
+       VALUES ($1, $2, $3, $4, 'pending', $5, $5, now() + interval '10 minutes')`,
       [id, w.buyer.id, w.event.id, w.org.id, w.tt.price_cents * quantity],
     );
     await c.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, $3, $4)", [id, w.tt.id, quantity, w.tt.price_cents]);

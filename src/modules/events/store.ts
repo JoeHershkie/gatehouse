@@ -8,8 +8,8 @@ export type EventRowSeq = EventRow & { seq: number };
 export type LockMode = "FOR SHARE" | "FOR NO KEY UPDATE";
 
 const EVENT_COLUMNS = `id, seq, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, status,
-  cover_content_type, team_id, created_at, updated_at`;
-const TICKET_TYPE_COLUMNS = `id, event_id, name, price_cents, quantity, max_per_order, sales_start, sales_end, reserved, issued,
+  cover_content_type, team_id, tax_rate_bps, created_at, updated_at`;
+const TICKET_TYPE_COLUMNS = `id, event_id, name, price_cents, fee_cents, seated, quantity, max_per_order, sales_start, sales_end, reserved, issued,
   created_at, updated_at`;
 
 export function findOrgEvent(db: Queryable, orgId: string, eventId: string, lock?: LockMode): Promise<EventRowSeq | undefined> {

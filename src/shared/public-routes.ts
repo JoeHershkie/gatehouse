@@ -7,4 +7,5 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "GET /api/events",
   "GET /api/events/:eventId",
   "GET /api/events/:eventId/cover",
+  "GET /api/events/:eventId/ticket-types/:ttId/seats",
 ]);

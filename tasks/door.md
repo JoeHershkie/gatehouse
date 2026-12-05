@@ -24,6 +24,7 @@
 
 ## Twist 2 (Addendum B): seats in check-in, attendees and CSV
 Start after the lead's contract land ("Contract: Addendum B" on main). Contract: docs/spec/contract.md "Twist 2". Same Owns.
+- No lead edits in your code. `door/attendees.ts` selects an explicit column list: add `seat` and the ticket money and transfer columns, or the serializer emits them as missing.
 - Check-in response and attendee list items carry `seat` (the ticket serializers already include it; check any explicit column list selects `seat` and the money columns) (C-825, C-826).
 - CSV export: columns `ticket_id, email, name, ticket_type, seat, status, checked_in_at` (C-827); `seat` empty for unseated tickets; current holder (C-859, C-860).
 - CSV import: a row for a seated ticket type is invalid and reported in `errors` (C-823); comp tickets keep price, fee, tax and `refunded_cents` 0 (column defaults; C-771).

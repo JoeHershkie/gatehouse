@@ -24,7 +24,7 @@ test("ledger entries cannot be updated or deleted, and an order has one payment 
   const org = await buildOrg(db, owner);
   const event = await buildEvent(db, org.id);
   const order = await db.query<{ id: string }>(
-    "INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents) VALUES (gen_random_uuid()::text, $1, $2, $3, 'paid', 100) RETURNING id",
+    "INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents) VALUES (gen_random_uuid()::text, $1, $2, $3, 'paid', 100, 100) RETURNING id",
     [owner.id, event.id, org.id],
   );
   const orderId = order.rows[0]?.id;

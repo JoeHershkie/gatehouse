@@ -12,6 +12,7 @@ import { noBody, parse } from "../../shared/validate.ts";
 import { expireLockedOrders } from "./expiry.ts";
 import { lockTicketTypes, releaseHolds } from "./inventory.ts";
 import { classifyCard, type CardOutcome } from "./rules.ts";
+import { sellOrderSeats } from "../seats/hold.ts";
 import { issueTickets, loadItems, orderJson, ticketsJson } from "./store.ts";
 
 export const PayBody = Type.Object({ card_number: Type.String() });
@@ -98,18 +99,17 @@ async function payTx(c: Client, orderId: string, user: AuthUser, outcome: CardOu
     [orderId, last4],
   );
   if (!order) throw notFound();
+  await sellOrderSeats(c, orderId);
   const tickets: TicketRow[] = [];
   for (const i of items) {
     tickets.push(
       ...(await issueTickets(c, {
         orderId,
-        ticketTypeId: i.ticket_type_id,
         eventId: order.event_id,
         orgId: order.org_id,
         holderEmail: user.email,
         holderName: user.name,
-        priceCents: i.unit_price_cents,
-        count: i.quantity,
+        item: i,
       })),
     );
   }

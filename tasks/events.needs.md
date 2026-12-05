@@ -51,3 +51,7 @@ Regenerated after Addendum A. Every new clause is failing until the teams routes
 
 ## N11. ADR index (docs/adr/README.md)
 Please add `0152-events-seated-ticket-types.md` to the events table: "Seated ticket types are created whole from their labels and never change shape".
+
+## N12. Follow-ups T1 and T2 (for docs/spec/ambiguities.md, line 138)
+- T1: the N9 reading now says a `team_id`-only PATCH on a cancelled event is allowed only when it changes the team. A `team_id` that is the event's current team, or `null` when it already has none, is 409 `event_cancelled` (after 404 for an unknown team and 403 for a caller who may not move it), for owners and staff, and writes nothing. Please change ambiguities.md line 138 from "a PATCH whose only field is `team_id` is a move" to "a PATCH whose only field is a `team_id` that changes the event's team is a move".
+- T2: `DELETE .../teams/{teamId}/members/{userId}` now answers 404 for a `userId` not in the team before the 403 for a caller who may not manage the team, as line 120 already says. A body on that DELETE stays 400 after the manage 403 and before the lead's last-team 403.

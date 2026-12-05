@@ -46,7 +46,7 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
         const url = parseWebhookUrl(body.url);
         if (!url) throw invalid("url must be an absolute http or https URL without credentials");
         const target = await checkTarget(url, ctx.config.webhookAllowedHosts, resolve);
-        if (!acceptableAtRegistration(target)) throw invalid("url is not allowed: host resolves to a blocked address");
+        if (!acceptableAtRegistration(target)) throw invalid("url is not allowed: the host is internal or resolves to a blocked address");
         const events: WebhookEventType[] = [...new Set(body.events)];
         const secret = newWebhookSecret();
         const row = await one<WebhookRow>(

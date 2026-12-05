@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkTarget, parseWebhookUrl, type Resolver } from "../../../src/modules/webhooks/target.ts";
+
+const table: Record<string, { address: string; family: 4 | 6 }[]> = {
+  "public.test": [{ address: "93.184.216.34", family: 4 }],
+  "dual.test": [
+    { address: "2606:4700::1", family: 6 },
+    { address: "93.184.216.35", family: 4 },
+  ],
+  "mixed.test": [
+    { address: "93.184.216.34", family: 4 },
+    { address: "10.0.0.5", family: 4 },
+  ],
+  "internal.test": [{ address: "10.0.0.5", family: 4 }],
+  "metadata.test": [{ address: "169.254.169.254", family: 4 }],
+  "receiver.test": [{ address: "172.17.0.1", family: 4 }],
+};
+
+const fake: Resolver = (host) => {
+  const found = table[host] ?? (/^[\d.]+$/.test(host) || host.includes(":") ? [{ address: host, family: host.includes(":") ? 6 : 4 }] : undefined);
+  return found ? Promise.resolve(found as { address: string; family: 4 | 6 }[]) : Promise.reject(new Error("ENOTFOUND"));
+};
+
+const none = new Set<string>();
+
+async function check(raw: string, allowed: ReadonlySet<string> = none) {
+  const url = parseWebhookUrl(raw);
+  if (!url) return { ok: false as const, reason: "unparseable" };
+  return checkTarget(url, allowed, fake);
+}
+
+test("only absolute http and https URLs without credentials parse", () => {
+  assert.ok(parseWebhookUrl("http://public.test/hook"));
+  assert.ok(parseWebhookUrl("https://public.test:8443/hook?x=1"));
+  for (const bad of ["ftp://public.test/", "file:///etc/passwd", "gopher://x/", "javascript:alert(1)", "/relative", "public.test/hook", "", "http://user:pw@public.test/", "http://user@public.test/", "data:text/plain,hi"]) {
+    assert.equal(parseWebhookUrl(bad), null, bad);
+  }
+  assert.equal(parseWebhookUrl(`http://public.test/${"a".repeat(3000)}`), null);
+});
+
+test("a public host is accepted and pinned to the checked address", async () => {
+  const r = await check("https://public.test/hook");
+  assert.deepEqual(r, { ok: true, address: { address: "93.184.216.34", family: 4 } });
+});
+
+test("IPv4 is preferred when a host has both families", async () => {
+  const r = await check("https://dual.test/hook");
+  assert.equal(r.ok && r.address.address, "93.184.216.35");
+});
+
+test("a host is refused when any resolved address is blocked", async () => {
+  assert.equal((await check("https://mixed.test/")).ok, false);
+  assert.equal((await check("https://internal.test/")).ok, false);
+  assert.equal((await check("http://metadata.test/latest/meta-data")).ok, false);
+});
+
+test("loopback, private, link-local and metadata literals are refused, in every spelling the URL parser accepts", async () => {
+  for (const raw of [
+    "http://127.0.0.1/",
+    "http://127.1/",
+    "http://2130706433/",
+    "http://0x7f000001/",
+    "http://0177.0.0.1/",
+    "http://0.0.0.0/",
+    "http://[::1]/",
+    "http://[::ffff:127.0.0.1]/",
+    "http://[::ffff:169.254.169.254]/",
+    "http://10.1.2.3/",
+    "http://192.168.0.10:8080/",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://[fe80::1]/",
+    "http://[fd00:ec2::254]/",
+    "http://100.64.1.1/",
+  ]) {
+    assert.equal((await check(raw)).ok, false, raw);
+  }
+});
+
+test("a host that does not resolve is refused", async () => {
+  assert.equal((await check("https://nowhere.test/")).ok, false);
+});
+
+test("an allowed hostname skips the address block, matched exactly and ignoring case", async () => {
+  const allowed = new Set(["receiver.test"]);
+  assert.equal((await check("http://receiver.test:9000/hook")).ok, false);
+  assert.equal((await check("http://receiver.test:9000/hook", allowed)).ok, true);
+  assert.equal((await check("http://RECEIVER.Test:9000/hook", allowed)).ok, true);
+  assert.equal((await check("http://sub.receiver.test/hook", allowed)).ok, false);
+  assert.equal((await check("http://internal.test/hook", allowed)).ok, false);
+});

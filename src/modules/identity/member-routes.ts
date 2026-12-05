@@ -1,0 +1,135 @@
+import { requireMember, requireOwner } from "../../shared/access.ts";
+import { type Client, type Pool, many, one, pgCode, withTx } from "../../shared/db.ts";
+import { ApiError, forbidden, notFound } from "../../shared/errors.ts";
+import { parsePage, toPage } from "../../shared/pagination.ts";
+import { caller, pathParams, type RouteDef } from "../../shared/route.ts";
+import { serializeMember, type UserRow } from "../../shared/serialize.ts";
+import type { Role } from "../../shared/types.ts";
+import { parse } from "../../shared/validate.ts";
+import { AddMemberBody, MemberParams, OrgParams, PageQuery, UpdateMemberBody } from "./schemas.ts";
+
+interface MemberRow extends UserRow {
+  role: Role;
+}
+
+const MEMBER_SELECT = `SELECT u.id, u.email, u.name, u.created_at, m.role
+  FROM memberships m JOIN users u ON u.id = m.user_id
+ WHERE m.org_id = $1 AND m.user_id = $2`;
+
+async function authorizeChange(db: Pool, orgId: string, callerId: string, targetId: string): Promise<void> {
+  const role = await requireMember(db, orgId, callerId);
+  if (!(await one<{ role: Role }>(db, "SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, targetId]))) {
+    throw notFound("Not a member of this org");
+  }
+  requireOwner(role);
+}
+
+async function changeMembership<T>(
+  db: Pool,
+  orgId: string,
+  targetId: string,
+  apply: (tx: Client, target: MemberRow) => Promise<T>,
+): Promise<T> {
+  return withTx(db, async (tx) => {
+    if (!(await one(tx, "SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE", [orgId]))) throw notFound();
+    const target = await one<MemberRow>(tx, MEMBER_SELECT, [orgId, targetId]);
+    if (!target) throw notFound("Not a member of this org");
+    return apply(tx, target);
+  });
+}
+
+async function assertStillOwner(tx: Client, orgId: string, callerId: string): Promise<void> {
+  const me = await one<{ role: Role }>(tx, "SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, callerId]);
+  if (!me) throw notFound();
+  if (me.role !== "owner") throw forbidden();
+}
+
+async function assertNotLastOwner(tx: Client, orgId: string): Promise<void> {
+  const owners = await one<{ n: number }>(tx, "SELECT count(*)::int AS n FROM memberships WHERE org_id = $1 AND role = 'owner'", [orgId]);
+  if ((owners?.n ?? 0) <= 1) throw new ApiError("last_owner", "An org must keep at least one owner");
+}
+
+export const memberRoutes: RouteDef[] = [
+  {
+    method: "GET",
+    url: "/api/orgs/:orgId/members",
+    auth: "user",
+    schema: { tags: ["members"], summary: "Members of an org", params: OrgParams, querystring: PageQuery },
+    handler: async (req, _reply, ctx) => {
+      const me = caller(req);
+      const { orgId = "" } = pathParams(req);
+      await requireMember(ctx.db, orgId, me.id);
+      const scope = `org-members:${orgId}`;
+      const page = parsePage(req.query, scope);
+      const rows = await many<MemberRow & { seq: number }>(
+        ctx.db,
+        `SELECT u.id, u.email, u.name, u.created_at, m.role, m.seq
+           FROM memberships m JOIN users u ON u.id = m.user_id
+          WHERE m.org_id = $1 AND m.seq > $2
+          ORDER BY m.seq LIMIT $3`,
+        [orgId, page.afterSeq, page.limit + 1],
+      );
+      return toPage(rows, page, scope, (r) => serializeMember(r, r.role));
+    },
+  },
+  {
+    method: "POST",
+    url: "/api/orgs/:orgId/members",
+    auth: "user",
+    schema: { tags: ["members"], summary: "Add an existing user to an org (owner only)", params: OrgParams, body: AddMemberBody },
+    handler: async (req, reply, ctx) => {
+      const me = caller(req);
+      const { orgId = "" } = pathParams(req);
+      requireOwner(await requireMember(ctx.db, orgId, me.id));
+      const body = parse(AddMemberBody, req.body);
+      const user = await one<UserRow>(ctx.db, "SELECT id, email, name, created_at FROM users WHERE email_lower = lower($1)", [body.email]);
+      if (!user) throw notFound("No user with this email");
+      try {
+        await ctx.db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3)", [orgId, user.id, body.role]);
+      } catch (err) {
+        if (pgCode(err) === "23505") throw new ApiError("already_member", "This user is already a member of the org");
+        if (pgCode(err) === "23503") throw notFound();
+        throw err;
+      }
+      reply.code(201);
+      return serializeMember(user, body.role);
+    },
+  },
+  {
+    method: "PATCH",
+    url: "/api/orgs/:orgId/members/:userId",
+    auth: "user",
+    schema: { tags: ["members"], summary: "Change a member's role (owner only)", params: MemberParams, body: UpdateMemberBody },
+    handler: async (req, _reply, ctx) => {
+      const me = caller(req);
+      const { orgId = "", userId = "" } = pathParams(req);
+      await authorizeChange(ctx.db, orgId, me.id, userId);
+      const { role } = parse(UpdateMemberBody, req.body);
+      return changeMembership(ctx.db, orgId, userId, async (tx, target) => {
+        if (target.role === "owner" && role !== "owner") await assertNotLastOwner(tx, orgId);
+        await assertStillOwner(tx, orgId, me.id);
+        if (role !== target.role) {
+          await tx.query("UPDATE memberships SET role = $3 WHERE org_id = $1 AND user_id = $2", [orgId, userId, role]);
+        }
+        return serializeMember(target, role);
+      });
+    },
+  },
+  {
+    method: "DELETE",
+    url: "/api/orgs/:orgId/members/:userId",
+    auth: "user",
+    schema: { tags: ["members"], summary: "Remove a member (owner only)", params: MemberParams },
+    handler: async (req, reply, ctx) => {
+      const me = caller(req);
+      const { orgId = "", userId = "" } = pathParams(req);
+      await authorizeChange(ctx.db, orgId, me.id, userId);
+      await changeMembership(ctx.db, orgId, userId, async (tx, target) => {
+        if (target.role === "owner") await assertNotLastOwner(tx, orgId);
+        await assertStillOwner(tx, orgId, me.id);
+        await tx.query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, userId]);
+      });
+      return reply.code(204).send();
+    },
+  },
+];

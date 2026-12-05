@@ -79,7 +79,7 @@ make verify
 | Unit | `tests/unit/` | `npm run test:unit` |
 | Database | `tests/db/` | inside `make verify` |
 | Conformance: black-box, written from the spec without reading `src/` | `tests/conformance/` | `npm run test:conformance` against a running stack |
-| Holdout: a second black-box suite written by a different model family from the spec alone | `tests/holdout/` | inside `gates/gate.sh all` against a running stack |
+| Holdout: a second black-box suite written by a different model family from the spec alone | `tests/holdout/` | against a running stack, through the gate's holdout hook ([HARNESS.md](HARNESS.md)) |
 | Gates: secret scan, static analysis, image scan, clean-clone boot, API fuzzing, race and load scripts, OWASP ZAP | `gates/` | `gates/gate.sh all` |
 
 Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).

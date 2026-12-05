@@ -68,3 +68,7 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 
 ## Recheck at main `a9818da`
 - Every conformance file that mentions refunds, the ledger or cancel (44 files, 232 tests) ran against this lane's stack. The only failures were the disputed `tenancy/isolation.test.ts` C-368 C-679 (v1 three-field summary; the values are right, the two Addendum B fields are extra) and `load/latency.test.ts`, whose seed hit its 115 s timeout with four files running at load average 32. Run alone, the latency file passes on every route, C-545 (ledger) included; seeding took 213 s.
 - Open audit items about money (Gemini 13:15 item 7; 14:15 items 2 and 6) are covered by T3 and T4. `docs/audit/holdout.md` still lists C-378, but that run used `1363dba`, before T3 (`97047c7`).
+
+## Full suite at main `807cee2`
+- `tenancy/` (250 tests, including the new team-position matrix over the refund, ledger and cancel routes) all pass. The isolation test now expects the five Addendum B summary keys (`48e6a1b`), so the C-368/C-679 dispute is settled.
+- `npm run test:conformance` (1,258 tests, expiry included, run at load average 90 to 136): 3 fail, all in `security/addendum-b.test.ts` (C-039, C-040: the test sends a GET with a body; C-556/C-693: the test reads the promo list as data). Promos disputed them and the lead sent them to the test writer (`239c0dd`, `c829b2d`). No test naming a Refunds, Ledger or event-cancel clause fails.

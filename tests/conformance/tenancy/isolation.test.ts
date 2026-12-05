@@ -73,7 +73,7 @@ describe("tenancy: what each list and lookup shows", { concurrency: 4 }, () => {
     deny(await send("GET", `/api/orders/${cross.order.id}`, { token: w.a.owner.token }), 404, "not_found", "org A's owner reads the buyer's order in org B");
   });
 
-  test("C-368 C-393 the ledger and its summary count only the org's own money", async () => {
+  test("C-368 C-679 the ledger and its summary count only the org's own money", async () => {
     const w = await world();
     const before = ok<{ items: { order_id: string; org_id: string }[]; summary: { gross_cents: number; refunded_cents: number; net_cents: number } }>(
       await send("GET", `/api/orgs/${w.a.org.id}/ledger`, { token: w.a.owner.token }),

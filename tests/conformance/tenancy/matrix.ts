@@ -58,7 +58,7 @@ export function outsiders(r: Route): void {
 export function staffForbidden(r: Route): void {
   const perm = r.perm;
   assert.ok(perm, `${r.key} needs permission clauses`);
-  test(`C-043 C-143 ${perm[1]} ${r.who} ${r.key}: staff of the org get 403 forbidden and nothing changes`, async () => {
+  test(`C-043 C-674 ${perm[1]} ${r.who} ${r.key}: staff of the org get 403 forbidden and nothing changes`, async () => {
     const w = await world();
     await unchanged([w.a], async () => {
       deny(await call(r, w.a.staff.token, w.a, w.a, w), 403, "forbidden", `${r.key} as staff`);
@@ -86,7 +86,7 @@ export function crossPath(r: Route): void {
 export function orderActor(r: Route): void {
   const perm = r.perm;
   assert.ok(perm, `${r.key} needs permission clauses`);
-  const own = r.key.endsWith("/pay") ? "C-145" : "C-146 C-569";
+  const own = r.key.endsWith("/pay") ? "C-675" : "C-676 C-569";
   test(`C-147 ${own} ${perm[0]} ${perm[1]} ${perm[2]} ${r.who} ${r.key}: the org's owner and staff get 403 forbidden, another org's owner and staff, another buyer and a stranger get 404 not_found, nothing changes, and the buyer succeeds`, async () => {
     const w = await world();
     await unchanged([w.a], async () => {

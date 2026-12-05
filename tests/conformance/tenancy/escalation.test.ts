@@ -19,7 +19,7 @@ async function myOrgs(p: Person): Promise<{ id: string; role: string }[]> {
 }
 
 describe("tenancy: role escalation", { concurrency: 4 }, () => {
-  test("C-132 C-173 C-143 staff cannot add anyone, as owner or staff, nor re-add themselves as owner", async () => {
+  test("C-672 C-173 C-674 staff cannot add anyone, as owner or staff, nor re-add themselves as owner", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}/members`;
     const before = await roles(w.a);
@@ -32,7 +32,7 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
     assert.deepEqual(await myOrgs(w.stranger), [], "the stranger joined an org");
   });
 
-  test("C-132 C-175 C-143 staff cannot promote themselves or another staff member, nor demote an owner", async () => {
+  test("C-672 C-175 C-674 staff cannot promote themselves or another staff member, nor demote an owner", async () => {
     const w = await world();
     const second = await person("owner2");
     await join(w.a.owner, w.a.org.id, second, "owner");
@@ -48,7 +48,7 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
     deny(await send("GET", `/api/orgs/${w.a.org.id}/ledger`, { token: w.a.staff.token }), 403, "forbidden", "staff still cannot read the ledger");
   });
 
-  test("C-132 C-177 C-143 staff cannot remove an owner, another staff member or themselves", async () => {
+  test("C-672 C-177 C-674 staff cannot remove an owner, another staff member or themselves", async () => {
     const w = await world();
     const second = await person("owner2");
     await join(w.a.owner, w.a.org.id, second, "owner");
@@ -102,7 +102,7 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
     }
   });
 
-  test("C-174 C-143 C-123 C-129 C-132 an owner demoted to staff gets 403 on every owner-only action at once", async () => {
+  test("C-174 C-674 C-123 C-671 C-672 an owner demoted to staff gets 403 on every owner-only action at once", async () => {
     const w = await world();
     const second = await person("owner2");
     await join(w.a.owner, w.a.org.id, second, "owner");
@@ -118,7 +118,7 @@ describe("tenancy: role escalation", { concurrency: 4 }, () => {
     ok(await send("GET", `${base}/events`, { token: t }), 200, "still a member");
   });
 
-  test("C-097 C-165 C-129 C-128 a role holds only in its own org: owner of one org and staff of another acts as staff there", async () => {
+  test("C-097 C-165 C-671 C-128 a role holds only in its own org: owner of one org and staff of another acts as staff there", async () => {
     const w = await world();
     const dual = await person("dual");
     await join(w.a.owner, w.a.org.id, dual, "staff");

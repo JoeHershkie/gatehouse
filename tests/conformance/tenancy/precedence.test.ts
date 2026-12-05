@@ -77,14 +77,14 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     });
   });
 
-  test("C-053 C-143 staff sending invalid input to an owner-only route get 403 forbidden before 400, and nothing changes", async () => {
+  test("C-053 C-674 staff sending invalid input to an owner-only route get 403 forbidden before 400, and nothing changes", async () => {
     const w = await world();
     await same([w.a], async () => {
       for (const [label, probe] of invalidOwnerRequests) deny(await probe(w.a.staff.token, w.a, w), 403, "forbidden", `${label} as staff`);
     });
   });
 
-  test("C-052 C-053 C-143 C-132 staff get 403 forbidden on an existing webhook and its deliveries, 404 not_found when the webhook does not exist", async () => {
+  test("C-052 C-053 C-674 C-672 staff get 403 forbidden on an existing webhook and its deliveries, 404 not_found when the webhook does not exist", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}`;
     deny(await send("DELETE", `${base}/webhooks/${w.a.webhookId}`, { token: w.a.staff.token }), 403, "forbidden", "delete webhook as staff");
@@ -96,7 +96,7 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     ok(await send("GET", `${base}/webhooks/${w.a.webhookId}/deliveries`, { token: w.a.owner.token }), 200, "the webhook is still there");
   });
 
-  test("C-052 C-053 C-143 C-132 C-202 C-203 staff get 403 forbidden changing or removing a member, 404 not_found for a user who is not a member", async () => {
+  test("C-052 C-053 C-674 C-672 C-202 C-203 staff get 403 forbidden changing or removing a member, 404 not_found for a user who is not a member", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}`;
     deny(await send("PATCH", `${base}/members/${w.a.staff2.id}`, { token: w.a.staff.token, body: { role: "owner" } }), 403, "forbidden", "patch member as staff");
@@ -107,7 +107,7 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     }
   });
 
-  test("C-052 C-053 C-143 C-129 C-123 staff get 403 forbidden refunding an order or cancelling an event of the org, 404 not_found when it does not exist or is another org's", async () => {
+  test("C-052 C-053 C-674 C-671 C-123 staff get 403 forbidden refunding an order or cancelling an event of the org, 404 not_found when it does not exist or is another org's", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}`;
     deny(await send("POST", `${base}/orders/${w.a.paid.id}/refunds`, { token: w.a.staff.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 403, "forbidden", "refund as staff");
@@ -118,7 +118,7 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     for (const id of [ghost(), w.b.eventId]) deny(await send("POST", `${base}/events/${id}/cancel`, { token: w.a.staff.token }), 404, "not_found", "cancel a missing or foreign event as staff");
   });
 
-  test("C-053 C-054 C-143 staff get 403 forbidden before the 409 a state conflict would give, and nothing changes", async () => {
+  test("C-053 C-054 C-674 staff get 403 forbidden before the 409 a state conflict would give, and nothing changes", async () => {
     const w = await world();
     const t = w.a.staff.token;
     const base = `/api/orgs/${w.a.org.id}`;
@@ -132,7 +132,7 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     });
   });
 
-  test("C-145 C-146 C-053 C-054 the event org's owner and staff paying or cancelling a buyer's order get 403, before 400 for a bad card and 409 for a paid order", async () => {
+  test("C-675 C-676 C-053 C-054 the event org's owner and staff paying or cancelling a buyer's order get 403, before 400 for a bad card and 409 for a paid order", async () => {
     const w = await world();
     await same([w.a], async () => {
       for (const p of [w.a.owner, w.a.staff]) {

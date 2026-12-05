@@ -12,7 +12,7 @@ export const module: AppModule = {
       url: "/api/orgs/:orgId/orders/:orderId/refunds",
       auth: "user",
       schema: {
-        summary: "Refund tickets of a paid order (owner)",
+        summary: "Refund tickets of a paid order (owner, or a lead of the order's event)",
         tags: ["refunds"],
         params: { type: "object", properties: { ...orgParam, orderId: { type: "string" } } },
         headers: { type: "object", properties: { "idempotency-key": { type: "string", minLength: 1, maxLength: 255 } }, required: ["idempotency-key"] },
@@ -25,7 +25,7 @@ export const module: AppModule = {
       url: "/api/orgs/:orgId/ledger",
       auth: "user",
       schema: {
-        summary: "Ledger entries and the org-wide summary (owner)",
+        summary: "Ledger entries and their summary: the whole org for an owner, events they lead for a lead",
         tags: ["ledger"],
         params: { type: "object", properties: orgParam },
         querystring: { type: "object", properties: { limit: { type: "integer", minimum: 1 }, cursor: { type: "string" } } },

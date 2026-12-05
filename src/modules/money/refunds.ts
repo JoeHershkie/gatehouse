@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Type } from "typebox";
-import { requireMember, requireOwner } from "../../shared/access.ts";
-import { many, one, withTx, type Client } from "../../shared/db.ts";
+import { orgAccess, requireRefundRight, seesEvent, type OrgAccess } from "../../shared/access.ts";
+import { many, one, withTx, type Client, type Queryable } from "../../shared/db.ts";
 import { ApiError, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
@@ -30,33 +30,46 @@ interface TicketLockRow {
 }
 
 /** POST /api/orgs/:orgId/orders/:orderId/refunds. Checks run in the spec's order: 404 (membership, then
- * the order in this org), 403 (owner only), 400 (body and key), then the order and its tickets under lock. */
+ * an order of this org whose event the caller sees), 403 (an owner, or a lead of the order's event),
+ * 400 (body and key), then the order and its tickets under lock. */
 export async function refundHandler(req: FastifyRequest, reply: FastifyReply, ctx: AppContext): Promise<unknown> {
   const user = caller(req);
   const { orgId = "", orderId = "" } = pathParams(req);
-  const role = await requireMember(ctx.db, orgId, user.id);
-  const exists = await one(ctx.db, "SELECT 1 FROM orders WHERE id = $1 AND org_id = $2", [orderId, orgId]);
-  if (!exists) throw notFound();
-  requireOwner(role);
+  const access = await orgAccess(ctx.db, orgId, user.id);
+  await requireOrderRefundRight(ctx.db, access, orderId);
   const body = parse(RefundBody, req.body);
   const key = idempotencyKey(req.headers["idempotency-key"]);
   const ticketIds = uniqueIds(body.ticket_ids);
 
-  const result = await withTx(ctx.db, (client) => refundInTx(client, { userId: user.id, orgId, orderId, key, ticketIds }));
+  const result = await withTx(ctx.db, (client) => refundInTx(client, { access, orderId, key, ticketIds }));
   return reply.code(result.status).send(result.body);
 }
 
+/** 404 unless the order is in the org and the caller sees its event; 403 unless they may refund it. The
+ * event's team is read at request time, so moving an event moves the right to refund its orders. */
+async function requireOrderRefundRight(db: Queryable, access: OrgAccess, orderId: string): Promise<void> {
+  const order = await one<{ team_id: string | null }>(
+    db,
+    "SELECT e.team_id FROM orders o JOIN events e ON e.id = o.event_id WHERE o.id = $1 AND o.org_id = $2",
+    [orderId, access.orgId],
+  );
+  if (!order || !seesEvent(access, order.team_id)) throw notFound();
+  requireRefundRight(access, order.team_id);
+}
+
 interface RefundRequest {
-  userId: string;
-  orgId: string;
+  access: OrgAccess;
   orderId: string;
   key: string;
   ticketIds: string[];
 }
 
 async function refundInTx(client: Client, r: RefundRequest): Promise<StoredResponse> {
-  const order = await one<OrderRow>(client, `SELECT ${ORDER_COLUMNS} FROM orders WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE`, [r.orderId, r.orgId]);
+  const orgId = r.access.orgId;
+  const userId = r.access.userId;
+  const order = await one<OrderRow>(client, `SELECT ${ORDER_COLUMNS} FROM orders WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE`, [r.orderId, orgId]);
   if (!order) throw notFound();
+  await requireOrderRefundRight(client, r.access, r.orderId);
   assertOrderRefundable(order.status);
 
   const found = await many<TicketLockRow>(
@@ -67,7 +80,7 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   );
   const tickets = selectTickets(r.ticketIds, found);
 
-  const replay = await claimKey(client, r.userId, r.key, refundRequestHash(r.orderId, r.ticketIds));
+  const replay = await claimKey(client, userId, r.key, refundRequestHash(r.orderId, r.ticketIds));
   if (replay) return replay;
 
   const plan = planRefund(tickets);
@@ -82,13 +95,13 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   const refund = await one<RefundRow>(
     client,
     "INSERT INTO refunds (id, org_id, order_id, amount_cents) VALUES ($1, $2, $3, $4) RETURNING id, order_id, amount_cents, created_at",
-    [newId(), r.orgId, r.orderId, plan.amountCents],
+    [newId(), orgId, r.orderId, plan.amountCents],
   );
   if (!refund) throw new Error("refund insert returned no row");
   await client.query("INSERT INTO refund_tickets (ticket_id, refund_id) SELECT unnest($1::text[]), $2", [plan.ticketIds, refund.id]);
   await client.query("INSERT INTO ledger_entries (id, org_id, order_id, type, amount_cents) VALUES ($1, $2, $3, 'refund', $4)", [
     newId(),
-    r.orgId,
+    orgId,
     r.orderId,
     plan.amountCents,
   ]);
@@ -102,12 +115,12 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   );
   if (!updated) throw new Error("order update returned no row");
   const orderJson = (await serializeOrders(client, [updated])).get(updated.id);
-  await enqueueWebhookEvent(client, r.orgId, "order.refunded", { order: orderJson }, updated.event_id);
+  await enqueueWebhookEvent(client, orgId, "order.refunded", { order: orderJson }, updated.event_id);
 
   const response: StoredResponse = { status: 201, body: { refund: serializeRefund(refund, plan.ticketIds), order: orderJson } };
   await client.query(
     "UPDATE idempotency_keys SET response_status = $4, response_body = $5::jsonb WHERE user_id = $1 AND scope = 'refund' AND key = $2 AND request_hash = $3",
-    [r.userId, r.key, refundRequestHash(r.orderId, r.ticketIds), response.status, JSON.stringify(response.body)],
+    [userId, r.key, refundRequestHash(r.orderId, r.ticketIds), response.status, JSON.stringify(response.body)],
   );
   return response;
 }

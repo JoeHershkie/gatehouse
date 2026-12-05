@@ -16,6 +16,8 @@ Highest first. Tick the box and add the commit when done.
 - [ ] Low, Gemini audit item 4 and cloud audit item 2 (`src/app.ts` `frameworkErrors`): an unauthenticated request with a path id over 300 characters gets 404, and a malformed percent-encoding (`GET /api/orgs/%zz`) gets 400, both before authentication; SPEC orders 401 first. In `frameworkErrors`, authenticate first on non-public paths (401 without a valid token), then answer 404.
 - [ ] Low, cloud audit item 3 (`src/app.ts`): JSON responses carry no `X-Content-Type-Options: nosniff` or `Cache-Control: no-store`. One `onSend` hook in `buildApp` that sets them only when the route has not set its own (the cover route sets its own).
 - [ ] Low, Gemini audit item 13: the OpenAPI document marks `GET /api/health` as needing a bearer token (no `security: []`). The other part (201/204 undocumented) is the advisory fuzz class, refused.
+- [ ] **Twist 1, events.needs N8** (`src/shared/access.ts`): G1, the lead limits of "Managing teams" (target already in the lead's subtree, first team, last team) live only in `src/modules/teams/limits.ts`; G2, "lock the org row, then read access again" is copied in identity, teams and events. Suggested: `mayAddToTeam`/`mayRemoveFromTeam` and `lockedOrgAccess(tx, orgId, userId)` in the shared policy so every writer uses one copy; then the lanes delete theirs.
+- [ ] **Twist 1 readings** for `docs/spec/ambiguities.md` (events.needs N9, testwriter twist notes): a `team_id`-only PATCH moves a cancelled event (B7 vs C-259); a lead with several lead teams acts within the subtree that holds the target; `{}` PATCH on a team is 400; team names 1 to 200 characters. None looks score-critical enough for a room question.
 - [ ] Relaunch for audit follow-ups: identity (T4 done 9891333, T6 done 88f70f8, T5 done 43daae4; was T6 concurrent correct logins, then T5), orders (T3 expiry window, T4 waitlist/me 404), door (T1 NUL in CSV rows and check-in codes).
 - [x] (4a72bfd; suite landed 0242ffd) **testwritersec.needs N1** (`scripts/owns_check.py`): it hardcodes the lane names `testwriter` and `intake`, so it refuses testwritersec its own Owns line (`tests/conformance/tenancy/`, `docs/spec/clauses.json`) and every land exits 5. Use the substring rule land.sh already uses.
 - [x] (superseded by money T2) Launch the money lane again for **money.md Follow-up T1** (staff 403 before the order or event lookup on refunds and cancel). The identity lane takes identity.md Follow-up T2 (the same rule for members) on its current run if it rereads its task file, otherwise relaunch it.
@@ -127,3 +129,7 @@ Highest first. Tick the box and add the commit when done.
 | identity.needs 9 (worktree) | C-039 404 before 401 for a 300-char id | lead, already listed (Gemini item 4, cloud item 2) |
 | events.needs N7 (worktree, 13:20) | Twist 1 plan text to copy into docs/plan/PLAN.md | lead (slicing and PLAN.md are the lead's) |
 | webhooks.needs 7 | ADR 0352 index row | done by triage |
+| events.needs N7 | Twist plan for PLAN.md | lead |
+| events.needs N8 G1, G2 | Team limits and locked access re-read not in the shared policy | lead (src/shared/access.ts) |
+| events.needs N8 G6 | RESTRICT wording vs migration | taken by docs |
+| events.needs N9; testwriter twist readings | Teams readings | lead (ambiguities.md); taken by docs |

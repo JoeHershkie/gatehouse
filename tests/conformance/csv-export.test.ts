@@ -5,7 +5,7 @@ import { createEvent, createTicketType, email, paidOrder, publish, refundReq, re
 import type { World } from "./lib/fixtures.ts";
 import { csvText, importCsv, parseCsv } from "./lib/files.ts";
 
-const HEADER = ["ticket_id", "email", "name", "ticket_type", "status", "checked_in_at"];
+const HEADER = ["ticket_id", "email", "name", "ticket_type", "seat", "status", "checked_in_at"];
 const DANGEROUS = ["=", "+", "-", "@", "\t", "\r"];
 
 async function exportCsv(w: World, token = w.staff.token, eventId = w.event.id) {
@@ -17,7 +17,7 @@ function rowsOf(text: string): string[][] {
 }
 
 describe("CSV attendee export", () => {
-  test("C-434 C-471 C-125 the owner gets 200 text/csv with the stated header row", async () => {
+  test("C-434 C-827 C-125 the owner gets 200 text/csv with the stated header row, seat after ticket_type", async () => {
     const w = await world();
     await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     const res = await exportCsv(w, w.owner.token);
@@ -28,7 +28,7 @@ describe("CSV attendee export", () => {
     assert.equal(rows.length, 2);
   });
 
-  test("C-434 C-670 staff can export", async () => {
+  test("C-434 C-670 C-827 staff can export", async () => {
     const w = await world();
     const res = await exportCsv(w, w.staff.token);
     expectStatus(res, 200);
@@ -43,7 +43,7 @@ describe("CSV attendee export", () => {
     expectError(await api("GET", `/api/orgs/${other.org.id}/events/${w.event.id}/attendees.csv`, { token: other.owner.token }), 404, "not_found");
   });
 
-  test("C-471 C-472 every ticket of the event in every status is exported with its columns", async () => {
+  test("C-827 C-472 C-826 every ticket of the event in every status is exported with its columns, seat empty for unseated tickets", async () => {
     const w = await world({ tt: { quantity: 20 } });
     const o = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 3 }]);
     const [checked, voided, valid] = o.tickets;
@@ -73,13 +73,14 @@ describe("CSV attendee export", () => {
       assert.equal((d?.email ?? "").toLowerCase(), w.buyer.email.toLowerCase());
       assert.equal(d?.name, w.buyer.name);
       assert.equal(d?.ticket_type, w.tt.name);
+      assert.equal(d?.seat, "");
     }
     const imp = data.find((d) => (d.email ?? "").toLowerCase() === imported.toLowerCase());
     assert.equal(imp?.name, "Imported Guest");
     assert.equal(imp?.status, "valid");
   });
 
-  test("C-472 an event with no tickets exports only the header", async () => {
+  test("C-472 C-827 an event with no tickets exports only the header", async () => {
     const w = await world();
     const rows = rowsOf((await exportCsv(w)).text);
     assert.deepEqual(rows, [HEADER]);
@@ -89,9 +90,12 @@ describe("CSV attendee export", () => {
     const w = await world();
     await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }]);
     expectOk(await api("POST", `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, { token: w.owner.token }));
-    const rows = rowsOf((await exportCsv(w)).text).slice(1);
+    const all = rowsOf((await exportCsv(w)).text);
+    const status = (all[0] ?? []).indexOf("status");
+    assert.ok(status >= 0, "the header has a status column");
+    const rows = all.slice(1);
     assert.equal(rows.length, 2);
-    for (const r of rows) assert.equal(r[4], "void");
+    for (const r of rows) assert.equal(r[status], "void");
   });
 
   test("C-473 names that start with a formula character are neutralised in every cell", async () => {
@@ -145,7 +149,7 @@ describe("CSV attendee export", () => {
     for (const cell of rows[0] ?? []) assert.ok(!DANGEROUS.some((c) => cell.startsWith(c)), `cell ${JSON.stringify(cell)}`);
   });
 
-  test("C-471 names with commas and quotes survive as one cell", async () => {
+  test("C-827 names with commas and quotes survive as one cell", async () => {
     const w = await world({ tt: { quantity: 5 } });
     const name = 'Doe, "Jane" Junior';
     const buyer = await register({ name });

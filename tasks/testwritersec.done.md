@@ -1,5 +1,9 @@
 # testwritersec: done
 
+## Rerun on main at 36860b8
+
+Stack built from 36860b8 with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: tenancy/ has 303 tests, 303 pass, 0 fail, 0 skipped (fan-out included), about 3 minutes 15 seconds with `--test-concurrency=2`. The app log has no 5xx and no error lines. `make verify` passes. trace_check: 852 of 852 active clauses tested, so `uncovered_at_most` stays 0. Nothing new for this lane in its task file or in ambiguities.md since the T2 land.
+
 ## Follow-up T2 (edge sweep), landed e751919 and the commit after it
 
 Run on a stack built from main at 352e917: tenancy/ has 303 tests, 301 pass and 0 fail. The 2 skipped are fan-out tests that need `WEBHOOK_ALLOWED_HOSTS` in the test environment. `uncovered_at_most` stays 0 (852 of 852).

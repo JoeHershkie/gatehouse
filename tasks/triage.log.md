@@ -95,3 +95,6 @@ Highest first. Tick the box and add the commit when done.
 | testwritersec assumptions A1 to A4 | Staff self-removal 403, non-Bearer 401, body ids ignored, query ids never widen | taken by docs |
 | testwriter.needs (worktree, dc37fbf) | Staff 403 on missing target still on main | info: measured before the reverts (da86f7e, 8d4e61e); identity T4 still open for members |
 | money (37a1822, 7d004e6) | T2 tests and dispute resolved | done |
+| testwriter (bea67c7, 4221809) | C-530 and C-143 disputes | done: tests follow the recorded readings; tenant() registers a real webhook |
+| testwritersec.needs N2 | Withdrawn by the lane | done |
+| identity.needs 8 (worktree) | Fuzz ST103: error statuses undocumented in OpenAPI | refused: the fuzz gate is advisory and Joey's rule is not to chase its warnings. Adding response schemas would also make Fastify filter response bodies, a hidden-test risk this late |

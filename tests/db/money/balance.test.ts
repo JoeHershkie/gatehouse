@@ -97,6 +97,8 @@ test("an event cancelled while refunds and payments race still balances, with ev
   const w = await buildWorld(db, { priceCents: 999, quantity: 1000, feeCents: 150, taxRateBps: 1300 });
   const existing: PaidOrder[] = [];
   for (let i = 0; i < 15; i++) existing.push(await buyAndPay(app, w, 2));
+  const early = await buyAndPay(app, w, 2);
+  assert.equal((await refund(w, early.id, [pick(early.ticketIds, 0)])).statusCode, 201);
 
   const work: Promise<unknown>[] = [];
   for (let i = 0; i < 15; i++) {

@@ -1,0 +1,13 @@
+# Lane: money
+
+- Goal: refunds, the ledger and event cancellation, with the ledger always balancing under concurrent buying and refunding, as SPEC.md "API: refunds, ledger and waitlist" (Refunds, Ledger) and the event-cancel rule in "API: events and ticket types" state.
+- Owns: `src/modules/money/` `tests/unit/money/` `tests/db/money/`
+- Reads: docs/spec/SPEC.md (Refunds; Ledger; "Cancelling an event"; Idempotency), docs/spec/contract.md, docs/spec/ambiguities.md (A4, A5, C-277), src/modules/orders/inventory.ts (releaseUnits, call only), src/shared/ (outbox.ts, serialize.ts refund/ledger/order/event, access.ts requireOwner, pagination.ts, validate.ts), db/migrations/001_schema.sql (refunds, refund_tickets, ledger_entries, tickets, orders, ticket_types).
+- Acceptance: every conformance test naming a Refunds, Ledger or event-cancel clause passes; `make verify` green; a database test running concurrent refunds and payments on one org ends with `gross - refunded = net` and the invariants of SPEC "Ledger" holding.
+- Out of scope: order creation and payment (lane orders), webhook delivery (lane webhooks).
+- Notes:
+  - Routes: `POST /api/orgs/{orgId}/orders/{orderId}/refunds` (owner), `GET /api/orgs/{orgId}/ledger` (owner), `POST /api/orgs/{orgId}/events/{eventId}/cancel` (owner).
+  - A refund locks the order row, then the affected ticket type rows (by id), validates every ticket before changing any (all or nothing), voids them, decrements `issued`, calls `releaseUnits` per ticket type, writes one `refund` ledger entry and one `order.refunded` in the same transaction. Idempotent like orders, scope `refund`.
+  - Ledger entries are insert-only (a trigger enforces it). `summary` covers the whole org whatever page is returned; it is on the p95 path with 5,000 entries, so compute it in one aggregate query.
+  - Event cancel, in one transaction: void every non-void ticket (checked-in included), refund each paid order (one entry and one `order.refunded` per order, order ends `refunded`), cancel pending orders and drop their holds, clear the waitlist, set status `cancelled`, then enqueue `event.cancelled`. No waitlist promotion. Drafts and started events can be cancelled; a second cancel is 409 `event_cancelled`.
+- ADR: 0250-0299

@@ -4,6 +4,8 @@ Each entry: the spec text, the readings, the reading we build to (what a literal
 
 ## Ask in the room
 
+Organiser answers (Pierre, relayed by Joey, 11:24 AM ET): A1 confirmed (11th attempt is rate limited; the answer read "428", taken as a typo for the spec's 429 `rate_limited`); A4 confirmed (one refund ledger entry and one `order.refunded` per order); A5 confirmed (a 0 refund entry is written). A2, A3, A6 and A7: "decide and record in DECISIONS.md"; tests fetch whatever `cover_url` returns. Our readings below stand.
+
 **A1. Login rate limit boundary.** "More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited`".
 Readings: (a) attempts 1 to 10 fail with 401, the 11th attempt already returns 429; (b) the 11th failure is still 401 and the 12th returns 429.
 Chosen: (a). A test author sends 10 bad passwords, then expects 429 on the next try, including with the right password. Failures are counted per email, case-insensitive, whether or not the user exists, in a sliding 60 s window; a 429 attempt is not itself counted.

@@ -1,0 +1,16 @@
+# Lane: orders
+
+- Goal: order creation that can never oversell, idempotency, mock payments, expiry, cancellation, order and ticket reads, and the waitlist with automatic promotion, as SPEC.md "API: orders and payments" and the Waitlist part of "API: refunds, ledger and waitlist" state.
+- Owns: `src/modules/orders/` `tests/unit/orders/` `tests/db/orders/`
+- Reads: docs/spec/SPEC.md (API: orders and payments; Waitlist), docs/spec/contract.md, docs/spec/ambiguities.md, src/shared/ (outbox.ts enqueueWebhookEvent, serialize.ts order/ticket, access.ts, pagination.ts, validate.ts, ids.ts newTicketCode), db/migrations/001_schema.sql (ticket_types counters and the ticket_types_no_oversell check, orders, order_items, idempotency_keys, tickets, waitlist_entries, ledger_entries).
+- Acceptance: every conformance test naming a clause in "API: orders and payments" and the Waitlist clauses passes, including the concurrency ones (no oversell, one order per idempotency key, no double payment); `make verify` green; a database test that fires 50 concurrent orders at a type with 10 left and gets exactly 10 units held.
+- Out of scope: refunds, the ledger route and event cancellation (lane money), which call your `releaseUnits`.
+- Notes:
+  - Inventory changes only under `SELECT ... FOR NO KEY UPDATE` on the ticket type rows, locked in a fixed order (by id) to avoid deadlocks; `reserved` counts pending holds, `issued` counts non-void tickets. The database CHECK is the backstop, not the mechanism.
+  - `src/modules/orders/inventory.ts` `releaseUnits` is your seam (signature fixed by the contract): offer each freed unit to the waitlist first (promoted user gets a pending 1-ticket order with a fresh hold, or a paid one if free; leaves the list; `waitlist.promoted` fires), else it stays on sale. Lane money calls it for refunds.
+  - Idempotency: the `idempotency_keys` row is written in the same transaction as the order, so a failed request rolls it back and concurrent same-key requests serialize on its primary key. The body hash merges lines per ticket type and ignores order; the event id is part of it. Replays return the stored status and body.
+  - Expiry: a pending order past `expires_at` is expired whenever it is read or acted on, in the same transaction that releases its hold; a background worker (`module.workers`) also sweeps due orders every second so promotions happen without a read. Pay or cancel after `expires_at` is 409 `invalid_order_state`.
+  - Payment writes exactly one `payment` ledger entry (unique index backs this), issues one ticket per unit with `newTicketCode()`, stores only `card_last4`, and enqueues `order.paid` in the same transaction. Never log the card number or the request body.
+  - Access: buyer, or owner/staff of the event's org, can read an order; pay/cancel is buyer only (org member gets 403, anyone else 404).
+  - Order creation, order detail and the org order list are on the p95 path.
+- ADR: 0200-0249

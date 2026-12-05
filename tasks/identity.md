@@ -1,0 +1,15 @@
+# Lane: identity
+
+- Goal: accounts, tokens, orgs and memberships exactly as SPEC.md "API: auth, orgs and members" states, with the login lockout and the last-owner rule holding under concurrency.
+- Owns: `src/modules/identity/` `tests/unit/identity/` `tests/db/identity/`
+- Reads: docs/spec/SPEC.md (Runtime contract; Domain model and roles; API: auth, orgs and members), docs/spec/contract.md, docs/spec/ambiguities.md (A1), src/shared/ (auth.ts issueToken/revokeToken, access.ts, serialize.ts user/org/member, pagination.ts, validate.ts, route.ts), db/migrations/001_schema.sql (users, sessions, login_failures, orgs, memberships).
+- Acceptance: every conformance test naming a clause in the "API: auth, orgs and members" sections passes, plus the Domain-model permission clauses for membership management; `make verify` green.
+- Out of scope: event, order and webhook routes. Token checking on other routes is already in src/app.ts.
+- Notes:
+  - Register through `src/modules/identity/index.ts` (`export const module: AppModule`). Routes declare `auth: "user"` unless they are register/login (already in PUBLIC_ROUTES).
+  - Tokens come only from `issueToken` and end with `revokeToken` (logout revokes only the token used). The token is returned once and never logged.
+  - Passwords: a slow salted hash with a modern KDF, constant-time comparison. Login failure messages are identical whether or not the email exists, and the timing must not tell them apart (hash against a dummy when the user is missing).
+  - Lockout: count failures per lower-cased email in a sliding 60 s window in the database (login_failures), so it survives restarts and holds across concurrent requests; the 11th attempt is 429 even with the right password (ambiguities A1).
+  - Last owner: demotion and removal take a lock on the org's owner set in one transaction, so two owners demoting each other at once leave one owner (`FOR NO KEY UPDATE` on rows other rows reference, per CLAUDE.md).
+  - Org lists include the caller's `role`; member lists are `{user, role}`. Non-members get 404 for anything in the org, members without the right get 403.
+- ADR: 0100-0149

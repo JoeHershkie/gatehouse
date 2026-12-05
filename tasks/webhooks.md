@@ -1,0 +1,14 @@
+# Lane: webhooks
+
+- Goal: webhook registration, signed asynchronous delivery with retries and exactly-once logical delivery, the deliveries list, and the SSRF block, as SPEC.md "Webhooks" states.
+- Owns: `src/modules/webhooks/` `tests/unit/webhooks/` `tests/db/webhooks/`
+- Reads: docs/spec/SPEC.md (Webhooks; Runtime contract env vars), docs/spec/contract.md (webhook and delivery attempt shapes, delivery body), src/shared/ (outbox.ts: other lanes enqueue into webhook_deliveries; config.ts webhookAllowedHosts and webhookRetryBaseSeconds; serialize.ts webhook/attempt), db/migrations/001_schema.sql (webhooks, webhook_deliveries, webhook_attempts).
+- Acceptance: every conformance test naming a Webhooks clause passes; `make verify` green; unit tests for the address classifier (IPv4 and IPv6 loopback, private, link-local, unique-local, CGNAT, unspecified, IPv4-mapped IPv6, 169.254.169.254 and other metadata addresses) and for the signature.
+- Out of scope: deciding when events fire (each lane enqueues its own); the outbox insert itself (src/shared/outbox.ts).
+- Notes:
+  - Routes: create (owner; secret returned only there), list (no secrets), delete, deliveries list (attempts, `status_code` null when no response).
+  - URL rules at registration and at every delivery attempt: http or https only; resolve the host and refuse if any resolved address is blocked; connect to the address you checked (no second lookup, so DNS rebinding cannot swap it); never follow redirects; a hostname in `WEBHOOK_ALLOWED_HOSTS` (exact, case-insensitive) skips the address block.
+  - Worker (`module.workers`): claims due `webhook_deliveries` rows with `FOR UPDATE SKIP LOCKED` and a lease (`locked_until`), so concurrent workers and restarts never double-send; 5 s timeout; non-2xx, redirect or no response is a failure; up to 5 attempts, waiting `WEBHOOK_RETRY_BASE_SECONDS * 2^(attempt-1)`; every attempt is a `webhook_attempts` row.
+  - Headers `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=<hex HMAC-SHA256 of timestamp + "." + raw body>`. The body sent is exactly the stored payload, serialized once.
+  - Delivery never runs inside an API request. Secrets never appear in logs or list responses.
+- ADR: 0350-0399

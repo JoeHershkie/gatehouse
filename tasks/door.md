@@ -1,0 +1,14 @@
+# Lane: door
+
+- Goal: check-in that admits a code exactly once, the attendee list and search, CSV import and formula-safe CSV export, and cover images, as SPEC.md "API: check-in, attendees, CSV and cover images" states.
+- Owns: `src/modules/door/` `tests/unit/door/` `tests/db/door/`
+- Reads: docs/spec/SPEC.md (that section; Domain model and roles), docs/spec/contract.md, docs/spec/ambiguities.md (A6), src/shared/ (outbox.ts, serialize.ts ticket/event, access.ts, pagination.ts, validate.ts, app.ts MULTIPART_FILE_LIMIT), db/migrations/001_schema.sql (tickets, ticket_types counters, events.cover_content_type, event_covers).
+- Acceptance: every conformance test naming a clause in that section passes; `make verify` green; unit tests for the CSV export escaping and for PNG/JPEG detection by magic bytes.
+- Out of scope: orders and refunds.
+- Notes:
+  - Check-in is a single conditional update (`valid` to `checked_in`), so two scanners at once give one 200 and one 409 `already_checked_in`; void is 409 `ticket_void`; unknown code or another event's ticket is 404. Enqueue `ticket.checked_in` (ticket without code) in the same transaction.
+  - Attendee search escapes `%`, `_` and the escape character before a case-insensitive substring match on holder name or email. The list never includes ticket codes and is on the p95 path (10,000 tickets).
+  - CSV import: multipart field `file`, UTF-8, header `email,name,ticket_type`. Size and row limits are 413 `payload_too_large` before any work. Lock the affected ticket type rows (by id) and refuse the whole import with 409 `sold_out` if valid rows exceed `remaining`; otherwise issue comp tickets (price 0, no order, no ledger) and increment `issued`.
+  - CSV export: every ticket of the event, every status, columns as SPEC.md, `text/csv`. Quote every cell; prefix cells starting with `=`, `+`, `-`, `@`, tab or carriage return with `'`.
+  - Covers: content sniffed from bytes (PNG and JPEG signatures only), over 5 MB is 413, stored in `event_covers` with `events.cover_content_type` set in the same transaction. `GET /api/events/{eventId}/cover` is public (already in PUBLIC_ROUTES) for published events only, served with the stored type and `X-Content-Type-Options: nosniff`.
+- ADR: 0300-0349

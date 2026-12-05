@@ -133,6 +133,18 @@ describe("order idempotency keys", () => {
     assert.equal(await remaining(w), 1);
   });
 
+  test("C-337 C-054 the same key with a different body that is itself invalid is 400, not 409 idempotency_conflict", async () => {
+    const w = await world({ tt: { quantity: 50, max_per_order: 3 } });
+    const k = key();
+    expectOk(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }], k), 201);
+    expectError(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 4 }], k), 400, "max_per_order_exceeded");
+    for (const items of [[{ ticket_type_id: w.tt.id, quantity: 0 }], [{ ticket_type_id: w.tt.id, quantity: "2" }], [{ ticket_type_id: w.tt.id }], []]) {
+      expectError(await api("POST", `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: k, body: { items } }), 400, "validation_error");
+    }
+    assert.equal((await myOrders(w.buyer.token)).length, 1);
+    assert.equal(await remaining(w), 49);
+  });
+
   test("C-337 the same key on another event's order is 409 idempotency_conflict", async () => {
     const w = await world();
     const ev2 = await createEvent(w.owner.token, w.org.id);

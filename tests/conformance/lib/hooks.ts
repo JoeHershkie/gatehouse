@@ -30,8 +30,13 @@ export async function hooked(events: string[] = EVENT_TYPES, opts: WorldOpts = {
   const w = await world(opts);
   const rx = await startReceiver();
   const url = rx.url();
-  const { webhook, secret } = await createHook(w.owner.token, w.org.id, url, events);
-  return { w, rx, url, path: pathOf(url), hook: webhook, secret };
+  try {
+    const { webhook, secret } = await createHook(w.owner.token, w.org.id, url, events);
+    return { w, rx, url, path: pathOf(url), hook: webhook, secret };
+  } catch (e) {
+    await rx.close();
+    throw e;
+  }
 }
 
 export function at(rx: Receiver, path: string, type?: string): Delivered[] {

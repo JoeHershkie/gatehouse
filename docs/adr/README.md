@@ -2,6 +2,8 @@
 
 One record per decision that a reviewer would otherwise have to guess at. Written at the moment the decision is made, by the session that made it.
 
+Read these five first: [0002](0002-lead-inventory-counters.md) (why overselling cannot happen), [0200](0200-orders-locking-idempotency-expiry.md) (the order hot path, idempotency and expiry), [0003](0003-lead-default-deny-and-precedence.md) (default-deny routing and the error order), [0005](0005-lead-teams-access-policy.md) (the one access policy) and [0350](0350-webhooks-delivery-and-ssrf.md) (webhook delivery and SSRF).
+
 One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses the range on the `ADR:` line of its task file.
 
 ## lead

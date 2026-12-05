@@ -38,6 +38,10 @@ async function base(): Promise<Base> {
   return { owner, org };
 }
 
+function patchEventReq(token: string, orgId: string, eventId: string, body: Record<string, unknown>): Promise<Res<{ event: TeamEvent }>> {
+  return api<{ event: TeamEvent }>("PATCH", `/api/orgs/${orgId}/events/${eventId}`, { token, body });
+}
+
 async function chain(token: string, orgId: string, levels: number, under: string | null = null): Promise<Team[]> {
   const out: Team[] = [];
   let parent = under;
@@ -407,6 +411,76 @@ describe("teams: delete", () => {
     expectOk(await api("POST", `/api/orgs/${w.org.id}/events/${ev.id}/cancel`, { token: w.owner.token }));
     expectCode(await deleteTeamReq(w.owner.token, w.org.id, t.id), 409, "team_not_empty");
     assert.ok(getTeam(await listTeams(w.owner.token, w.org.id), t.id), "the team is still there");
+  });
+
+  test("C-663 C-259 C-643 an owner moves a cancelled event to another team and to no team, and each emptied team deletes with 204", async () => {
+    const b = await base();
+    const t1 = await createTeam(b.owner.token, b.org.id, null, "Cancelled from");
+    const t2 = await createTeam(b.owner.token, b.org.id, null, "Cancelled to");
+    const ev = (await createEvent(b.owner.token, b.org.id, { team_id: t1.id })) as TeamEvent;
+    expectOk(await api("POST", `/api/orgs/${b.org.id}/events/${ev.id}/cancel`, { token: b.owner.token }));
+    expectCode(await deleteTeamReq(b.owner.token, b.org.id, t1.id), 409, "team_not_empty");
+    const toT2 = expectOk(await patchEventReq(b.owner.token, b.org.id, ev.id, { team_id: t2.id })).event;
+    assert.equal(toT2.team_id, t2.id);
+    assert.equal(toT2.status, "cancelled", "a move leaves the event cancelled");
+    expectStatus(await deleteTeamReq(b.owner.token, b.org.id, t1.id), 204);
+    expectCode(await deleteTeamReq(b.owner.token, b.org.id, t2.id), 409, "team_not_empty");
+    const toNone = expectOk(await patchEventReq(b.owner.token, b.org.id, ev.id, { team_id: null })).event;
+    assert.equal(toNone.team_id, null);
+    assert.equal(toNone.status, "cancelled");
+    expectStatus(await deleteTeamReq(b.owner.token, b.org.id, t2.id), 204);
+    const read = expectOk(await api<{ event: TeamEvent }>("GET", `/api/orgs/${b.org.id}/events/${ev.id}`, { token: b.owner.token })).event;
+    assert.equal(read.team_id, null);
+    assert.equal(read.status, "cancelled");
+  });
+
+  test("C-259 C-663 a cancelled event PATCHed with team_id and another field is 409 event_cancelled and nothing changes", async () => {
+    const b = await base();
+    const t1 = await createTeam(b.owner.token, b.org.id, null, "Stays");
+    const t2 = await createTeam(b.owner.token, b.org.id, null, "Not reached");
+    const ev = (await createEvent(b.owner.token, b.org.id, { team_id: t1.id })) as TeamEvent;
+    expectOk(await api("POST", `/api/orgs/${b.org.id}/events/${ev.id}/cancel`, { token: b.owner.token }));
+    expectCode(await patchEventReq(b.owner.token, b.org.id, ev.id, { team_id: t2.id, title: "Should not stick" }), 409, "event_cancelled");
+    expectCode(await patchEventReq(b.owner.token, b.org.id, ev.id, { team_id: null, title: "Should not stick" }), 409, "event_cancelled");
+    expectCode(await patchEventReq(b.owner.token, b.org.id, ev.id, { title: "Should not stick" }), 409, "event_cancelled");
+    expectCode(await patchEventReq(b.owner.token, b.org.id, ev.id, {}), 409, "event_cancelled");
+    const read = expectOk(await api<{ event: TeamEvent }>("GET", `/api/orgs/${b.org.id}/events/${ev.id}`, { token: b.owner.token })).event;
+    assert.equal(read.team_id, t1.id);
+    assert.equal(read.title, ev.title);
+    expectStatus(await deleteTeamReq(b.owner.token, b.org.id, t2.id), 204);
+    expectCode(await deleteTeamReq(b.owner.token, b.org.id, t1.id), 409, "team_not_empty");
+  });
+
+  test("C-259 a cancelled event PATCHed with only its current team_id is 409 event_cancelled, for a team and for no team", async () => {
+    const b = await base();
+    const t1 = await createTeam(b.owner.token, b.org.id, null, "Current");
+    const inTeam = (await createEvent(b.owner.token, b.org.id, { team_id: t1.id })) as TeamEvent;
+    const noTeam = (await createEvent(b.owner.token, b.org.id, {})) as TeamEvent;
+    for (const e of [inTeam, noTeam]) expectOk(await api("POST", `/api/orgs/${b.org.id}/events/${e.id}/cancel`, { token: b.owner.token }));
+    expectCode(await patchEventReq(b.owner.token, b.org.id, inTeam.id, { team_id: t1.id }), 409, "event_cancelled");
+    expectCode(await patchEventReq(b.owner.token, b.org.id, noTeam.id, { team_id: null }), 409, "event_cancelled");
+    const read = expectOk(await api<{ event: TeamEvent }>("GET", `/api/orgs/${b.org.id}/events/${inTeam.id}`, { token: b.owner.token })).event;
+    assert.equal(read.team_id, t1.id);
+    assert.equal(read.status, "cancelled");
+  });
+
+  test("C-644 C-645 C-646 C-647 C-259 moving a cancelled event follows the same move rules: a lead of both teams may, anyone else gets 403", async () => {
+    const tw = await teamWorld();
+    for (const e of [tw.events.music, tw.events.jazz]) expectOk(await api("POST", `/api/orgs/${tw.org.id}/events/${e.event.id}/cancel`, { token: tw.owner.token }));
+    const music = tw.events.music.event.id;
+    const jazz = tw.events.jazz.event.id;
+    expectError(await patchEventReq(tw.people.leadMusic.token, tw.org.id, music, { team_id: tw.teams.sports.id }), 403, "forbidden");
+    expectError(await patchEventReq(tw.people.leadToronto.token, tw.org.id, music, { team_id: null }), 403, "forbidden");
+    expectError(await patchEventReq(tw.people.plain.token, tw.org.id, music, { team_id: tw.teams.sports.id }), 403, "forbidden");
+    expectError(await patchEventReq(tw.people.memberMusic.token, tw.org.id, jazz, { team_id: tw.teams.music.id }), 403, "forbidden");
+    const teamOf = async (id: string): Promise<string | null> =>
+      expectOk(await api<{ event: TeamEvent }>("GET", `/api/orgs/${tw.org.id}/events/${id}`, { token: tw.owner.token })).event.team_id;
+    assert.equal(await teamOf(music), tw.teams.music.id);
+    assert.equal(await teamOf(jazz), tw.teams.jazz.id);
+    const moved = expectOk(await patchEventReq(tw.people.leadToronto.token, tw.org.id, music, { team_id: tw.teams.sports.id })).event;
+    assert.equal(moved.team_id, tw.teams.sports.id);
+    assert.equal(moved.status, "cancelled");
+    assert.equal(expectOk(await patchEventReq(tw.people.leadMusic.token, tw.org.id, jazz, { team_id: tw.teams.music.id })).event.team_id, tw.teams.music.id);
   });
 
   test("C-663 C-666 a team with a published event is 409 team_not_empty", async () => {

@@ -4,8 +4,8 @@
 # password on every call, so no credential is committed and reruns never collide.
 set -euo pipefail
 BASE="${1:?usage: gates/auth.sh <base-url>}"
-rand="$(od -An -tx1 -N10 /dev/urandom | tr -d ' \n')"
-body="$(printf '{"email":"gate-%s@example.com","password":"gate-%s-Pw","name":"Gate fuzz"}' "$rand" "$rand")"
+rnd() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
+body="$(printf '{"email":"gate-%s@example.com","password":"%s","name":"Gate fuzz"}' "$(rnd 10)" "$(rnd 24)")"
 resp="$(curl -fsS -m 30 -X POST "$BASE/api/auth/register" -H 'Content-Type: application/json' --data-binary "$body")"
 token="$(printf '%s' "$resp" | sed -nE 's/.*"token"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p')"
 [ -n "$token" ] || { echo "gates/auth.sh: no token in the register reply" >&2; exit 1; }

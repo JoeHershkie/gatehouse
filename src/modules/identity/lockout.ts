@@ -33,9 +33,25 @@ export async function pruneLoginFailures(db: Queryable): Promise<void> {
   await db.query("DELETE FROM login_failures WHERE created_at <= clock_timestamp() - make_interval(secs => $1)", [LOCKOUT_WINDOW_SECONDS]);
 }
 
-export function loginFailurePruner(db: Pool, everyMs = 60_000): Worker {
+export const SESSION_RETENTION_SECONDS = 24 * 60 * 60;
+
+export async function pruneSessions(db: Queryable): Promise<void> {
+  await db.query(
+    `DELETE FROM sessions
+      WHERE expires_at <= now() - make_interval(secs => $1)
+         OR revoked_at <= now() - make_interval(secs => $1)`,
+    [SESSION_RETENTION_SECONDS],
+  );
+}
+
+export async function pruneStale(db: Queryable): Promise<void> {
+  await pruneLoginFailures(db);
+  await pruneSessions(db);
+}
+
+export function stalePruner(db: Pool, everyMs = 60_000): Worker {
   const timer = setInterval(() => {
-    pruneLoginFailures(db).catch(() => undefined);
+    pruneStale(db).catch(() => undefined);
   }, everyMs);
   timer.unref();
   return {

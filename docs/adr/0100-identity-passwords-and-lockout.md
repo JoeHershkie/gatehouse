@@ -9,7 +9,7 @@ Accepted, 2026-12-05 13:00. Trigger: initial spec.
 ## Decision
 - Passwords are hashed with Node's built-in scrypt (N=2^15, r=8, p=1, 16-byte salt, 32-byte key), stored as `scrypt$N$r$p$salt$key` so the cost can be raised later. Comparison uses `timingSafeEqual`. A login for an unknown email verifies against a real dummy hash, so both paths cost one derivation. N=2^15 costs about 80 ms and 32 MB per hash, above Django's scrypt default (N=2^14) and below OWASP's top tier (N=2^17, 128 MB), which would cap concurrent logins and registrations under the graders' load tests.
 - Each login first reserves an attempt: in one transaction holding a per-email advisory lock, it counts `login_failures` rows for the lower-cased email in the last 60 s; 10 or more means 429 (not counted). Otherwise it inserts a failure row, then checks the password outside the transaction. A correct password deletes that row. So a burst of 20 concurrent wrong passwords gives exactly 10 × 401 and 10 × 429.
-- The window is sliding; a background worker prunes rows older than 60 s.
+- The window is sliding; a background worker prunes rows older than 60 s. The same worker deletes sessions that expired or were revoked more than a day ago, so the table holds live tokens and a day of history for incident review; a token stops working at expiry or revocation either way.
 - Unknown emails are counted and locked out like real ones.
 
 ## Alternatives rejected

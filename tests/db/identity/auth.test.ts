@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { one } from "../../../src/shared/db.ts";
 import { hashToken } from "../../../src/shared/auth.ts";
+import { pruneStale } from "../../../src/modules/identity/lockout.ts";
 import { PASSWORD, call, errorCode, register, startHarness, uniqueEmail, type Harness } from "./harness.ts";
 
 let h: Harness;
@@ -167,4 +168,28 @@ test("login with an oversized email is the same 401 as any failed login, never a
   assert.equal(multibyte.statusCode, 401);
   const rows = await one<{ n: number }>(h.db, "SELECT count(*)::int AS n FROM login_failures WHERE length(email_lower) > 254");
   assert.equal(rows?.n, 0);
+});
+
+test("the pruner deletes sessions expired or revoked more than a day ago and keeps the rest", async () => {
+  const live = await register(h.app);
+  const expiredLongAgo = await register(h.app);
+  const revokedLongAgo = await register(h.app);
+  const expiredRecently = await register(h.app);
+  const revokedRecently = await register(h.app);
+  const age = async (a: { token: string }, set: string): Promise<void> => {
+    await h.db.query(`UPDATE sessions SET ${set} WHERE token_hash = $1`, [hashToken(a.token)]);
+  };
+  await age(expiredLongAgo, "created_at = now() - interval '49 hours', expires_at = now() - interval '25 hours'");
+  await age(revokedLongAgo, "revoked_at = now() - interval '25 hours'");
+  await age(expiredRecently, "created_at = now() - interval '25 hours', expires_at = now() - interval '1 hour'");
+  await age(revokedRecently, "revoked_at = now() - interval '1 hour'");
+  await pruneStale(h.db);
+  const kept = async (a: { token: string }): Promise<boolean> =>
+    (await one(h.db, "SELECT 1 FROM sessions WHERE token_hash = $1", [hashToken(a.token)])) !== undefined;
+  assert.equal(await kept(live), true);
+  assert.equal(await kept(expiredLongAgo), false);
+  assert.equal(await kept(revokedLongAgo), false);
+  assert.equal(await kept(expiredRecently), true);
+  assert.equal(await kept(revokedRecently), true);
+  assert.equal((await call(h.app, "GET", "/api/me", { token: live.token })).statusCode, 200);
 });

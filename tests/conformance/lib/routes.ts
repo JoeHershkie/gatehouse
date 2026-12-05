@@ -109,15 +109,10 @@ export interface Tenant {
 export async function tenant(): Promise<Tenant> {
   const w = await world();
   const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
-  let webhookId = "00000000-0000-4000-8000-000000000001";
   const host = ALLOWED_HOSTS[0];
-  if (host) {
-    const r = await api<{ webhook: { id: string } }>("POST", `/api/orgs/${w.org.id}/webhooks`, {
-      token: w.owner.token,
-      body: { url: `http://${host}:9/hook`, events: ["order.paid"] },
-    });
-    if (r.status === 201) webhookId = r.body.webhook.id;
-  }
+  const url = host ? `http://${host}:9/hook` : "https://hooks.gatehouse-test.example/x";
+  const hook = await api<{ webhook: { id: string } }>("POST", `/api/orgs/${w.org.id}/webhooks`, { token: w.owner.token, body: { url, events: ["order.paid"] } });
+  const webhookId = expectOk(hook, 201).webhook.id;
   return { w, ids: { orgId: w.org.id, eventId: w.event.id, ttId: w.tt.id, orderId: o.order.id, userId: w.staff.user.id, webhookId } };
 }
 

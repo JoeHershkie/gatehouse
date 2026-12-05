@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { api, expectError, expectIso, expectOk, expectStatus, BASE_URL } from "./lib/http.ts";
 import type { Page } from "./lib/http.ts";
 import { addMember, createEvent, createOrg, createTicketType, register, uid, world } from "./lib/fixtures.ts";
+import { paidFor } from "./lib/hooks.ts";
 import type { Org, User } from "./lib/fixtures.ts";
 
 const GHOST = "00000000-0000-4000-8000-000000000000";
@@ -154,8 +155,58 @@ describe("error format and statuses", () => {
   });
 
   test("C-052 404 comes before 403", async () => {
+    const [a, b] = await Promise.all([world(), world()]);
+    const paid = await paidFor(b);
+    const owned = await api<{ webhook: { id: string } }>("POST", `/api/orgs/${b.org.id}/webhooks`, {
+      token: b.owner.token,
+      body: { url: "https://example.com/hook", events: ["order.paid"] },
+    });
+    const hookId = expectOk(owned, 201).webhook.id;
+    const ticketIds = paid.tickets.map((t) => t.id);
+    const attempts = [
+      await api("POST", `/api/orgs/${b.org.id}/events/${b.event.id}/cancel`, { token: a.staff.token }),
+      await api("GET", `/api/orgs/${b.org.id}/ledger`, { token: a.staff.token }),
+      await api("DELETE", `/api/orgs/${b.org.id}/webhooks/${hookId}`, { token: a.staff.token }),
+      await api("POST", `/api/orgs/${b.org.id}/members`, { token: a.staff.token, body: { email: a.staff.email, role: "owner" } }),
+      await api("POST", `/api/orgs/${b.org.id}/orders/${paid.order.id}/refunds`, { token: a.staff.token, headers: { "Idempotency-Key": `k-${hookId}` }, body: { ticket_ids: ticketIds } }),
+      await api("POST", `/api/orgs/${GHOST}/events/${b.event.id}/cancel`, { token: a.staff.token }),
+      await api("GET", `/api/orgs/${GHOST}/ledger`, { token: a.staff.token }),
+    ];
+    for (const r of attempts) expectError(r, 404, "not_found");
+    expectOk(await api("GET", `/api/orgs/${b.org.id}/events/${b.event.id}`, { token: b.owner.token }));
+  });
+
+  test("C-052 C-143 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does", async () => {
     const w = await world();
-    expectError(await api("POST", `/api/orgs/${w.org.id}/events/${GHOST}/cancel`, { token: w.staff.token }), 404, "not_found");
+    const paid = await paidFor(w);
+    const hookId = expectOk(
+      await api<{ webhook: { id: string } }>("POST", `/api/orgs/${w.org.id}/webhooks`, {
+        token: w.owner.token,
+        body: { url: "https://hooks.gatehouse-test.example/x", events: ["order.paid"] },
+      }),
+      201,
+    ).webhook.id;
+    const key = { "Idempotency-Key": `k-${paid.order.id}` };
+    const missing = [
+      await api("POST", `/api/orgs/${w.org.id}/events/${GHOST}/cancel`, { token: w.staff.token }),
+      await api("POST", `/api/orgs/${w.org.id}/orders/${GHOST}/refunds`, { token: w.staff.token, headers: key, body: { ticket_ids: [GHOST] } }),
+      await api("DELETE", `/api/orgs/${w.org.id}/webhooks/${GHOST}`, { token: w.staff.token }),
+      await api("GET", `/api/orgs/${w.org.id}/webhooks/${GHOST}/deliveries`, { token: w.staff.token }),
+      await api("PATCH", `/api/orgs/${w.org.id}/members/${GHOST}`, { token: w.staff.token, body: { role: "owner" } }),
+      await api("DELETE", `/api/orgs/${w.org.id}/members/${GHOST}`, { token: w.staff.token }),
+    ];
+    for (const r of missing) expectError(r, 404, "not_found");
+    const present = [
+      await api("POST", `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, { token: w.staff.token }),
+      await api("POST", `/api/orgs/${w.org.id}/orders/${paid.order.id}/refunds`, { token: w.staff.token, headers: key, body: { ticket_ids: [paid.tickets[0]?.id] } }),
+      await api("DELETE", `/api/orgs/${w.org.id}/webhooks/${hookId}`, { token: w.staff.token }),
+      await api("GET", `/api/orgs/${w.org.id}/webhooks/${hookId}/deliveries`, { token: w.staff.token }),
+      await api("PATCH", `/api/orgs/${w.org.id}/members/${w.owner.user.id}`, { token: w.staff.token, body: { role: "staff" } }),
+      await api("DELETE", `/api/orgs/${w.org.id}/members/${w.owner.user.id}`, { token: w.staff.token }),
+    ];
+    for (const r of present) expectError(r, 403, "forbidden");
+    const after = expectOk(await api<{ order: { status: string } }>("GET", `/api/orders/${paid.order.id}`, { token: w.buyer.token }));
+    assert.equal(after.order.status, "paid");
   });
 
   test("C-053 403 comes before 400", async () => {

@@ -27,3 +27,19 @@ How this repo was built: a general-purpose agent harness, written before the eve
 | `antigravity/` | The Gemini room: `GEMINI.md` (its rules), `skills/holdout/` and `skills/audit/`, `room.sh` (syncs the room, boots the app for it, lands its results), `sweep.py` (its transcripts) |
 | `tests/conformance/`, `tests/holdout/` | Black-box suites written from the spec |
 | `transcripts/` | Every session's transcript, captured by hooks, secrets redacted |
+
+## How to operate it
+The full runbook, with every command in order, is [START-HERE.md](START-HERE.md); why each step exists is in [KICKOFF.md](KICKOFF.md). The commands that run the day, from the main checkout:
+
+| When | Command | What it does |
+|---|---|---|
+| Spec released | `scripts/lane.sh lead --prompt lead-kickoff --role intake --spec <spec file> --bg` | Starts the lead in `../gatehouse-wt/lead`: spec intake into `docs/spec/clauses.json` (`spec-intake` skill), ambiguities into `docs/spec/ambiguities.md`, then the contract. Today the lead ran instead as a long-running Claude Code session over Remote Control in that same worktree, given the same prompt files. |
+| Contract on `main` | `scripts/fanout.sh` | Starts the test writer and one builder per `tasks/<lane>.md`, each a headless `claude -p` session (`scripts/lane.sh`) in its own worktree on branch `lane-<lane>`. |
+| Any time | `scripts/lane.sh --status` | Each session: running or ended, its log in `../gatehouse-wt/_logs/`, and the log's last line. `scripts/lane.sh <lane> --stop` stops one. |
+| Every change | `scripts/land.sh` | The only way to `main`: takes a machine-wide lock, rebases a copy of the branch onto `origin/main` in a throwaway worktree, runs `make verify`, refuses files outside the lane's `Owns` line, and pushes fast-forward only. |
+| After each slice | `gates/gate.sh all` | Clean-clone boot with an empty environment, conformance, Gitleaks, Semgrep, Trivy, Schemathesis fuzzing, k6 race and load scripts, OWASP ZAP. |
+| Contract landed, then hourly | `antigravity/room.sh holdout`, `antigravity/room.sh audit`, then `antigravity/room.sh land holdout` or `land audit` | Refreshes Gemini's room with the spec (and, for an audit, a remote-less clone of `main`), and copies back only the holdout's failing clause ids and the audit reports into `docs/audit/`. |
+| Addendum released | `scripts/lane.sh lead --prompt lead-twist --role intake --spec <addendum file>`, then `scripts/fanout.sh --twist` | A fresh lead updates the ledger, contract and task files (`spec-twist` skill); the test writer rewrites the affected tests; the named builder lane absorbs the change. |
+| Freeze | `make freeze`, then `scripts/render-transcripts.sh` | Docs check in strict mode and every gate with no build cache; then every session transcript, Gemini's included, is redacted into `transcripts/` and secret-scanned. |
+
+The triage and docs threads ran the same way as the lead, each in its own worktree under `../gatehouse-wt/`, and landed through the same `scripts/land.sh`. The coordinator ran in a Claude project and wrote no code.

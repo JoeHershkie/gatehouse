@@ -190,3 +190,6 @@ Highest first. Tick the box and add the commit when done.
 | cloud audit A+B (f085f2f), 1 | Transfer keeps the old holder_name | task: transfers T1 |
 | cloud audit A+B, 2 | No cap on teams per org | refused: the spec states no limit, so a 400 at 1,001 would be a made-up rule; orgAccess loads one org's teams |
 | cloud audit A+B, 3 | Door twist 2 (seated import rows, attendee fields, export seat column through exportCell) | done in 651daa0; exportCsv runs every cell, seat included, through exportCell |
+| money.done, orders.done (Twist 2) | C-039/C-040 Addendum B 401 tests fail on every app: `bodyFor` gives `GET .../promo-codes` a body | dispute: docs/spec-disputes/triage.md (testwriter) |
+| orders.done (Twist 2) | Orders twist 2 done (799d1cf, b9fb811) | done; latency to be measured by the gates lane |
+| money.done T5 | Cancel releases promo claims, no waitlist promotion (95ac94e) | done |

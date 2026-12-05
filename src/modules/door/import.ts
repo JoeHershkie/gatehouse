@@ -6,7 +6,7 @@ import { caller, pathParams, type RouteDef } from "../../shared/route.ts";
 import type { EventStatus } from "../../shared/types.ts";
 import { IMPORT_MAX_BYTES, parseImport, type ImportRow, type ImportRowError } from "./csv.ts";
 import { staffEvent, type StaffEvent } from "./scope.ts";
-import { readUpload } from "./upload.ts";
+import { drainingOnError, readUpload } from "./upload.ts";
 
 interface TypeCounter {
   id: string;
@@ -79,7 +79,7 @@ export const importRoute: RouteDef = {
     consumes: ["multipart/form-data"],
     params: Type.Object({ orgId: Type.String(), eventId: Type.String() }),
   },
-  handler: async (req, _reply, ctx) => {
+  handler: drainingOnError(async (req, _reply, ctx) => {
     const { orgId = "", eventId = "" } = pathParams(req);
     const event = await staffEvent(ctx.db, orgId, eventId, caller(req).id);
     const parsed = parseImport(await readUpload(req, IMPORT_MAX_BYTES));
@@ -91,5 +91,5 @@ export const importRoute: RouteDef = {
     if (placed.length > 0) await withTx(ctx.db, (tx) => issueCompTickets(tx, event, placed));
     const allErrors = [...parsed.errors, ...errors].sort((a, b) => a.row - b.row);
     return { imported: placed.length, errors: allErrors };
-  },
+  }),
 };

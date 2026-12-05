@@ -5,7 +5,7 @@ import { caller, pathParams, type RouteDef } from "../../shared/route.ts";
 import { coverUrl } from "../../shared/serialize.ts";
 import { COVER_MAX_BYTES, sniffImage, type CoverContentType } from "./image.ts";
 import { staffEvent } from "./scope.ts";
-import { readUpload } from "./upload.ts";
+import { drainingOnError, readUpload } from "./upload.ts";
 
 export const uploadCoverRoute: RouteDef = {
   method: "PUT",
@@ -17,7 +17,7 @@ export const uploadCoverRoute: RouteDef = {
     consumes: ["multipart/form-data"],
     params: Type.Object({ orgId: Type.String(), eventId: Type.String() }),
   },
-  handler: async (req, _reply, ctx) => {
+  handler: drainingOnError(async (req, _reply, ctx) => {
     const { orgId = "", eventId = "" } = pathParams(req);
     const event = await staffEvent(ctx.db, orgId, eventId, caller(req).id);
     const bytes = await readUpload(req, COVER_MAX_BYTES);
@@ -37,7 +37,7 @@ export const uploadCoverRoute: RouteDef = {
       );
     });
     return { cover_url: coverUrl(event.id) };
-  },
+  }),
 };
 
 export const serveCoverRoute: RouteDef = {

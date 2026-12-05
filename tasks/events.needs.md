@@ -48,3 +48,6 @@ Regenerated after Addendum A. Every new clause is failing until the teams routes
 - Ticket type create with `seats: null` or `quantity: null` is 400 (`null` is not "omitted" there).
 - A seated create's labels must all be valid and distinct ignoring case before anything is written; a cancelled event is 409 only after those 400 checks.
 - `tax_rate_bps` counts as an edit field: a PATCH carrying it on a cancelled event is 409 `event_cancelled` (only a `team_id`-only PATCH may touch a cancelled event, N9).
+
+## N11. ADR index (docs/adr/README.md)
+Please add `0152-events-seated-ticket-types.md` to the events table: "Seated ticket types are created whole from their labels and never change shape".

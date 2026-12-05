@@ -47,7 +47,7 @@ export const checkInRoute: RouteDef = {
     const { code } = parse(CheckInBody, req.body);
     const ticket = await withTx(ctx.db, async (tx) => {
       const row = await admit(tx, event.orgId, event.id, code);
-      await enqueueWebhookEvent(tx, event.orgId, "ticket.checked_in", { ticket: serializeTicketNoCode(row) });
+      await enqueueWebhookEvent(tx, event.orgId, "ticket.checked_in", { ticket: serializeTicketNoCode(row) }, event.id);
       return row;
     });
     return { ticket: serializeTicket(ticket) };

@@ -12,6 +12,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0002](0002-lead-inventory-counters.md) | Inventory as locked counters with a CHECK constraint | initial spec | `ticket_types_no_oversell` |
 | [0003](0003-lead-default-deny-and-precedence.md) | Default-deny routing, validation after access checks | initial spec | `tests/db/app.test.ts` |
 | [0004](0004-lead-least-privilege-runtime.md) | Restricted database role for the app; image without npm; read-only containers with no capabilities | security pass | `tests/db/privileges.test.ts`, `gates/gate.sh image` |
+| [0005](0005-lead-teams-access-policy.md) | Teams: one access policy module, stored team depth, lead webhook fan-out in the outbox query | twist 1 | `tests/db/teams-contract.test.ts` |
 
 ## identity
 

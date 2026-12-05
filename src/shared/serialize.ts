@@ -1,5 +1,5 @@
 import { iso, isoRequired } from "./time.ts";
-import type { EventStatus, LedgerType, OrderStatus, Role, TicketStatus, WebhookEventType } from "./types.ts";
+import type { EventStatus, LedgerType, OrderStatus, Role, TeamRole, TicketStatus, WebhookEventType } from "./types.ts";
 
 // Row shapes as selected from the tables in db/migrations, and the one JSON shape each entity has in
 // every response and webhook. All modules serialize through these functions.
@@ -24,6 +24,7 @@ export interface EventRow {
   ends_at: Date;
   status: EventStatus;
   cover_content_type: string | null;
+  team_id: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -40,9 +41,21 @@ export const serializeEvent = (e: EventRow) => ({
   ends_at: isoRequired(e.ends_at),
   status: e.status,
   cover_url: e.cover_content_type ? coverUrl(e.id) : null,
+  team_id: e.team_id ?? null,
   created_at: isoRequired(e.created_at),
   updated_at: isoRequired(e.updated_at),
 });
+
+export interface TeamRow { id: string; org_id: string; name: string; parent_team_id: string | null; depth: number; created_at: Date }
+export const serializeTeam = (t: TeamRow) => ({
+  id: t.id,
+  org_id: t.org_id,
+  name: t.name,
+  parent_team_id: t.parent_team_id,
+  created_at: isoRequired(t.created_at),
+});
+export const serializeTeamMember = (u: UserRow, role: TeamRole) => ({ user: serializeUser(u), role });
+export const serializeTeamMembership = (teamId: string, u: UserRow, role: TeamRole) => ({ team_id: teamId, user: serializeUser(u), role });
 
 export interface TicketTypeRow {
   id: string;
@@ -150,7 +163,7 @@ export const serializeLedgerEntry = (l: LedgerRow) => ({
   created_at: isoRequired(l.created_at),
 });
 
-export interface WebhookRow { id: string; org_id: string; url: string; event_types: WebhookEventType[]; created_at: Date }
+export interface WebhookRow { id: string; org_id: string; url: string; event_types: WebhookEventType[]; lead_user_id?: string | null; created_at: Date }
 /** Never includes the secret: it is returned once, beside this object, when the webhook is created. */
 export const serializeWebhook = (w: WebhookRow) => ({
   id: w.id,

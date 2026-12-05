@@ -216,7 +216,7 @@ test("an event is delivered as a signed POST of the stored payload, and the atte
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/ok", ["order.paid"]);
   const data = { order: { id: "o1", status: "paid", total_cents: 500 } };
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", data);
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", data, null);
   const before = Math.floor(Date.now() / 1000);
   assert.equal(await deliverDue(db, opts()), 1);
   assert.equal(received.length, 1);
@@ -255,7 +255,7 @@ test("only subscribed webhooks of the org get a delivery", async () => {
   await createHook(s.org.id, s.owner, "/ok?cancelled", ["event.cancelled"]);
   const other = await setup();
   await createHook(other.org.id, other.owner, "/ok?other", ["order.paid"]);
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   assert.equal(await deliverDue(db, opts()), 1);
   assert.deepEqual(received.map((r) => r.path), ["/ok?paid"]);
   assert.equal((await attempts(paid.webhook.id)).length, 1);
@@ -264,7 +264,7 @@ test("only subscribed webhooks of the org get a delivery", async () => {
 test("a failing receiver gets 5 attempts in total with the same event id, then the delivery stops", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/fail");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   for (let i = 0; i < 7; i++) await deliverDue(db, opts());
   assert.equal(received.length, 5);
   const ids = new Set(received.map((r) => (JSON.parse(r.body) as { id: string }).id));
@@ -277,7 +277,7 @@ test("a failing receiver gets 5 attempts in total with the same event id, then t
 test("retries wait WEBHOOK_RETRY_BASE_SECONDS x 2^(attempt-1) after each failure", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/fail");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   const delays: number[] = [];
   for (let attempt = 1; attempt <= 4; attempt++) {
     await db.query("UPDATE webhook_deliveries SET next_attempt_at = now() WHERE webhook_id = $1", [hook.webhook.id]);
@@ -296,7 +296,7 @@ test("retries wait WEBHOOK_RETRY_BASE_SECONDS x 2^(attempt-1) after each failure
 test("a redirect is a failure and is not followed", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/redirect");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   await deliverDue(db, opts());
   assert.deepEqual(received.map((r) => r.path), ["/redirect"]);
   assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: 307 }]);
@@ -305,7 +305,7 @@ test("a redirect is a failure and is not followed", async () => {
 test("no response within the timeout is a failure with a null status_code", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/slow");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   await deliverDue(db, opts({ timeoutMs: 200 }));
   assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
   const list = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}/deliveries`, headers: auth(s.owner) });
@@ -323,7 +323,7 @@ test("a host that does not resolve is accepted at registration, and its delivery
     looked.push(host);
     return Promise.reject(new Error("ENOTFOUND"));
   };
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   await deliverDue(db, opts({ resolve }));
   assert.deepEqual(looked, ["no-such-host-gatehouse.invalid"]);
   assert.equal(received.length, 0);
@@ -337,7 +337,7 @@ test("a host that resolved to nothing at registration and to a blocked address a
   const res = await register(s.org.id, s.owner, { url: `http://rebinding.invalid:${port}/ok`, events: ["order.paid"] });
   assert.equal(res.statusCode, 201, res.body);
   const hook = res.json<{ webhook: { id: string } }>();
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   await deliverDue(db, opts({ resolve: () => Promise.resolve([{ address: "127.0.0.1", family: 4 }]) }));
   assert.equal(received.length, 0);
   assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
@@ -346,7 +346,7 @@ test("a host that resolved to nothing at registration and to a blocked address a
 test("delivery re-checks the address: a blocked host is never contacted", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/ok");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   await deliverDue(db, opts({ allowedHosts: new Set() }));
   assert.equal(received.length, 0);
   assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
@@ -355,7 +355,7 @@ test("delivery re-checks the address: a blocked host is never contacted", async 
 test("concurrent workers deliver each event exactly once", async () => {
   const s = await setup();
   await createHook(s.org.id, s.owner, "/ok");
-  for (let i = 0; i < 10; i++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: i } });
+  for (let i = 0; i < 10; i++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: i } }, null);
   const counts = await Promise.all(Array.from({ length: 6 }, () => deliverDue(db, opts(), 3)));
   let total = counts.reduce((a, b) => a + b, 0);
   while (total < 10) total += await deliverDue(db, opts());
@@ -369,8 +369,8 @@ test("the background worker delivers without a request and stops cleanly", async
   const s = await setup();
   await createHook(s.org.id, s.owner, "/ok");
   const worker = startDeliveryWorker(db, { ...opts(), concurrency: 4, pollMs: 50 });
-  await enqueueWebhookEvent(db, s.org.id, "ticket.checked_in", { ticket: {} });
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "ticket.checked_in", { ticket: {} }, null);
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   for (let i = 0; i < 40 && received.length < 1; i++) await new Promise((r) => setTimeout(r, 50));
   await worker.stop();
   assert.equal(received.length, 1);
@@ -380,7 +380,7 @@ test("the background worker delivers without a request and stops cleanly", async
 test("deleting a webhook returns 204, drops its pending deliveries and removes it from the list", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/ok");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   const del = await app.inject({ method: "DELETE", url: `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}`, headers: auth(s.owner) });
   assert.equal(del.statusCode, 204);
   assert.equal(del.body, "");
@@ -395,7 +395,7 @@ test("deleting a webhook returns 204, drops its pending deliveries and removes i
 test("the deliveries list is paginated", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/fail");
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} }, null);
   for (let i = 0; i < 3; i++) await deliverDue(db, opts());
   const url = `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}/deliveries`;
   const p1 = (await app.inject({ method: "GET", url: `${url}?limit=2`, headers: auth(s.owner) })).json<{ items: { attempt: number }[]; next_cursor: string }>();
@@ -415,8 +415,8 @@ test("events committed together reach one webhook one at a time, in the order th
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    for (let n = 0; n < 3; n++) await enqueueWebhookEvent(client, s.org.id, "order.refunded", { order: { n } });
-    await enqueueWebhookEvent(client, s.org.id, "event.cancelled", { event: {} });
+    for (let n = 0; n < 3; n++) await enqueueWebhookEvent(client, s.org.id, "order.refunded", { order: { n } }, null);
+    await enqueueWebhookEvent(client, s.org.id, "event.cancelled", { event: {} }, null);
     await client.query("COMMIT");
   } finally {
     client.release();
@@ -433,10 +433,10 @@ test("events committed together reach one webhook one at a time, in the order th
 test("a webhook with a send in flight is not claimed again, and later sends in a batch get longer leases", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/ok");
-  for (let n = 0; n < 3; n++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n } });
+  for (let n = 0; n < 3; n++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n } }, null);
   const first = await claimDue(db, 2, 20);
   assert.equal(first.length, 2);
-  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: 3 } });
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: 3 } }, null);
   assert.deepEqual(await claimDue(db, 10, 20), []);
   const leases = await many<{ secs: number }>(
     db,

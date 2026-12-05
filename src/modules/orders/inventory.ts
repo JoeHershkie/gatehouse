@@ -116,7 +116,7 @@ async function promote(db: Queryable, t: PromotionTarget, user: Promoted, holdSe
   );
   const items = [{ ticket_type_id: t.ticket_type_id, quantity: 1, unit_price_cents: t.price_cents }];
   const payload = { order: orderJson(order, items) };
-  await enqueueWebhookEvent(db, t.org_id, "waitlist.promoted", payload);
+  await enqueueWebhookEvent(db, t.org_id, "waitlist.promoted", payload, t.event_id);
   if (free) {
     await issueTickets(db, {
       orderId: order.id,
@@ -128,6 +128,6 @@ async function promote(db: Queryable, t: PromotionTarget, user: Promoted, holdSe
       priceCents: 0,
       count: 1,
     });
-    await enqueueWebhookEvent(db, t.org_id, "order.paid", payload);
+    await enqueueWebhookEvent(db, t.org_id, "order.paid", payload, t.event_id);
   }
 }

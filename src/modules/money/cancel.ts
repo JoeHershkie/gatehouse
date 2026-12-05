@@ -81,13 +81,13 @@ export async function cancelEventInTx(client: Client, orgId: string, eventId: st
     [eventId],
   );
   await releaseCounters(client, held, voided);
-  await refundPaidOrders(client, orgId, voided);
+  await refundPaidOrders(client, orgId, eventId, voided);
 
   await client.query("DELETE FROM waitlist_entries WHERE ticket_type_id IN (SELECT id FROM ticket_types WHERE event_id = $1)", [eventId]);
   const cancelled = await one<EventRow>(client, "UPDATE events SET status = 'cancelled', updated_at = now() WHERE id = $1 RETURNING *", [eventId]);
   if (!cancelled) throw new Error("event update returned no row");
   const eventJson = serializeEvent(cancelled);
-  await enqueueWebhookEvent(client, orgId, "event.cancelled", { event: eventJson });
+  await enqueueWebhookEvent(client, orgId, "event.cancelled", { event: eventJson }, eventId);
   return eventJson;
 }
 
@@ -110,7 +110,7 @@ async function releaseCounters(client: Client, held: { ticket_type_id: string; u
 }
 
 /** One refund, one refund ledger entry and one order.refunded per order that had tickets voided here. */
-async function refundPaidOrders(client: Client, orgId: string, voided: VoidedTicket[]): Promise<void> {
+async function refundPaidOrders(client: Client, orgId: string, eventId: string, voided: VoidedTicket[]): Promise<void> {
   const byOrder = new Map<string, VoidedTicket[]>();
   for (const t of voided) {
     if (t.order_id === null) continue;
@@ -149,5 +149,5 @@ async function refundPaidOrders(client: Client, orgId: string, voided: VoidedTic
   );
   orders.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const json = await serializeOrders(client, orders);
-  for (const o of orders) await enqueueWebhookEvent(client, orgId, "order.refunded", { order: json.get(o.id) });
+  for (const o of orders) await enqueueWebhookEvent(client, orgId, "order.refunded", { order: json.get(o.id) }, eventId);
 }

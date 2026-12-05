@@ -115,7 +115,7 @@ async function payTx(c: Client, orderId: string, user: AuthUser, outcome: CardOu
     order.total_cents,
   ]);
   const json = orderJson(order, items);
-  await enqueueWebhookEvent(c, order.org_id, "order.paid", { order: json });
+  await enqueueWebhookEvent(c, order.org_id, "order.paid", { order: json }, order.event_id);
   return { kind: "paid", body: { order: json, tickets: ticketsJson(tickets, true) } };
 }
 

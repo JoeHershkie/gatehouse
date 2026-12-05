@@ -102,7 +102,7 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   );
   if (!updated) throw new Error("order update returned no row");
   const orderJson = (await serializeOrders(client, [updated])).get(updated.id);
-  await enqueueWebhookEvent(client, r.orgId, "order.refunded", { order: orderJson });
+  await enqueueWebhookEvent(client, r.orgId, "order.refunded", { order: orderJson }, updated.event_id);
 
   const response: StoredResponse = { status: 201, body: { refund: serializeRefund(refund, plan.ticketIds), order: orderJson } };
   await client.query(

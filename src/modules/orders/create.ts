@@ -212,7 +212,7 @@ async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): P
     }
   }
   const json = orderJson(order, items);
-  if (free) await enqueueWebhookEvent(c, event.org_id, "order.paid", { order: json });
+  if (free) await enqueueWebhookEvent(c, event.org_id, "order.paid", { order: json }, event.id);
   const response: StoredResponse = { status: 201, body: { order: json, tickets: ticketsJson(tickets, true) } };
   await c.query(
     "UPDATE idempotency_keys SET response_status = $3, response_body = $4::jsonb WHERE user_id = $1 AND scope = 'order' AND key = $2",

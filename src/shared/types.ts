@@ -1,6 +1,10 @@
 export const ROLES = ["owner", "staff"] as const;
 export type Role = (typeof ROLES)[number];
 
+export const TEAM_ROLES = ["lead", "member"] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];
+export const TEAM_MAX_DEPTH = 5;
+
 export const EVENT_STATUSES = ["draft", "published", "cancelled"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 

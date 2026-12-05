@@ -4,6 +4,8 @@ export const ERROR_STATUS = {
   invalid_card: 400,
   max_per_order_exceeded: 400,
   unsupported_media_type: 400,
+  team_too_deep: 400,
+  team_cycle: 400,
   unauthenticated: 401,
   payment_declined: 402,
   forbidden: 403,
@@ -25,6 +27,7 @@ export const ERROR_STATUS = {
   already_on_waitlist: 409,
   already_checked_in: 409,
   ticket_void: 409,
+  team_not_empty: 409,
   payload_too_large: 413,
   rate_limited: 429,
 } as const;

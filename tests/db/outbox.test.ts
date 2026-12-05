@@ -34,7 +34,7 @@ test("an event enqueued while its webhook is being deleted skips that webhook in
     await deleter.query("DELETE FROM webhooks WHERE id = $1", [doomed.id]);
     await writer.query("BEGIN");
     const writerPid = await pidOf(writer);
-    const pending = enqueueWebhookEvent(writer, org.id, "order.paid", { order: { id: "o" } }).then(
+    const pending = enqueueWebhookEvent(writer, org.id, "order.paid", { order: { id: "o" } }, null).then(
       () => null,
       (err: unknown) => err,
     );

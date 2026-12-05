@@ -1,7 +1,7 @@
 import { newId, newTicketCode } from "./ids.ts";
 import { one, type Queryable } from "./db.ts";
-import type { EventRow, OrgRow, TicketRow, TicketTypeRow, UserRow } from "./serialize.ts";
-import type { Role, WebhookEventType } from "./types.ts";
+import type { EventRow, OrgRow, TeamRow, TicketRow, TicketTypeRow, UserRow } from "./serialize.ts";
+import type { Role, TeamRole, WebhookEventType } from "./types.ts";
 
 // Test data builders: one per entity, with defaults. Tests override only what they care about.
 // They write rows directly and are for database tests only, never for app code.
@@ -80,13 +80,31 @@ export async function buildCompTicket(db: Queryable, tt: TicketTypeRow, orgId: s
 export async function buildWebhook(
   db: Queryable,
   orgId: string,
-  o: Partial<{ url: string; events: WebhookEventType[]; secret: string }> = {},
+  o: Partial<{ url: string; events: WebhookEventType[]; secret: string; leadUserId: string }> = {},
 ): Promise<{ id: string; org_id: string }> {
   const row = await one<{ id: string; org_id: string }>(
     db,
-    "INSERT INTO webhooks (id, org_id, url, event_types, secret) VALUES ($1, $2, $3, $4, $5) RETURNING id, org_id",
-    [newId(), orgId, o.url ?? "http://93.184.215.14/hook", o.events ?? ["order.paid"], o.secret ?? `secret-${unique()}`],
+    "INSERT INTO webhooks (id, org_id, url, event_types, secret, lead_user_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, org_id",
+    [newId(), orgId, o.url ?? "http://93.184.215.14/hook", o.events ?? ["order.paid"], o.secret ?? `secret-${unique()}`, o.leadUserId ?? null],
   );
   if (!row) throw new Error("buildWebhook failed");
   return row;
+}
+
+export async function buildTeam(db: Queryable, orgId: string, parent: TeamRow | null = null, name = "Team"): Promise<TeamRow> {
+  const row = await one<TeamRow>(
+    db,
+    "INSERT INTO teams (id, org_id, name, parent_team_id, depth) VALUES ($1, $2, $3, $4, $5) RETURNING id, org_id, name, parent_team_id, depth, created_at",
+    [newId(), orgId, name, parent?.id ?? null, parent ? parent.depth + 1 : 1],
+  );
+  if (!row) throw new Error("buildTeam failed");
+  return row;
+}
+
+export async function addTeamMember(db: Queryable, team: TeamRow, userId: string, role: TeamRole): Promise<void> {
+  await db.query("INSERT INTO team_memberships (team_id, org_id, user_id, role) VALUES ($1, $2, $3, $4)", [team.id, team.org_id, userId, role]);
+}
+
+export async function setEventTeam(db: Queryable, eventId: string, teamId: string | null): Promise<void> {
+  await db.query("UPDATE events SET team_id = $2 WHERE id = $1", [eventId, teamId]);
 }

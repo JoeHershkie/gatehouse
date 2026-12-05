@@ -46,6 +46,25 @@ Each feature area is one module under `src/modules/` (identity, events, teams, o
 
 Components, data model, the order-creation flow and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Design decisions: [docs/adr/](docs/adr/README.md). Judgment calls where the spec is silent: [DECISIONS.md](DECISIONS.md).
 
+## Repo map
+
+| Path | What it is |
+|---|---|
+| **Product** | |
+| `src/` | The API: `src/modules/` (one folder per feature area), `src/shared/` (the seams every module uses), `src/app.ts` and `src/server.ts` |
+| `db/migrations/` | The schema, applied in order by the one-shot `migrate` service |
+| `docker-compose.yml`, `Dockerfile` | The stack `docker compose up` starts |
+| `tests/` | Unit, database, conformance and holdout suites |
+| `docs/` | Architecture, security, load, decision records, the spec and its clause ledger |
+| `DECISIONS.md` | Calls made where the spec is silent |
+| **Harness** (how agents built it; not needed to run the app) | |
+| `scripts/` | Landing (`scripts/land.sh`), worktree setup, spec trace and docs checks |
+| `gates/` | Security, load, race and clean-clone boot gates (`gates/gate.sh`) |
+| `tasks/` | One task file per lane, with its needs and done notes |
+| `.claude/`, `antigravity/` | Agent definitions, skills and hooks; the second model's setup |
+| `CLAUDE.md`, `PARALLEL.md`, `START-HERE.md`, `KICKOFF.md`, `HARNESS.md` | Rules and runbooks for the agents; [HARNESS.md](HARNESS.md) explains them for people |
+| `transcripts/` | Agent session transcripts, secrets redacted |
+
 ## Testing
 
 ```bash
@@ -88,8 +107,8 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 
 ## Known limitations
 
-- The feature modules are being built one slice at a time; [docs/TRACEABILITY.md](docs/TRACEABILITY.md) shows which spec clauses have passing tests on this commit.
+- [docs/TRACEABILITY.md](docs/TRACEABILITY.md) shows, clause by clause, which tests cover the spec and whether they pass on this commit; any clause not marked `pass` there is a known gap.
 
 ## How this was built
 
-A lead agent turned the spec into a ledger of 571 clauses, a contract (schema, shared modules, compose stack) and one task file per module. Builder agents then work in parallel, each in its own git worktree, landing only through `scripts/land.sh`, which rebases, runs `make verify` and refuses files outside the builder's module. Tests come from a separate agent that never reads the app's source, and a different model family writes a second, holdout suite. Agent setup and where every harness file lives: [HARNESS.md](HARNESS.md).
+A lead agent turned the spec into a ledger of clauses (874 after both addenda, in `docs/spec/clauses.json`), a contract (schema, shared modules, compose stack) and one task file per module. Builder agents then work in parallel, each in its own git worktree, landing only through `scripts/land.sh`, which rebases, runs `make verify` and refuses files outside the builder's module. Tests come from a separate agent that never reads the app's source, and a different model family writes a second, holdout suite. Agent setup and where every harness file lives: [HARNESS.md](HARNESS.md).

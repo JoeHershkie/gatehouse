@@ -64,6 +64,54 @@ Shared seams in `src/shared/`, used by every module:
 | `src/shared/pricing.ts` | The one place money is computed: per-ticket discount, fee and tax (integer cents, tax halves up), order sums and refund amounts. |
 | `src/shared/outbox.ts` | `enqueueWebhookEvent` writes one delivery row per subscribed webhook inside the caller's transaction. |
 
+## Module map
+
+The real import graph of `src/`, read from the `import` lines on this commit. Arrows point from importer to imported. It has no cycles. Modules import each other only through the seam files named on the arrows; everything else a module needs comes from `src/shared/`. `src/app.ts` imports no module directly: it loads every `src/modules/<name>/index.ts` it finds.
+
+```mermaid
+flowchart TB
+  app["src/app.ts<br/>(loads modules by folder)"]
+  subgraph modules ["src/modules"]
+    identity
+    teams
+    events
+    seats
+    promos
+    orders
+    money
+    transfers
+    door
+    webhooks
+  end
+  subgraph shared ["src/shared (seams)"]
+    route["route.ts + public-routes.ts<br/>default-deny routing"]
+    access["access.ts<br/>the one access policy"]
+    validate["validate.ts"]
+    serialize["serialize.ts<br/>every response shape"]
+    pricing["pricing.ts<br/>all money arithmetic"]
+    outbox["outbox.ts<br/>webhook enqueue"]
+    base["db, errors, ids, types, time,<br/>pagination, config, auth"]
+  end
+  app -.->|discovers| modules
+  app --> route
+  events -->|seats/hold.ts| seats
+  events -->|teams/store.ts| teams
+  orders -->|promos/redeem.ts| promos
+  orders -->|seats/hold.ts| seats
+  money -->|orders/inventory.ts| orders
+  money -->|seats/hold.ts| seats
+  promos -->|events/schemas.ts| events
+  transfers -->|identity/schemas.ts| identity
+  modules --> route & serialize & base
+  identity & teams & events & promos & orders & money & door & webhooks --> access
+  identity & teams & events & promos & orders & money & door & webhooks & transfers --> validate
+  orders & money & promos --> pricing
+  orders & money & door & transfers --> outbox
+  access & route & outbox --> base
+```
+
+`seats/hold.ts` is the only writer of seat rows, `promos/redeem.ts` the only writer of redemptions, and `orders/inventory.ts` (`releaseUnits`) the only path freed stock takes to the waitlist; other modules call them instead of writing those tables. `seats` and `transfers` read access through their routes' own holder and public checks, so they do not import `access.ts`.
+
 ## Data model
 
 Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A and `003_addendum_b.sql` for Addendum B; columns `seq`, used for ordering and cursors, are left out).
@@ -285,7 +333,6 @@ erDiagram
     integer redeemed
     timestamptz created_at
     timestamptz updated_at
-    = (discount_type
   }
   promo_redemptions {
     text promo_code_id FK
@@ -411,4 +458,5 @@ Every other path that moves inventory (pay, cancel, expiry, refund, waitlist joi
 | One row per seat beside the inventory counters | Two records of the same stock kept in step by one module; in exchange the counters still decide how many and the seat rows decide which | [ADR 0650](adr/0650-seats-seat-rows-and-lock-order.md) |
 | A transfer is one conditional `UPDATE`, not a lock and a check | The reason for a refusal is found by a second read; in exchange the races with check-in, refund and another transfer are decided by Postgres re-checking the row | [ADR 0700](adr/0700-transfers-one-conditional-update.md) |
 | Ledger fees and tax computed from orders and refunds, not stored per entry | The summary query joins three sources; in exchange the ledger rows keep their v1 shape | [ADR 0253](adr/0253-money-fees-tax-refunds.md) |
+| The idempotency claim (insert the key, replay or 409 on a repeat, store the response) is written twice, in `src/modules/orders/create.ts` and `src/modules/money/refunds.ts`, not shared | Two copies of the same steps to keep in step; in exchange the order copy stays inside the hand-built transaction on the oversell hot path, which takes stock in the same message as `COMMIT`, and no shared helper can change that path's statements or lock timing | [ADR 0200](adr/0200-orders-locking-idempotency-expiry.md) |
 | Scrypt from Node's standard library | Hashing runs on the libuv thread pool, which bounds concurrent logins | [ADR 0100](adr/0100-identity-passwords-and-lockout.md) |

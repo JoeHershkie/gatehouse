@@ -85,7 +85,7 @@ export function must(res, wanted, what) {
 export function noServerErrors(replies) {
   const bad = replies.filter((r) => r.status >= 500 || r.status === 0);
   check(replies, { 'no 5xx or dropped connection': () => bad.length === 0 }, { gate: 'no5xx' });
-  if (bad.length) console.error(`5xx/transport replies: ${bad.map((r) => `${r.status} ${r.request.method} ${r.request.url}`).join('; ')}`);
+  if (bad.length) console.error(`${bad.length} 5xx/transport replies, first: ${bad[0].status} ${bad[0].request.method} ${bad[0].request.url} ${String(bad[0].body).slice(0, 200)}`);
 }
 
 // Records each named invariant as a check tagged gate:invariant and logs the ones that broke.

@@ -143,4 +143,18 @@ describe("text edges: multi-byte and combining characters", { concurrency: true 
     assert.equal(again.status, 409, `${again.req}: ${again.status} ${again.text.slice(0, 200)}`);
     assert.equal(again.err?.code, "already_member");
   });
+
+  test("C-303 C-462 C-832 a CSV row's email in another case gives the ticket to the registered user: listed, readable with its code and transferable", async () => {
+    const w = await world({ tt: { quantity: 5, name: "General" } });
+    const holder = await register({ email: `csv-case-${Date.now()}@example.com` });
+    expectOk(await importCsv(w.owner.token, w.org.id, w.event.id, csvText([[holder.email.toUpperCase(), "Case Holder", "General"]])));
+    const mine = await listAll<Ticket>("/api/me/tickets", holder.token);
+    assert.equal(mine.length, 1, "the imported ticket is listed for the lower-case account");
+    const t = mine[0];
+    assert.ok(t);
+    const read = expectOk(await api<{ ticket: Ticket }>("GET", `/api/tickets/${t.id}`, { token: holder.token })).ticket;
+    assert.equal(typeof read.code, "string", "the holder sees the code");
+    const moved = await api<{ ticket: Ticket }>("POST", `/api/tickets/${t.id}/transfer`, { token: holder.token, body: { to_email: email("next") } });
+    assert.equal(moved.status, 200, `${moved.req}: ${moved.status} ${moved.text.slice(0, 200)}`);
+  });
 });

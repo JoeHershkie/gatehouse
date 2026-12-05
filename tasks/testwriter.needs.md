@@ -7,13 +7,17 @@
 5. **C-553 scan and gate fixtures.** The no-hardcoded-credentials test skips `gates/`, because `gates/auth.sh` and `gates/auth.sh.example` hold passwords for users the gate creates for itself. An outside secret scanner may still flag them; consider generating them at run time.
 6. **(Done: docs/audit/ and the holdout placeholder exist; the C-007 to C-009 test passes.) HARNESS.md names paths that do not exist yet** (`docs/audit`, `docs/audit/holdout.md`, `tests/holdout`), so the "include those files" test (C-007 to C-009) stays red until the freeze copies them in.
 
-## App findings from the suite (latest run: main at 84eb552, full suite 625/626, 3 skipped by design)
+## App findings from the suite (latest run: main at 6fc8c59, full suite 627/632, 3 skipped by design; new tests from the Gemini 12:29 audit)
 
-- **Staff get 403 on member routes for a user who is not a member** (C-052, C-143). `PATCH` and `DELETE /api/orgs/{orgId}/members/{unknown}` as staff return 403. The corrected reading in ambiguities.md says 404 for a target that does not exist, as event cancel, refunds and webhooks now do. Identity has the triage pass 7 undo task. Test: `runtime.test.ts` "C-052 C-143 staff on an owner-only action ...".
-
-- **Oversized JSON bodies reset the connection** (app shell, C-047/C-082). A 1.1 MB JSON body gets `413` with `connection: close` before the server reads the upload; about 1 request in 4 the client sees `SocketError: other side closed` instead of the 413 (login, `POST /api/orgs`, members). The door lane drained multipart uploads in 3f05572; JSON bodies still need the same. Test: `security/malformed.test.ts` "a JSON body over 1 MB is 413 ...".
-- **Order creation p95 1.7 s under 50 clients** (C-536/C-546; was 4.6 s at bb59f93) on the spec's dataset, all clients ordering one ticket type. Test: `load/latency.test.ts`. Measured on a laptop running several stacks.
-- **Mutual demotion race** (C-207). The identity lane's own `tests/db/identity/orgs.test.ts` failed once in the land gate with `[200, 'forbidden']` instead of `[200, 'last_owner']` (round 8), so the land gate is flaky and the conformance `load/members.test.ts` can fail the same way.
+- **Concurrent correct logins get 429** (C-190, C-191; Gemini item 1, identity T6). 30 parallel logins with the right password: some get 429 `rate_limited`. Only failed logins count. Tests: `auth.test.ts` "C-190 C-191 30 concurrent logins with the right password all succeed" and "successful logins never count toward the limit"; `load/login.test.ts` "20 concurrent wrong passwords for one email: exactly 10 are 401 and the rest 429".
+- **Malformed JSON on a bodyless POST is acted on** (C-555, C-038; Gemini item 11, lead `src/app.ts`). `POST .../publish` with body `{"a": ` and `content-type: application/json` returns 200 and publishes. Test: `security/malformed.test.ts` "malformed JSON sent to a route that takes no body is 400 validation_error and the action does not happen". Its companion "an empty body or {} sent as application/json to a route that takes no body is accepted" passes now and must keep passing: a fix must not reject an empty body or `{}` there (generic clients send `content-type: application/json` on every request).
+- **404 before 401 for a long path id** (C-039, C-052; Gemini item 4). Without a token, `GET /api/orgs/<400 x>` answers 404, SPEC orders 401 first. Test: `security/routes.test.ts` "without a token, ids that do not exist or are not ids (one over 300 characters) still get 401 on every non-public route".
+- **A NUL byte in one CSV row rejects the whole file with 400** (C-463, C-555; Gemini item 10, door T1). Rows with a NUL in the email or ticket type should be reported as invalid rows while the others import. Test: `csv-import.test.ts` "a NUL byte in a row's email or ticket type makes that row invalid; the file is never a 5xx".
+- **Same Idempotency-Key with a different, invalid body is 409 not 400** (C-337, C-054; Gemini item 6, orders T3). Contract precedence validates the body (400) before state (409). Test: `idempotency.test.ts` "the same key with a different body that is itself invalid is 400, not 409 idempotency_conflict".
+- **Staff get 403 on member routes for a user who is not a member** (C-052, C-143; identity T4 still open). Test: `runtime.test.ts` "C-052 C-143 staff on an owner-only action ...".
+- **Order creation p95 935 ms under 50 clients** (C-536/C-546) on the spec's dataset; laptop running several stacks. Test: `load/latency.test.ts`.
+- **Test fixed, not an app bug:** "C-286 C-314 sequential orders never sell more than quantity" left its orders pending, so under a 5 s hold on a busy machine they expired mid-test. It now pays each order.
+- **ambiguities.md contradicts itself on unresolvable webhook hosts** (for the lead): "Decided without asking" still says "A host that does not resolve is 400 at registration", while the 12:11 organiser entry further down says 201. The suite follows the 12:11 entry.
 
 ## Readings the suite assumes (spec silent or untestable as written; for docs/spec/ambiguities.md and the organisers)
 
@@ -27,12 +31,14 @@
 - **`sales_start`/`sales_end` sent as `null`** mean no bound, like omitting them.
 - **Changing an event's `timezone`** keeps the local wall-clock times and recomputes UTC, so a change that makes a stored local time nonexistent is 400 `invalid_local_time`.
 - **Public `GET /api/events/{id}` of a draft** is 404 even with the owner's token.
-- **Refunding a `pending` or `cancelled` order** with any ticket id is 409 `invalid_order_state` (the order state is checked before the ticket list), although 400-before-409 could suggest 400.
+- **Refunding a `pending` or `cancelled` order** with any `ticket_ids`, including an empty, foreign or malformed list, is 409 `invalid_order_state` (the order state is checked before the ticket list; triage refused Gemini item 7). contract.md's "validate the body (400), then state (409)" could suggest 400 for a malformed list, but a hidden "refund a pending order" test has no real ticket ids to send and may well send `[]`. The suite asserts 409 with a foreign id and asserts nothing for a malformed list on a pending order.
 - **Refunding an already `refunded` order's tickets** is 409 with `invalid_order_state` or `already_refunded`.
 - **Ticket code randomness (C-360)** is estimated from the code's length and alphabet: hex counts 4 bits per character, so a UUID-shaped code (122 random bits) fails.
 - **Card values:** any string other than the two test cards is 400 `invalid_card`; a non-string `card_number` is 400 with any code.
 - **Non-JSON content type on a JSON route** is 400 `validation_error` (contract.md), not 415.
-- **Check-in with an empty `code`** is 400 or 404.
+- **Check-in with an empty `code`** is 400 or 404; a code with a NUL or other control character is also 400 or 404, never 5xx.
+- **A malformed JSON body on a route that takes no body** (publish, cancel, logout) is 400 `validation_error` (SPEC: malformed input gets a 4xx; contract.md: malformed JSON is 400), while an empty body or `{}` with `content-type: application/json` is accepted.
+- **Successful logins never count** toward the failed-login limit (C-190 counts failures only); whether a success resets the failure count is not asserted.
 - **A CSV row with a missing column** is a row error, not a whole-file 400; a header-only file is 200 `{imported: 0, errors: []}`.
 - **Cover of a published event with no cover** is 404.
 - **Webhook `id` (C-505)** is one id per triggering action, reused on retries; whether two webhooks share it is not asserted.

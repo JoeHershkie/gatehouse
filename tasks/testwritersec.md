@@ -16,3 +16,8 @@
 
 ## Twist 1 (Addendum A, teams)
 - Extend the tenancy suite with the team positions: a table-driven matrix over every org-scoped route for owner, staff in no team, and team member and lead placed at the event's team, an ancestor, a descendant, a sibling, and in no team that touches the event, expecting 200/201/204, 403 or 404 exactly as the contract's "access policy" and ambiguities.md "Event access by role, cell by cell" say. Cross-org team ids (team routes, `parent_team_id`, event `team_id`, `user_id` from another org) are 404. Only `tests/conformance/tenancy/`; recompute `uncovered_at_most` after each rebase.
+
+## Twist 2 (Addendum B)
+- Who sees a ticket code after a transfer (C-829, C-831 to C-835, C-854 to C-858): table-driven over caller (new holder, previous holder, buyer, owner, staff in no team, staff in a team covering and not covering the event, another org's owner, outsider) x route (`GET /api/tickets/{id}`, transfer, order detail, my orders, my tickets, attendee list, CSV export, check-in, webhook payload), with email case variants. Expected: a code only for the holder, and for owners and staff only through check-in.
+- Promo-code routes through the Addendum A matrix (C-684 to C-692): staff in a team on an uncovered event 404, another org 404, a promo of another event 404.
+- The seat map is public only for published events (C-798, C-799).

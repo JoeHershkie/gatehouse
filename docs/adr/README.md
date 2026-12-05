@@ -13,6 +13,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0003](0003-lead-default-deny-and-precedence.md) | Default-deny routing, validation after access checks | initial spec | `tests/db/app.test.ts` |
 | [0004](0004-lead-least-privilege-runtime.md) | Restricted database role for the app; image without npm; read-only containers with no capabilities | security pass | `tests/db/privileges.test.ts`, `gates/gate.sh image` |
 | [0005](0005-lead-teams-access-policy.md) | Teams: one access policy module, stored team depth, lead webhook fan-out in the outbox query | twist 1 | `tests/db/teams-contract.test.ts` |
+| [0006](0006-lead-money-and-ledger-identity.md) | Money per ticket: one pure pricing function, values stored at order time, and the ledger identity | twist 2 | `tests/unit/pricing.test.ts`, `orders_money_identity`, `tickets_refund_bounded` |
 
 ## identity
 
@@ -66,3 +67,18 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0520](0520-logsafety-log-capture-from-the-real-process.md) | The log-safety test runs the real server process at trace level and searches everything it writes | initial spec | `tests/db/security/logs.test.ts` |
+
+## promos
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+
+## seats
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+
+## transfers
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|

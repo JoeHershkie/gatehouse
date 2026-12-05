@@ -82,3 +82,52 @@ Every org-scoped route asks the policy, never `memberships` or `team_memberships
 
 ### Schema (`db/migrations/002_teams.sql`, never an edit to 001)
 `teams` (org-scoped, `parent_team_id` same-org foreign key, `depth` 1 to 5 checked), `team_memberships` (foreign keys to the team and to the org membership, both `ON DELETE CASCADE`, so leaving the org or deleting a team removes memberships and a non-member can never join), `events.team_id` (same-org foreign key, restrict on delete, so a team with events cannot be deleted), `webhooks.lead_user_id` (null = org-wide). Team tree, team membership and event team changes for one org serialise on the org row (`FOR NO KEY UPDATE`).
+
+## Twist 2: Addendum B, promo codes, fees and tax, reserved seats, transfers (spec v3, 1:58 PM ET)
+
+Clauses C-684 to C-874 (C-764, C-765, C-776, C-778, C-781, C-827 replace C-419, C-571, C-380, C-396, C-401, C-471); readings D1 to D8 and "Decided without asking" under "Addendum B" in `ambiguities.md`. Kinds (big-twists.md): data model change, and a tenancy change (who sees a ticket code). Tag `pre-twist-2` is the last commit before it. Every new organiser route goes through the Addendum A policy (`orgAccess`, `requireVisibleEvent`): a staff member in teams gets 404 for an event they do not cover.
+
+### Routes
+| Method and path | Policy | Body | Success |
+|---|---|---|---|
+| `POST /api/orgs/{orgId}/events/{eventId}/promo-codes` | user; owner or staff who sees the event | `code`, `discount_type`, `discount_value`, `max_redemptions?`, `ticket_type_ids?`, `starts_at?`, `ends_at?`, `active?` | `201 {promo_code}` |
+| `GET /api/orgs/{orgId}/events/{eventId}/promo-codes` | same | | `200` list of `promo_code` |
+| `PATCH /api/orgs/{orgId}/events/{eventId}/promo-codes/{promoId}` | same | `max_redemptions`, `ends_at`, `active` (any; anything else 400) | `200 {promo_code}` |
+| `GET /api/events/{eventId}/ticket-types/{ttId}/seats` | public (published events; unseated type 404) | | `200` list of `{label, status}`, creation order |
+| `POST /api/tickets/{ticketId}/transfer` | user; holder only (anyone else 404) | `to_email` | `200 {ticket}` (no `code`) |
+| `GET /api/tickets/{ticketId}` | user; holder only (anyone else 404) | | `200 {ticket}` (with `code`) |
+
+Changed bodies: `POST /api/events/{eventId}/orders` takes `promo_code?` and, per line, `seats: [label]` instead of `quantity` for a seated type. Ticket type create takes `fee_cents?` and either `quantity` or `seats` (exactly one); ticket type `PATCH` takes `fee_cents` (and 400 for `seats`/`quantity` on a seated type). Event create and `PATCH` take `tax_rate_bps?`.
+
+### Objects (`src/shared/serialize.ts`)
+| Object | Fields |
+|---|---|
+| promo_code | `id`, `event_id`, `code` (upper case), `discount_type`, `discount_value`, `max_redemptions` (null = unlimited), `ticket_type_ids` (`[]` = every type), `starts_at`, `ends_at`, `active`, `redemptions`, `created_at` |
+| seat | `{label, status}` (`available`, `held`, `sold`) |
+| event | v2 fields plus `tax_rate_bps` |
+| ticket_type | v1 fields plus `fee_cents`, `seated`; `remaining` = available seats for a seated type |
+| order | v1 fields plus `subtotal_cents`, `discount_cents`, `fees_cents`, `tax_cents`, `promo_code` (upper case or null); `total_cents = subtotal - discount + fees + tax`; each item adds `seats` (labels or null) |
+| ticket | v1 fields plus `seat` (label or null), `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents` (0 unless void), `transfer_count`; `price_cents` stays the type's price before discount; `code` only when the caller is the holder (email, ignoring case), and in the check-in response |
+| ledger summary | `{gross_cents, refunded_cents, net_cents, fees_cents, tax_cents}` |
+| `ticket.transferred` data | `{ticket (no code), from_email, to_email}` |
+
+### Error codes (`src/shared/errors.ts` `ERROR_STATUS`)
+`invalid_promo_code` (400); `promo_code_taken`, `promo_code_exhausted`, `promo_code_already_used`, `max_redemptions_below_used`, `seat_unavailable`, `transfer_closed`, `transfer_limit_reached` (409). `ticket_void` and `ticket_checked_in` already exist.
+
+### Money (ADR 0006, `src/shared/pricing.ts`)
+One pure integer function prices a ticket: `discount = percent ? floor(price × value / 100) : min(value, price)` (eligible types only), `price_paid = price - discount`, `tax = floor(((price_paid + fee) × bps + 5000) / 10000)`. An order's money fields are sums over its tickets; the per-unit values are stored on `order_items` at creation and copied to each ticket at issue, never recomputed. Free means `total_cents = 0`. Refund pays `price_paid + tax` per ticket; event cancel pays `price_paid + fee + tax` per still-valid ticket. Ledger identity: `Σ payment entries = Σ total_cents of ever-paid orders` and `Σ refund entries = Σ tickets.refunded_cents`; the ledger is never updated.
+
+### Schema (`db/migrations/003_addendum_b.sql`, never an edit to 001 or 002)
+- `events.tax_rate_bps` (0 to 2,500), `ticket_types.fee_cents` (0 to 100,000,000), `ticket_types.seated`.
+- `orders`: `subtotal_cents`, `discount_cents`, `fees_cents`, `tax_cents`, `promo_code_id`, with `CHECK (total_cents = subtotal_cents - discount_cents + fees_cents + tax_cents)`; old rows backfilled `subtotal_cents = total_cents`.
+- `order_items`: `unit_discount_cents`, `unit_fee_cents`, `unit_tax_cents`, `seats text[]`.
+- `tickets`: `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents` (0 unless void, at most what was paid), `seat`, `transfer_count` (0 to 3); a unique index on a seat of a type over non-void tickets.
+- `seats` (`ticket_type_id`, `label`, unique `lower(label)` per type, `status`, `order_id`; `order_id` set exactly when not `available`).
+- `promo_codes` (upper-case `code` unique per event, `redeemed` counter with `CHECK (redeemed >= 0 AND (max_redemptions IS NULL OR redeemed <= max_redemptions))`, ADR 0002 counter pattern) and `promo_redemptions` (`PRIMARY KEY (promo_code_id, user_id)`, `order_id` unique), a row held while its order is pending or paid.
+- `webhook_deliveries.type` CHECK widened with `ticket.transferred`.
+
+### Seams (signatures fixed by the lead; bodies owned by the named lane)
+- `src/shared/pricing.ts` (lead): `priceTicket`, `sumOrderMoney`, `refundCents`.
+- `src/modules/seats/hold.ts` (lane seats): `createSeats`, `holdSeats` (all or nothing, 409 `seat_unavailable`), `holdNextSeat` (waitlist), `sellOrderSeats`, `releaseOrderSeats`, `releaseTicketSeats`, `seatLabelsByType`.
+- `src/modules/promos/redeem.ts` (lane promos): `findUsablePromo` (400 `invalid_promo_code`, locks the promo row `FOR NO KEY UPDATE` after the ticket type rows), `claimRedemption` (409 `promo_code_already_used`, then `promo_code_exhausted`), `releaseRedemptions` (called from `releaseHolds`, so every pending-order death releases).
+- Lock order in one transaction: event row, ticket type rows by id, promo row, seat rows by `lower(label)`.

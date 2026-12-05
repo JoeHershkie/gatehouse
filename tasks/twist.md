@@ -1,24 +1,36 @@
-# Twist 1: Addendum A, Teams (spec v2, received 12:59 PM ET)
+# Twist 2: Addendum B, promo codes, fees and tax, reserved seats, transfers (spec v3, received 1:58 PM ET)
 
-Spec text: `docs/spec/SPEC-v2.md` (appended to `docs/spec/SPEC.md`). Contract: `docs/spec/contract.md`, "Twist 1". Readings: `docs/spec/ambiguities.md`, "Addendum A" (B1 to B8 go to the organisers). Kinds: data model change and auth model change (big-twists.md rows 1 and 2). Tag `pre-twist-1`.
+Spec text: `docs/spec/SPEC-v3.md` (appended to `docs/spec/SPEC.md`). Contract: `docs/spec/contract.md`, "Twist 2". Readings: `docs/spec/ambiguities.md`, "Addendum B" (D1 to D8 go to the organisers). Kinds: data model change, plus a tenancy change (who may see a ticket code). Tag `pre-twist-2`. Twist 1 (Addendum A, teams) is done; its task file is in git history before this change.
 
-Builder lane: events
+Builder lane: orders
+
+Other builder lanes for this twist, all running at once after the lead's contract land (commit subject starts "Contract: Addendum B"):
+- promos: `tasks/promos.md` (new module `src/modules/promos/`)
+- seats: `tasks/seats.md` (new module `src/modules/seats/`)
+- transfers: `tasks/transfers.md` (new module `src/modules/transfers/`)
+- money: `tasks/money.md`, "Twist 2" (fees and tax in refunds, event cancel and the ledger)
+- events: `tasks/events.md`, "Twist 2" (`fee_cents`, `tax_rate_bps`, seated ticket types)
+- door: `tasks/door.md`, "Twist 2" (seat in check-in, attendees and export; seated CSV rows)
+- gates: `tasks/gates.md`, "Twist 2" (race scripts: promo, seats, transfer, ledger)
+- testwriter and testwritersec: `tasks/testwriter.md` and `tasks/testwritersec.md`, "Twist 2"
 
 ## Split of the work
-- Lead, contract land (landed 69947e6; call sites now moved by each owning lane in parallel, see each tasks/<lane>.md "Update (lead, 13:17)"): `db/migrations/002_teams.sql`; `team_too_deep`, `team_cycle`, `team_not_empty` in `src/shared/errors.ts`; team role type in `src/shared/types.ts`; `team`, team member and `event.team_id` in `src/shared/serialize.ts`; the access policy in `src/shared/access.ts`, with `requireMember` and `requireOwner` removed; `enqueueWebhookEvent` in `src/shared/outbox.ts` takes the event id and applies the lead fan-out rule. In the same land the lead moves every call site onto the policy, since removing the old functions forces it: `events/routes.ts`, `door/scope.ts`, `orders/payment.ts` (`orderAccess`), `orders/reads.ts` (`listOrgOrders`), `money/refunds.ts`, `money/ledger.ts`, `money/cancel.ts`, `webhooks/routes.ts`, `identity/member-routes.ts`, and every `enqueueWebhookEvent` caller. With no teams in the database, behaviour is unchanged (v1 tests stay green).
-- Builder lane events: the new `src/modules/teams/` (all seven team routes, depth, cycle and delete rules, the managing-teams rules through the policy, races) and `team_id` on event create and update (the policy decides who may set or change it). Then run the twist clauses below to green and file anything outside its Owns line in `tasks/events.needs.md` for the lead.
+- Lead, contract land: `db/migrations/003_addendum_b.sql`; the eight new codes in `src/shared/errors.ts`; `ticket.transferred` in `src/shared/types.ts` and the delivery type CHECK; every new field in `src/shared/serialize.ts` (promo code, seat, order money, ticket money, seat, transfer count, ledger summary type); the pure pricing function in `src/shared/pricing.ts` with unit tests; ADR 0006 (money and the ledger identity); the seam files `src/modules/seats/hold.ts` and `src/modules/promos/redeem.ts` with fixed signatures; the order inserts in `orders/create.ts` and `orders/inventory.ts` moved to the new money columns (the forced lines only).
+- Lane orders (main builder): the order body (`promo_code`, seated lines), pricing on creation through `src/shared/pricing.ts`, the promo and seat seams in creation, payment, expiry, cancel and the waitlist, the idempotency hash, the free branch on `total_cents == 0`, and holder-only codes in order reads.
+- The other lanes fill their own modules and call sites as listed above. A lane that needs a change outside its Owns line writes `tasks/<lane>.needs.md`.
 
 ## Clauses to turn green
-- New: C-572 to C-667 (teams routes, event `team_id`, words, permission rules 1 to 9, managing teams, events and teams, leads, constraints, error codes).
-- Replacements of v1 clauses: C-668 (C-117), C-669 (C-120), C-670 (C-126), C-671 (C-129), C-672 (C-132), C-673 (C-138), C-674 (C-143), C-675 (C-145), C-676 (C-146), C-677 (C-367), C-678 (C-369), C-679 (C-393), C-680 (C-487), C-681 (C-490), C-682 (C-492), C-683 (C-497).
+- Promo codes: C-684 to C-743 (lanes promos and orders).
+- Fees and tax: C-744 to C-781, including C-764, C-765, C-776, C-778, C-781 (lanes orders, money, events).
+- Reserved seats: C-782 to C-827, including C-827 (lanes seats, orders, events, door).
+- Transfers: C-828 to C-865 (lanes transfers, orders for C-856 to C-858).
+- New webhook type and error codes: C-866 to C-874.
 
 ## Clauses that must stay green
-- Every other active clause (C-001 to C-571 except the 16 superseded above). The ones the twist touches most: the role and tenancy clauses (C-116, C-118, C-119, C-121 to C-125, C-127, C-128, C-130, C-131, C-133 to C-137, C-139 to C-142, C-144, C-147, C-569), precedence (C-052 and the error format clauses), the ledger invariants (C-392, C-394 to C-402) for owners, webhook delivery and "exactly one logical delivery per subscribed webhook" for owner webhooks, the public event routes (C-233 to C-240, C-439 to C-441), and the whole `tests/conformance/tenancy/` suite for callers in no team.
-- Tests that name only a superseded id fail or warn on purpose until the test writer rewrites them (`retired_tags_at_most` = 59 at intake).
+- Every other active clause. The ones this twist touches most: order creation, idempotency, payment, expiry and cancel (C-287 to C-358), no oversell and the concurrency clauses, tickets and `GET /api/me/tickets` (C-302 to C-304, C-359 to C-363), refunds (C-377 to C-391, C-559 to C-564), the ledger (C-392, C-394, C-397 to C-400, C-402) and its lead scope (C-649, C-650, C-679), event cancel (C-277 to C-279), the waitlist (C-405 to C-418), check-in (C-424 to C-426, C-447, C-448), attendees and CSV (C-427 to C-471), webhooks (C-498 to C-520), the Addendum A teams policy on every org route, and the whole `tests/conformance/tenancy/` suite.
+- With every new field at its default (fee 0, tax 0, no code, unseated, never transferred) every v1 and v2 response is unchanged except for the added fields. Tests that name only a superseded id warn on purpose until the test writer rewrites them (`retired_tags_at_most` = 33 at intake).
 
 ## Tests the lead asks for (test writers)
-- A table-driven matrix: route x caller (owner; staff in no team; team member of the event's team, of an ancestor, of a descendant, of a sibling; lead likewise; outsider) expecting 200/201/204, 403 or 404, for every org-scoped route (main suite and `tests/conformance/tenancy/`).
-- Races: concurrent team moves that would build a cycle or pass level 5 (exactly one succeeds); a team delete against an event moving into it; adding a team member while removing them from the org; removing a user's last two teams at once by two leads.
-- Depth limit at 5 and 6, on create and on move of a subtree; cycle on itself and on a deep descendant.
-- Lists under rule 8: org events, org orders, ledger (items and summary) for a lead and a team member; CSV export and attendees of an uncovered event 404.
-- Lead webhooks: fan-out decided when the event fires (move the event, then trigger), owner webhooks still receive everything, event payloads carry `team_id`, ticket codes never appear.
+- Tenancy (testwritersec, top risk): after a transfer, the new code appears only to the new holder (`GET /api/tickets/{id}`, `GET /api/me/tickets`, their order views if they are also a buyer) and to org owners and staff through check-in; never to the buyer (order detail, my orders), the previous holder, the transfer response, another org's staff, a staff member in a team that does not cover the event, attendee lists, CSV or webhooks. Email case variants on both sides. Promo routes through the Addendum A matrix.
+- Races: transfer vs check-in with the old code, transfer vs refund, transfer vs transfer; N users with one code of `max_redemptions` k (exactly k orders); one user firing the same code N times with different keys (exactly one); overlapping seat requests (each seat sold once, no 500); concurrent buy and refund with fees and tax (ledger identity).
+- Money: tax half-up at the .5 boundary, percent floor, amount capped at price, fee not discounted, price 0 with a fee is pending, total 0 by promo is paid, refund keeps fees, event cancel returns fees, `fees_cents` and `tax_cents` in the summary after each.

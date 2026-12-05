@@ -21,3 +21,10 @@
 ## Twist 1 (Addendum A, teams; lead contract land)
 - The lead moves `staffEvent` in `src/modules/door/scope.ts` onto the policy in `src/shared/access.ts` (staff in a team who do not cover the event get 404 on check-in, attendees, CSV import and export, and cover upload). Nothing else changes in this lane. Acceptance: C-611 to C-614 and C-670 pass once the teams module lands; your tests stay green.
 - Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Twist 2 (Addendum B): seats in check-in, attendees and CSV
+Start after the lead's contract land ("Contract: Addendum B" on main). Contract: docs/spec/contract.md "Twist 2". Same Owns.
+- Check-in response and attendee list items carry `seat` (the ticket serializers already include it; check any explicit column list selects `seat` and the money columns) (C-825, C-826).
+- CSV export: columns `ticket_id, email, name, ticket_type, seat, status, checked_in_at` (C-827); `seat` empty for unseated tickets; current holder (C-859, C-860).
+- CSV import: a row for a seated ticket type is invalid and reported in `errors` (C-823); comp tickets keep price, fee, tax and `refunded_cents` 0 (column defaults; C-771).
+- Check-in with a code a transfer replaced is 404 like any unknown code (C-848); the transfer lane changes the code, so no change is expected here, only a database test.

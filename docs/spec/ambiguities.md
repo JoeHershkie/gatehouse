@@ -139,3 +139,55 @@ Chosen: `team_cycle` wins, since a cycle has no depth. Both are 400, after 404 (
 - "Users who are already in a team of that subtree" for a lead of several teams: the subtree of the caller's lead team that contains the target team, so leading Music and Sports does not let a lead pull a Sports member into Music.
 - PATCH team with neither `name` nor `parent_team_id` (`{}`) is 400 `validation_error` ("either, or both").
 - Team names are 1 to 200 characters, whitespace allowed; only the length is checked.
+
+# Addendum B: Promo codes, transfers, reserved seats and fees (spec v3, received 1:58 PM ET)
+
+Clauses C-684 to C-874. Six replace older clauses (`supersedes` on each, `aspect` names the row): C-764 (C-419) and C-765 (C-571) free only at `total_cents` 0, C-776 (C-380) refund amount, C-778 (C-396) summary fields, C-781 (C-401) ledger `refunded_cents`, C-827 (C-471) export columns. Kinds (big-twists.md): data model change (promo codes, seats, per-ticket money, transfers) and a tenancy change (who sees a ticket code). No auth scheme change, no rename. Tag `pre-twist-2` is the last commit before it.
+
+## Ask in the room (most score-relevant first)
+
+**D1. Event cancel after a partial refund: are the fees kept on earlier refunds returned too?** "Cancelling an event refunds everything paid, fees included: `price_paid_cents + fee_cents + tax_cents` for each ticket."
+Readings: (a) "for each ticket" means each ticket still valid when the event is cancelled; tickets refunded earlier keep `refunded_cents = price_paid + tax`, and their fee stays charged; (b) the cancel also pays back the fees kept on earlier refunds, so the buyer ends with everything paid returned.
+Chosen: (a). Each void ticket's `refunded_cents` is what was paid back for it, and a ticket is refunded once. `fees_cents` in the summary then keeps those fees. Clauses C-774, C-775, C-781.
+
+**D2. Shape of the `ticket.transferred` webhook `data`.** "Its `data` holds the ticket without its code, plus `from_email` and `to_email`."
+Readings: (a) `{"ticket": {...no code}, "from_email": "...", "to_email": "..."}`, like every other event (`data` holds the objects the API returns, such as `{"order": {...}}`); (b) the ticket's fields flat in `data` with `from_email` and `to_email` beside them.
+Chosen: (a), matching the v1 rule for `data`. Clauses C-851 to C-853.
+
+**D3. Seat map of an unseated ticket type.** `GET /api/events/{eventId}/ticket-types/{ttId}/seats` on a type created with `quantity`.
+Readings: (a) 404 `not_found` (there is no seat map); (b) 200 with an empty list; (c) 400.
+Chosen: (a). Also 404: an event that is not published (draft or cancelled, as the public event detail), a ticket type of another event, an unknown id. Clauses C-796 to C-799.
+
+**D4. `refunded_cents` on tickets that are not void.** "Each void ticket records `refunded_cents`."
+Readings: (a) every ticket carries `refunded_cents`, 0 until it is voided; (b) null until void; (c) only void tickets have the field.
+Chosen: (a): an integer field on every ticket, so sums never meet a null. Clause C-775.
+
+**D5. Which 409 wins when several apply.** Order creation: 400 `invalid_promo_code` comes before every 409 (precedence 400 before 409). Among 409s on order creation: `event_cancelled`, `sales_closed`, then `promo_code_already_used`, then `promo_code_exhausted`, then `seat_unavailable` and `sold_out`. Transfers: 404 (not the holder) then 400 (`to_email`) then `ticket_void`, `ticket_checked_in`, `transfer_closed`, `transfer_limit_reached`.
+Chosen as written: the user-specific promo error before the shared one, the ticket's own state before the event's, the count last.
+
+**D6. Who may read `GET /api/tickets/{ticketId}`.** "The ticket's current holder ... Anyone else gets 404 on both routes."
+Chosen: literally the holder only. An org owner or staff member who is not the holder gets 404 there too; they see tickets (and codes, through check-in) on the org routes. Clauses C-830, C-831, C-833 to C-835.
+
+**D7. When a promo code's time window and `active` are checked.** Chosen: at order creation only. Paying a pending order after the code's `ends_at`, or after it is set inactive, still succeeds at the price stored on the order ("never change afterwards"). Clauses C-709, C-722 to C-724, C-752.
+
+**D8. Fee and tax on a free (price 0) waitlist promotion and on comp tickets.** Chosen: a waitlist promotion is priced like a one-ticket order with no promo code, from the type's price and fee and the event's tax rate at promotion time; it is `paid` at once only when that total is 0 (C-764, C-765). CSV comp tickets store 0 for price, fee, tax and `refunded_cents`, and an event cancel voids them with `refunded_cents: 0`.
+
+## Decided without asking
+
+- **Promo code object:** `{id, event_id, code (upper case), discount_type, discount_value, max_redemptions (null = unlimited), ticket_type_ids (list, [] = every type), starts_at, ends_at (UTC or null), active, redemptions, created_at}`. The list is oldest first and paginated like every list. Promo routes follow the event: a staff member in teams gets 404 for an event they do not cover (C-684); a promo code of another event, or another org's, is 404.
+- **Promo create and PATCH on a cancelled event:** 409 `event_cancelled`, as for ticket types. PATCH `ends_at: null` removes the end; `max_redemptions: null` makes it unlimited; `ends_at` must stay after the stored `starts_at` (400). Lowering `max_redemptions` to exactly `redemptions` is allowed. PATCH `{}` is 400.
+- **`ticket_type_ids`:** duplicates are ignored; an id that is not a ticket type of this event (another event's, or unknown) is 400 `validation_error`.
+- **`promo_code` in the order body:** omitted or `null` means none. Any other non-string (a list, a number) is 400 `validation_error`. Any string, even one that could never be a code, is looked up ignoring case, and a miss is 400 `invalid_promo_code` with the one message.
+- **Redemptions:** an order counts while it is `pending`, `paid`, `partially_refunded` or `refunded`. Released when a pending order dies (expiry, buyer cancel, event cancel of a pending order). A code with a discount of 0 on the order (all eligible tickets priced 0) still counts. A fully discounted order (total 0) is created `paid` and its redemption is never released.
+- **Idempotency:** the request hash includes the promo code in upper case (so `summer` and `SUMMER` are the same body), and each seated line's labels lower-cased and sorted. The stored response includes every money field, so a replay returns the same discount without counting again.
+- **Money on the order:** `subtotal_cents`, `discount_cents`, `fees_cents`, `tax_cents`, `total_cents` and `promo_code` (upper case, or null). Each order item adds `seats` (labels as created, in the order the buyer sent them) for a seated type, else null. `unit_price_cents` stays the type's price at creation.
+- **Ticket object adds:** `seat` (label or null), `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count`. The v1 `price_cents` field stays and holds the type's price before discount (so `subtotal_cents` is the sum of it).
+- **Pending orders and seats:** tickets are still issued on payment; a pending order's seats are `held` and listed in its `items[].seats`.
+- **Seat labels:** unique within the type ignoring case (`A1` and `a1` in one create is 400). Two lines of one seated type in an order are merged, and the same label in both is 400. Orders match labels ignoring case; responses use the created label.
+- **Seated ticket types:** `PATCH` with `seats` or `quantity` is 400 even when the value would not change it. `max_per_order` still applies and counts seats. `remaining` = seats `available`.
+- **A freed seat and the waitlist:** each freed seat goes to the next person in line as a pending one-seat order; with no one in line it is `available`. Event cancel frees seats, but the event is no longer public.
+- **Transfers:** `to_email` must match the same email rule as registration; the same address as the holder in any case is 400. The response to the transfer has no `code` (the caller is no longer the holder). `transfer_closed` when the event is not `published` or `now >= starts_at`. Transferring back to an earlier holder is allowed and counts.
+- **Code visibility:** a ticket carries `code` in a response only when the caller's email equals its `holder_email` ignoring case (order detail, my orders, order creation and payment, my tickets, `GET /api/tickets/{id}`), plus the check-in response for owners and staff. Attendee lists, CSV exports and webhooks never carry codes, as in v1. An idempotent replay returns the stored response; a code in it that a transfer has since replaced no longer works.
+- **Who gets `ticket.transferred`:** the Addendum A fan-out rule (owner webhooks always; a lead's webhook if they lead the event when the transfer commits).
+- **Ledger summary:** `fees_cents` = fee of every ticket of an ever-paid order minus fees paid back (only an event cancel pays fees back); `tax_cents` = tax of those tickets minus tax paid back. Over the same scope as the rest of the summary (whole org for an owner, led events for a lead). Identity: `gross_cents = Σ payment entries = Σ total_cents of ever-paid orders`; `refunded_cents = Σ refund entries = Σ refunded_cents of void tickets`.
+- **Tax rounding:** `tax = floor(((price_paid + fee) × bps + 5000) / 10000)` in integers (halves up, never negative).

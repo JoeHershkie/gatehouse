@@ -30,3 +30,10 @@
 
 ## Follow-up T3 (lead, 12:47): gitleaks scans only what ships
 - `gitleaks git /src` walks every ref in the git dir, and worktrees share one, so another lane's branch or stash can fail anyone's land (identity hit an unreproducible "leaks found: 2"). Scan the full history of the commit under test and nothing else: `--log-opts=HEAD` (keep `--redact`, add `-v` so a finding's file and line, redacted, are in the log). Keep the "0 commits scanned" guard. Test it: a throwaway repo whose HEAD history is clean and a side branch that holds a secret passes; the same secret on HEAD's history fails. Same Owns.
+
+## Twist 2 (Addendum B): race scripts
+Contract: docs/spec/contract.md "Twist 2". Same Owns.
+- `gates/load/race-transfer.js`: transfer vs check-in with the old code, transfer vs refund, transfer vs transfer of one ticket; exactly one winner each time, losers get the error SPEC.md "Races" names, never a 500.
+- `gates/load/race-promo.js`: many users, one code with `max_redemptions` k: exactly k orders; one user with the same code on many keys: exactly one.
+- `gates/load/race-seats.js`: overlapping seat requests on a seated type: each seat sold at most once, every response 201 or 409 `seat_unavailable`, no 500 or timeout.
+- `gates/load/race-ledger.js`: add fees and tax (a ticket type with `fee_cents`, an event with `tax_rate_bps`) and check `gross = Σ payments`, `refunded = Σ refunds`, `net = gross - refunded`, and `fees_cents`/`tax_cents` against the orders.

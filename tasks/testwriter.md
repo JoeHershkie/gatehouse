@@ -21,3 +21,8 @@
 
 ## Follow-up T2 (triage, 13:50): moving a cancelled event off its team (C-663, C-259)
 - Your needs file says B7 cannot be satisfied for a cancelled event. docs/spec/ambiguities.md "Decided without asking" settles it: a PATCH whose only field is `team_id` is a move and is allowed on a cancelled event, under the same move rules; any other field, or an empty body, on a cancelled event is still 409 `event_cancelled`. Add tests: an owner moves a cancelled event to another team or to `null` (200, `team_id` changed); a PATCH with `team_id` plus `title` on a cancelled event is 409; then the emptied team deletes with 204.
+
+## Twist 2 (Addendum B): spec-twist step 5
+- 191 new clauses C-684 to C-874 (`uncovered_at_most` 191) and 33 retired tags (`retired_tags_at_most` 33; C-380, C-396, C-401, C-419, C-471, C-571 are new this twist, the rest are left from twist 1). Lower both to 0 as you land.
+- Recheck every test that passed before the twist for a value it changed: the ledger summary's exact keys, `total_cents` arithmetic, the export column list, waitlist promotion of a price-0 type, refund amounts, the ticket and order object keys if a test compares whole objects.
+- The tests tasks/twist.md asks for, except the tenancy ones (testwritersec).

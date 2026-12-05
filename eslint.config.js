@@ -1,6 +1,36 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
+const SEAMS = ["seats/hold", "orders/inventory", "promos/redeem", "events/schemas", "identity/schemas", "teams/store"];
+const MODULE_BOUNDARIES = [
+  {
+    regex: `^\\.\\./(?!\\.\\./)(?!(?:${SEAMS.join("|")})\\.ts$)`,
+    message: `A module imports another module only through a documented seam (${SEAMS.map((x) => `${x}.ts`).join(", ")}); put shared code in src/shared.`,
+  },
+  { regex: "^\\.\\./\\.\\./(?!shared/)", message: "A module imports only src/shared and its own folder, never src/app.ts or src/server.ts." },
+];
+const SHARED_BOUNDARY = [{ regex: "^\\.\\./", message: "src/shared never imports a module or the app: modules depend on shared, not the reverse." }];
+const noCodeTicket = (names) =>
+  names.map((name) => ({
+    name,
+    importNames: ["serializeTicket"],
+    message: "Only the door and transfers modules return a ticket with its code; use serializeTicketNoCode or the holder-aware order views.",
+  }));
+const restrict = (paths, patterns) => ({ "no-restricted-imports": ["error", { paths, patterns }] });
+function boundaryBlocks() {
+  return [
+    {
+      files: ["src/modules/**/*.ts"],
+      ignores: ["src/modules/door/**", "src/modules/transfers/**"],
+      rules: restrict(noCodeTicket(["../../shared/serialize.ts"]), MODULE_BOUNDARIES),
+    },
+    { files: ["src/modules/door/**/*.ts", "src/modules/transfers/**/*.ts"], rules: restrict([], MODULE_BOUNDARIES) },
+    { files: ["src/shared/**/*.ts"], ignores: ["src/shared/serialize.ts"], rules: restrict(noCodeTicket(["./serialize.ts"]), SHARED_BOUNDARY) },
+    { files: ["src/shared/serialize.ts"], rules: restrict([], SHARED_BOUNDARY) },
+    { files: ["src/*.ts"], rules: restrict(noCodeTicket(["./shared/serialize.ts"]), []) },
+  ];
+}
+
 export default tseslint.config(
   { ignores: ["node_modules/**", "gates/out/**", "gates/load/**", "test-results/**", "transcripts/**", "**/*.js"] },
   js.configs.recommended,
@@ -21,20 +51,5 @@ export default tseslint.config(
       eqeqeq: "error",
     },
   },
-  {
-    files: ["src/**/*.ts"],
-    ignores: ["src/modules/door/**", "src/modules/transfers/**", "src/shared/serialize.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: ["../../shared/serialize.ts", "../shared/serialize.ts", "./serialize.ts"].map((name) => ({
-            name,
-            importNames: ["serializeTicket"],
-            message: "Only the door and transfers modules return a ticket with its code; use serializeTicketNoCode or the holder-aware order views.",
-          })),
-        },
-      ],
-    },
-  },
+  ...boundaryBlocks(),
 );

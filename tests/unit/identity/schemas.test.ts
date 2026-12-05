@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AddMemberBody, CreateOrgBody, RegisterBody, UpdateMemberBody } from "../../../src/modules/identity/schemas.ts";
+import { AddMemberBody, CreateOrgBody, RegisterBody, UpdateMemberBody, mayBeStoredPassword } from "../../../src/modules/identity/schemas.ts";
 import { ApiError } from "../../../src/shared/errors.ts";
 import { parse } from "../../../src/shared/validate.ts";
 
@@ -20,6 +20,25 @@ test("register rejects passwords of 9 and 1,025 characters", () => {
 test("password length counts characters, not UTF-16 units", () => {
   assert.throws(() => parse(RegisterBody, reg({ password: "😀".repeat(9) })), is400);
   parse(RegisterBody, reg({ password: "😀".repeat(10) }));
+});
+
+test("login's stored-password bound agrees with registration's on every length and plane", () => {
+  const registers = (password: string): boolean => {
+    try {
+      parse(RegisterBody, reg({ password }));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (const unit of ["x", "\u00e9", "\u{1F600}"]) {
+    for (const n of [10, 1023, 1024, 1025, 2048, 100 * 1024]) {
+      const password = unit.repeat(n);
+      assert.equal(mayBeStoredPassword(password), registers(password), `${unit} x ${n}`);
+    }
+  }
+  assert.equal(mayBeStoredPassword(`${"\u{1F600}".repeat(1023)}xy`), false);
+  assert.equal(mayBeStoredPassword(""), true);
 });
 
 test("register rejects a bad email, a blank name, and missing or mistyped fields", () => {

@@ -1,4 +1,5 @@
 import { Type } from "typebox";
+import { Compile } from "typebox/compile";
 import { ROLES } from "../../shared/types.ts";
 
 export const PASSWORD_MIN = 10;
@@ -11,6 +12,12 @@ export const EMAIL_PATTERN = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
 const Email = Type.String({ minLength: 3, maxLength: EMAIL_MAX, pattern: EMAIL_PATTERN });
 const Name = Type.String({ minLength: 1, maxLength: NAME_MAX, pattern: "\\S" });
 const Role = Type.Union(ROLES.map((r) => Type.Literal(r)));
+
+const storablePassword = Compile(Type.String({ maxLength: PASSWORD_MAX }));
+
+export function mayBeStoredPassword(password: string): boolean {
+  return storablePassword.Check(password);
+}
 
 export const RegisterBody = Type.Object({
   email: Email,

@@ -7,7 +7,7 @@ import { serializeUser, type UserRow } from "../../shared/serialize.ts";
 import { noBody, parse } from "../../shared/validate.ts";
 import { isLockedOut, settleLoginAttempt } from "./lockout.ts";
 import { dummyHash, hashPassword, verifyPassword } from "./password.ts";
-import { EMAIL_MAX, LoginBody, RegisterBody } from "./schemas.ts";
+import { EMAIL_MAX, LoginBody, RegisterBody, mayBeStoredPassword } from "./schemas.ts";
 
 const LOGIN_FAILED = "Invalid email or password";
 const USER_COLUMNS = "id, email, name, created_at";
@@ -51,17 +51,20 @@ export const authRoutes: RouteDef[] = [
     schema: { tags: ["auth"], summary: "Log in", security: [], body: LoginBody },
     handler: async (req, _reply, ctx) => {
       const body = parse(LoginBody, req.body);
+      const storable = mayBeStoredPassword(body.password);
       if (body.email.length > EMAIL_MAX) {
-        await verifyPassword(body.password, await dummyHash());
+        if (storable) await verifyPassword(body.password, await dummyHash());
         throw new ApiError("unauthenticated", LOGIN_FAILED);
       }
       if (await isLockedOut(ctx.db, body.email)) throw rateLimited();
-      const row = await one<UserRow & { password_hash: string }>(
-        ctx.db,
-        `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
-        [body.email],
-      );
-      const ok = (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) && row !== undefined;
+      const row = storable
+        ? await one<UserRow & { password_hash: string }>(
+            ctx.db,
+            `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
+            [body.email],
+          )
+        : undefined;
+      const ok = storable && (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) && row !== undefined;
       const outcome = await settleLoginAttempt(ctx.db, body.email, ok);
       if (outcome === "locked") throw rateLimited();
       if (outcome === "failed" || !row) throw new ApiError("unauthenticated", LOGIN_FAILED);

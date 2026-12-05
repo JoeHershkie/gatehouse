@@ -1,4 +1,5 @@
-import { randomBytes } from "node:crypto";
+import crypto, { randomBytes } from "node:crypto";
+import { syncBuiltinESMExports } from "node:module";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { one } from "../../../src/shared/db.ts";
@@ -183,6 +184,60 @@ test("login with an oversized email is the same 401 as any failed login, never a
   assert.equal(multibyte.statusCode, 401);
   const rows = await one<{ n: number }>(h.db, "SELECT count(*)::int AS n FROM login_failures WHERE length(email_lower) > 254");
   assert.equal(rows?.n, 0);
+});
+
+async function scryptCalls(run: () => Promise<void>): Promise<number> {
+  const original = crypto.scrypt;
+  let calls = 0;
+  crypto.scrypt = new Proxy(original, {
+    apply(target, thisArg, args) {
+      calls++;
+      return Reflect.apply(target, thisArg, args) as unknown;
+    },
+  });
+  syncBuiltinESMExports();
+  try {
+    await run();
+  } finally {
+    crypto.scrypt = original;
+    syncBuiltinESMExports();
+  }
+  return calls;
+}
+
+test("a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout", async () => {
+  const a = await register(h.app);
+  const unknown = await login(uniqueEmail("ghost"), "wrong password!");
+  const long = randomBytes(75 * 1024).toString("base64");
+  const hashed = await scryptCalls(async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await login(a.email, long);
+      assert.equal(res.statusCode, 401);
+      assert.deepEqual(res.json(), unknown.json());
+    }
+    assert.equal((await login(uniqueEmail("ghost"), long)).statusCode, 401);
+    assert.equal((await login(`${randomBytes(6 * 1024).toString("hex")}@example.com`, long)).statusCode, 401);
+  });
+  assert.equal(hashed, 0);
+  assert.equal((await login(a.email)).statusCode, 429);
+});
+
+test("a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed", async () => {
+  const email = uniqueEmail();
+  const password = "\u{1F600}".repeat(1024);
+  assert.equal((await call(h.app, "POST", "/api/auth/register", { body: { email, password, name: "Emoji" } })).statusCode, 201);
+  assert.equal((await login(email, password)).statusCode, 200);
+  const hashed = await scryptCalls(async () => {
+    assert.equal((await login(email, `${password}x`)).statusCode, 401);
+  });
+  assert.equal(hashed, 0);
+});
+
+test("a login password that is not a string is still 400", async () => {
+  const a = await register(h.app);
+  const res = await call(h.app, "POST", "/api/auth/login", { body: { email: a.email, password: 12345678901 } });
+  assert.equal(res.statusCode, 400);
+  assert.equal(errorCode(res), "validation_error");
 });
 
 test("the pruner deletes sessions expired or revoked more than a day ago and keeps the rest", async () => {

@@ -219,3 +219,5 @@ Highest first. Tick the box and add the commit when done.
 | money.done (807cee2) | Full suite, no money failures; C-396/C-778 dispute settled | done |
 | main (c6e0f6f, 71c4358) | Pierre confirmed D1 to D8 at 4:02 PM as built | info: no task |
 | main (2e998a9, 3fd3c54) | Webhooks T5 done; ADR 0353 row | done; row by triage; DECISIONS line taken by docs |
+| land gate (triage, 16:18) | `balance.test.ts` D1 assertion depends on a refund beating the cancel | task: money T6 |
+| events.needs N13 (local) | ambiguities.md line 120: body checked last on team member DELETE (T3 done locally) | lead |

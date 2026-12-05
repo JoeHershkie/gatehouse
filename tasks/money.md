@@ -47,3 +47,7 @@ Start after the lead's contract land ("Contract: Addendum B" on main). Contract:
 
 ## Follow-up T4 (lead, 16:15): the holdout reports C-402 red at fe10598
 - Reread C-402 and the ledger clauses around it (C-392 to C-402) in docs/spec/SPEC.md: the ledger and summary must be exact after concurrent buying and refunding. Write a database or race test that buys and refunds concurrently on one event (paid orders, partial and full refunds, an event cancel racing a refund) and then checks every ledger entry and the summary against the orders and tickets. Fix whatever it finds, with the test failing first. Do not look for the holdout suite.
+
+## Follow-up T6 (triage, 16:20): flaky `balance.test.ts` race failed a land gate
+- "an event cancelled while refunds and payments race still balances ..." failed triage's land at 16:18 (load average high) on `assert.ok(summary.fees_cents > 0, "fees of tickets refunded before the cancel stay charged (D1)")`. That assertion needs at least one refund to commit before the cancel, which the race does not guarantee: when the cancel wins every race, it refunds every fee and `fees_cents` is 0, which is correct by D1. The balance assertions before it passed. Make the D1 part deterministic: refund one ticket and await it before the race starts (then assert `fees_cents` is at least that ticket's fee), and keep the race itself for the balance and no-live-orders checks. Run it 20 times in a loop under load before you land.
+

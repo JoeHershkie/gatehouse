@@ -164,3 +164,8 @@ Highest first. Tick the box and add the commit when done.
 | testwriter.needs (local) | Twist 2 readings | taken by docs |
 | events.needs N10 | Twist 2 readings (seats PATCH, null on create, label checks, tax_rate_bps on a cancelled event) | lead (ambiguities.md); taken by docs |
 | transfers.needs 2 (local) | Transfers import the email rule from identity; move to src/shared/validate.ts? | lead (low) |
+| transfers.needs 1 | ADR 0700 index row | done by triage |
+| promos.needs 1 (local) | Due orders keep promo claims until the sweeper | task: orders T5 |
+| promos.needs 2 (local) | Promo calls in create.ts | already in orders Twist 2 |
+| promos.needs 3 (local) | Event cancel leaves pending orders' promo claims | task: money T5 (via releaseHolds) |
+| promos.needs assumptions; seats, events N11 ADR rows | ADR rows 0650, 0152 | taken by docs; rows added when the ADRs land |

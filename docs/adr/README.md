@@ -83,3 +83,4 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
+| [0700](0700-transfers-one-conditional-update.md) | Transfers: one conditional UPDATE decides every race with check-in, refund and transfer | Addendum B (transfers) | `tests/db/transfers/transfers.test.ts` |

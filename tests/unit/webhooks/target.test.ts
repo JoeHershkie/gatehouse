@@ -124,3 +124,14 @@ test("an unresolvable lookalike of an allowed host is blocked; a resolving one i
   const resolvesPublic: Resolver = () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]);
   assert.equal((await checkTarget(new URL("http://receiver.test.example.com/"), allowed, resolvesPublic)).ok, true);
 });
+
+test("a host with an empty label does not parse; one trailing dot is still a valid name (T5)", () => {
+  for (const bad of ["http://localhost../", "http://localhost.../x", "http://a..b/", "http://.localhost/", "http://example.com../hook", "https://.../"]) {
+    assert.equal(parseWebhookUrl(bad), null, bad);
+  }
+  assert.ok(parseWebhookUrl("http://public.test./hook"));
+});
+
+test("a name with several trailing dots never reaches the resolver as unresolvable (T5)", async () => {
+  assert.deepEqual(await checkTarget(new URL("http://localhost../"), none, fake), { ok: false, reason: "blocked" });
+});

@@ -30,7 +30,8 @@ export function parseWebhookUrl(raw: string): URL | null {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   if (url.username !== "" || url.password !== "") return null;
-  if (hostOf(url) === "") return null;
+  const host = hostOf(url);
+  if (host === "" || (isIP(host) === 0 && host.replace(/\.$/, "").split(".").includes(""))) return null;
   return url;
 }
 

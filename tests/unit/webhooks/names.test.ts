@@ -82,3 +82,10 @@ test("names that only contain a loopback alias as a substring are not internal",
     assert.equal(namesInternalTarget(name), false, name);
   }
 });
+
+test("every trailing dot is stripped before the name checks (T5)", () => {
+  for (const name of ["localhost..", "LOCALHOST...", "metadata.google.internal..", "localhost.localdomain..", "127.0.0.1.nip.io.."]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
+  assert.equal(namesInternalTarget("example.com.."), false);
+});

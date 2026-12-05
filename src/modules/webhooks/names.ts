@@ -43,14 +43,18 @@ function embeddedAddresses(labels: readonly string[]): string[] {
   return found;
 }
 
+export function canonicalName(host: string): string {
+  return host.toLowerCase().replace(/\.+$/, "");
+}
+
 export function namesInternalTarget(host: string): boolean {
-  const name = host.toLowerCase().replace(/\.$/, "");
+  const name = canonicalName(host);
   if (INTERNAL_NAMES.has(name)) return true;
   if (INTERNAL_SUFFIXES.some((s) => name.endsWith(s))) return true;
   return embeddedAddresses(name.split(".")).some(blockedLiteral);
 }
 
 export function imitatesAllowedHost(host: string, allowedHosts: ReadonlySet<string>): boolean {
-  const name = host.toLowerCase().replace(/\.$/, "");
+  const name = canonicalName(host);
   return [...allowedHosts].some((allowed) => allowed !== "" && allowed !== name && name.includes(allowed));
 }

@@ -21,3 +21,6 @@
 - Notes:
   - The first boot stays a bare `env -i` boot: it proves zero setup. Only the second boot gets the variables, the way the graders override them.
   - Never widen the private-address block: the exemption comes only from `WEBHOOK_ALLOWED_HOSTS` for that run.
+
+## Follow-up T2 (from triage, testwriter.needs 5): no committed passwords in gate fixtures
+- `gates/auth.sh` and `gates/auth.sh.example` hold literal passwords for the users the gate registers. The C-553 test skips `gates/`, but an outside secret scanner may flag them. Generate each password at run time (random per run) so no credential-shaped literal is committed. Same Owns as above.

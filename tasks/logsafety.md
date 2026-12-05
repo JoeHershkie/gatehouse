@@ -8,4 +8,4 @@
 - Notes:
   - Routes come only from main: if pay or webhook routes are not on main yet, land the parts that exist and add the rest when they land (a background fetch loop, PARALLEL.md "Waiting").
   - Test data through the shared builders and the public routes, never rows written by hand.
-- ADR: 0500-0509
+- ADR: 0520-0529

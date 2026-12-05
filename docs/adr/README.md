@@ -25,8 +25,32 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 |---|---|---|---|
 | [0150](0150-events-local-time-resolution.md) | Wall-clock event times resolved by probing the zone's offsets; edits lock the event row | initial spec | `tests/unit/events/localtime.test.ts` |
 
+## orders
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0200](0200-orders-locking-idempotency-expiry.md) | Orders: one lock order, idempotency in the order's transaction, expiry on touch and by a sweeper | initial spec | `tests/db/orders/create.test.ts` |
+
+## money
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0250](0250-money-locking-and-check-order.md) | Refunds and event cancellation lock event, orders, tickets, then ticket types, and check in a fixed order | initial spec | `tests/db/money/balance.test.ts` |
+
 ## door
 
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0300](0300-door-checkin-csv-covers.md) | Check-in as one conditional update; CSV import all-or-nothing on stock; covers sniffed and stored in Postgres | initial spec | `tests/db/door/door.test.ts` |
+
+## webhooks
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0350](0350-webhooks-delivery-and-ssrf.md) | Webhook delivery from a leased outbox, pinned to the checked address | initial spec | `tests/db/webhooks/webhooks.test.ts` |
+
+## gates
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0400](0400-gates-race-and-latency-scripts.md) | Concurrency and latency are proven by k6 scripts that check invariants through the public API | initial spec | `gates/load/` |

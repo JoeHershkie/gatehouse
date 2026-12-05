@@ -42,3 +42,14 @@ Contract first (lead): migration 003, the eight error codes, `ticket.transferred
 | testwriter, testwritersec | every new clause; the code-visibility and promo-route team matrices | all |
 
 Lock order in one transaction: event row, ticket type rows by id, promo row, seat rows by `lower(label)` (docs/spec/contract.md, ADR 0201).
+
+## Pause at 4:50 PM ET (Mac offline) and how to resume
+Every lane was stopped once the lands it had queued were in. Each worktree under ../gatehouse-wt/ keeps its uncommitted work. To resume, relaunch each lane with `scripts/lane.sh <lane> --bg` (the testwriters: `--prompt testwriter-twist|testwriter-tenancy|testwriter --role testwriter`). Each lane rereads its task file and done file.
+- money T4: C-402 ledger exactness under concurrent buying and refunding. The worktree has uncommitted ledger.ts and ledger.test.ts changes.
+- webhooks T6: C-515, where non-2xx, a redirect, or a stall past 5 s each count as a failed attempt.
+- events T3 and identity T7 (the Gemini audit at 15:57): check each done file; relaunch if a task is not marked done.
+- testwriter T2: an owner moves a cancelled event off its team (C-663, C-259, with the amended reading); a PATCH that resends the current team_id alone is 409.
+- testwriteredge: the edge sweep in tasks/testwriteredge.md. Its findings go to tasks/testwriteredge.needs.md (F1 is fixed at 8561ecd).
+- testwritersec T2: cross-tenant 404s and the Teams role-by-route matrix.
+- Lead: move the duplicated pathId (5 modules), idOf and refuseCancelled into src/shared as one structural commit, once the lanes are quiet.
+- Freeze, by 6:30 PM: copy ../holdout into tests/holdout, run the docs pass, `make freeze`, render the transcripts, boot from a fresh clone, push.

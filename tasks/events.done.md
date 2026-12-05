@@ -1,5 +1,11 @@
 # events lane: done
 
+## Follow-up T3 (triage 16:05)
+Landed on main: 963c068 (code, database test and needs N13). This file lands after it.
+- `DELETE .../teams/{teamId}/members/{userId}` checks the lead's last-team limit (403) before the body (400). Order: caller's org 404, team 404, `userId` in the team 404, manage 403, last-team 403, malformed JSON body 400. Database test: `tests/db/teams/routes.test.ts`, "removing a team member: the lead's last-team 403 comes before the 400 for a malformed JSON body" (failed with 400 before the fix). Checked on the running stack with curl: lead and the target's only team with `{bad` is 403; lead and a made-up user is 404; plain member is 403; owner with `{bad` is 400; owner with no body is 204.
+- Conformance on 963c068 (stack with `WEBHOOK_ALLOWED_HOSTS=localhost,host.docker.internal`): the events, ticket type, timezone, fees and tax, seats and team files pass 289 of 289, none skipped. The whole suite: 1290 tests, 6 failed, 20 skipped. None of the six names an events or teams clause: three latency tests (C-535, C-536; a Mac shared by several stacks, p95 505 to 614 ms), C-039 and C-040 on Addendum B routes (the test sends a body on GET; dispute already filed), and C-556 promo injection (disputes in promos.md and orders.md). The skips are expiry, restart and token-lifetime tests that need a stack started with other settings.
+- Stubbed: nothing new.
+
 ## Follow-ups T1 and T2 (triage 14:25 and 14:30)
 Landed on main: 8311ec9 (code and database tests) and 5bb02c9 (needs N12). This file lands after them.
 - T1: a `team_id`-only PATCH on a cancelled event is a move only when it changes the team. The event's current team, or `null` when it already has none, is 409 `event_cancelled` for owners and staff, after 404 for an unknown team and 403 for a caller who may not move the event, and nothing is written. A real move by the owner is still 200. Database test: `tests/db/teams/routes.test.ts`, "a team_id-only PATCH on a cancelled event that keeps its team ...".

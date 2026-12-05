@@ -198,3 +198,5 @@ Highest first. Tick the box and add the commit when done.
 | events.needs N12 (local) | ambiguities.md line 138: only a `team_id` that changes the team is a move; T1 and T2 done | lead |
 | testwritersec.needs N3 (local) | Room question: a 404 for an id in the body against a 403 or 400 on the same request | lead, then Joey if worth asking |
 | testwritersec.needs N4 (local) | Matrix assumptions A5 to A7 | taken by docs |
+| testwritersec.needs N5 (local) | Money dispute C-396/C-778 tenancy entry resolved in 48e6a1b | info: the testwriter marks it in docs/spec-disputes/money.md |
+| testwritersec.needs N6 (local) | Team member DELETE 403 before 404 for staff who manage nothing | events T2, committed in the events lane (f003f9a), lands next |

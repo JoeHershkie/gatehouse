@@ -41,8 +41,11 @@ Each dangerous capability has one owner module. Modules are discovered by folder
 |---|---|
 | `src/modules/identity/` | Users, password hashing, login lockout, tokens, orgs, memberships, the last-owner rule |
 | `src/modules/events/` | Events, DST-correct local times, ticket types, publishing, public event routes |
-| `src/modules/orders/` | Order creation, idempotency, mock payments, expiry sweeper, cancellation, waitlist and promotion (`releaseUnits` in `src/modules/orders/inventory.ts`) |
-| `src/modules/money/` | Refunds, the ledger and its summary, event cancellation |
+| `src/modules/orders/` | Order creation (priced per ticket with promo codes and seats, [ADR 0201](adr/0201-orders-addendum-b.md)), idempotency, mock payments, expiry sweeper, cancellation, waitlist and promotion (`releaseUnits` in `src/modules/orders/inventory.ts`) |
+| `src/modules/promos/` | Promo code routes and redemption claims: one per buyer, never past the limit, released only when a pending order dies (`src/modules/promos/redeem.ts`, [ADR 0600](adr/0600-promos-redemption-claims.md)) |
+| `src/modules/seats/` | Seat rows of seated ticket types, every hold and release (`src/modules/seats/hold.ts`), the public seat map ([ADR 0650](adr/0650-seats-seat-rows-and-lock-order.md)) |
+| `src/modules/money/` | Refunds (price and tax paid back per ticket; an event cancel adds the fee), the ledger and its summary with fees and tax, event cancellation ([ADR 0253](adr/0253-money-fees-tax-refunds.md)) |
+| `src/modules/transfers/` | The holder-only ticket read and transfer, decided by one conditional update against check-in, refund and other transfers ([ADR 0700](adr/0700-transfers-one-conditional-update.md)) |
 | `src/modules/door/` | Check-in, attendee list and search, CSV import and export, cover images |
 | `src/modules/teams/` | Teams (Addendum A): the seven team routes, depth and cycle rules (`tree.ts`), the lead limits on adding and removing members ([ADR 0151](adr/0151-events-teams-module.md)) |
 | `src/modules/webhooks/` | Webhook registration, the SSRF guard, the outbox delivery worker, delivery history |
@@ -58,11 +61,12 @@ Shared seams in `src/shared/`, used by every module:
 | `src/shared/validate.ts` | `parse()` runs inside handlers after the 404 and 403 checks, which gives the spec's 401, 404, 403, 400, 409 order. |
 | `src/shared/pagination.ts` | Opaque cursors, signed with a key generated at first boot and bound to the list that issued them. |
 | `src/shared/serialize.ts` | The only place response and webhook shapes are built; password hashes, tokens and webhook-bound ticket codes never leave through it. |
+| `src/shared/pricing.ts` | The one place money is computed: per-ticket discount, fee and tax (integer cents, tax halves up), order sums and refund amounts. |
 | `src/shared/outbox.ts` | `enqueueWebhookEvent` writes one delivery row per subscribed webhook inside the caller's transaction. |
 
 ## Data model
 
-Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A; columns `seq`, used for ordering and cursors, are left out).
+Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A and `003_addendum_b.sql` for Addendum B; columns `seq`, used for ordering and cursors, are left out).
 
 ```mermaid
 erDiagram
@@ -113,6 +117,7 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
     text team_id FK
+    integer tax_rate_bps
   }
   event_covers {
     text event_id PK,FK
@@ -133,6 +138,8 @@ erDiagram
     integer issued
     timestamptz created_at
     timestamptz updated_at
+    bigint fee_cents
+    boolean seated
   }
   orders {
     text id PK
@@ -147,12 +154,22 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
     timestamptz paid_at
+    bigint subtotal_cents
+    bigint discount_cents
+    bigint fees_cents
+    bigint tax_cents
+    text promo_code_id FK
+    text promo_code
   }
   order_items {
     text order_id FK
     text ticket_type_id FK
     integer quantity
     bigint unit_price_cents
+    bigint unit_discount_cents
+    bigint unit_fee_cents
+    bigint unit_tax_cents
+    text seats
   }
   idempotency_keys {
     text user_id FK
@@ -176,6 +193,12 @@ erDiagram
     bigint price_cents
     timestamptz checked_in_at
     timestamptz created_at
+    bigint price_paid_cents
+    bigint fee_cents
+    bigint tax_cents
+    bigint refunded_cents
+    text seat
+    integer transfer_count
   }
   waitlist_entries {
     text ticket_type_id FK
@@ -247,6 +270,36 @@ erDiagram
     text role
     timestamptz created_at
   }
+  promo_codes {
+    text id PK
+    text event_id FK
+    text org_id FK
+    text code
+    text discount_type
+    bigint discount_value
+    integer max_redemptions
+    text_array ticket_type_ids
+    timestamptz starts_at
+    timestamptz ends_at
+    boolean active
+    integer redeemed
+    timestamptz created_at
+    timestamptz updated_at
+    = (discount_type
+  }
+  promo_redemptions {
+    text promo_code_id FK
+    text user_id FK
+    text order_id FK
+    timestamptz created_at
+  }
+  seats {
+    bigint id PK
+    text ticket_type_id FK
+    text label
+    text status
+    text order_id FK
+  }
   users ||--o{ sessions : "user_id"
   orgs ||--o{ memberships : "org_id"
   users ||--o{ memberships : "user_id"
@@ -282,6 +335,14 @@ erDiagram
   memberships ||--o{ team_memberships : "user_id"
   users ||--o{ webhooks : "lead_user_id"
   teams ||--o{ events : "team_id"
+  events ||--o{ promo_codes : "event_id"
+  orgs ||--o{ promo_codes : "org_id"
+  promo_codes ||--o{ promo_redemptions : "promo_code_id"
+  users ||--o{ promo_redemptions : "user_id"
+  orders ||--o{ promo_redemptions : "order_id"
+  ticket_types ||--o{ seats : "ticket_type_id"
+  orders ||--o{ seats : "order_id"
+  promo_codes ||--o{ orders : "promo_code_id"
 ```
 
 Constraints that hold the spec's invariants in the database itself:
@@ -299,6 +360,13 @@ Constraints that hold the spec's invariants in the database itself:
 | A team, its parent, its events and its members all belong to one org | Composite foreign keys on `(org_id, team_id)`: `teams_parent_same_org`, `events_team_same_org`, `team_memberships_team` |
 | Only org members join teams, and leaving the org leaves every team | `team_memberships_org_member` references `memberships` with `ON DELETE CASCADE` |
 | A team with events cannot be deleted | `events_team_same_org` has no cascade, so the delete fails |
+| A buyer uses a promo code once | `promo_redemptions` primary key `(promo_code_id, user_id)` |
+| A promo code is never redeemed past its limit | `promo_codes_redeemed_within_max`: `redeemed <= max_redemptions` |
+| An order's money adds up | `orders_money_identity`: `total = subtotal - discount + fees + tax` |
+| A seat is never sold twice | `tickets_one_live_seat`, a unique index on the type and label of live tickets; `seats_taken_by_order` ties a seat's status to its order |
+| Seat labels are unique in a type ignoring case | `seats_label_unique` on `(ticket_type_id, lower(label))` |
+| A ticket moves at most 3 times | `tickets_transfer_limit`: `transfer_count BETWEEN 0 AND 3` |
+| Only a void ticket has a refund | `tickets_refund_bounded` |
 
 ## Request flow
 
@@ -327,7 +395,7 @@ sequenceDiagram
 
 Inventory is taken in the last statement, sent in the same message as `COMMIT`, so the ticket type row lock is held only inside Postgres and never across a network round trip or a WAL flush. When stock runs out, the `ticket_types_no_oversell` CHECK rejects the update and the whole order rolls back, so an oversell is impossible by construction rather than by a check in code. That message carries no client input: only the server-generated order id, checked against the UUID format. Pending holds commit with `synchronous_commit = off`; payments, refunds and cancellations stay synchronous. Measured on local Docker with 50 clients on one ticket type, this took order creation from 23 orders/s at a p95 of 7,992 ms (lock, check and write in app code) to 451 orders/s at 237 ms ([ADR 0200](adr/0200-orders-locking-idempotency-expiry.md)).
 
-Every other path that moves inventory (pay, cancel, expiry, refund, waitlist join and promotion, event cancellation) locks in one order: the event row, then order rows, then ticket type rows in id order, all with `FOR NO KEY UPDATE` (event creation-side paths take the event `FOR SHARE`). One lock order means they queue instead of deadlocking, and `FOR NO KEY UPDATE` does not block the key-share locks that inserting child rows takes. Freed units go through the waitlist first: each one promotes the first person in line to a pending one-ticket order while the ticket type row is still locked ([ADR 0250](adr/0250-money-locking-and-check-order.md)).
+Every other path that moves inventory (pay, cancel, expiry, refund, waitlist join and promotion, event cancellation) locks in one order: the event row, then order rows, then ticket type rows in id order, all with `FOR NO KEY UPDATE` (event creation-side paths take the event `FOR SHARE`). One lock order means they queue instead of deadlocking, and `FOR NO KEY UPDATE` does not block the key-share locks that inserting child rows takes. Freed units go through the waitlist first: each one promotes the first person in line to a pending one-ticket order while the ticket type row is still locked ([ADR 0250](adr/0250-money-locking-and-check-order.md)). Addendum B extends the same order: an order with a promo code or seats locks its ticket types, then the promo code row, then seats in label order, so claims on one code or one seat queue instead of racing ([ADR 0201](adr/0201-orders-addendum-b.md), [ADR 0600](adr/0600-promos-redemption-claims.md), [ADR 0650](adr/0650-seats-seat-rows-and-lock-order.md)). A plain quantity order keeps the fast path above.
 
 ## Trade-offs
 
@@ -340,4 +408,7 @@ Every other path that moves inventory (pay, cancel, expiry, refund, waitlist joi
 | Order creation takes stock in the same message as `COMMIT`, with the CHECK as the mechanism | One hand-built SQL message on the hot path; in exchange p95 fell from about 8 s to 237 ms under 50 clients | [ADR 0200](adr/0200-orders-locking-idempotency-expiry.md) |
 | Own DST resolution instead of the date library's | More code; the library moves a skipped time forward and picks the later of two repeated times, both against the spec | [ADR 0150](adr/0150-events-local-time-resolution.md) |
 | One access policy object per request for teams, not per-route role checks | Every org-scoped route had to move onto it in one change; in exchange "covers" and "leads" are computed in one place and every list is filtered in SQL | [ADR 0005](adr/0005-lead-teams-access-policy.md) |
+| One row per seat beside the inventory counters | Two records of the same stock kept in step by one module; in exchange the counters still decide how many and the seat rows decide which | [ADR 0650](adr/0650-seats-seat-rows-and-lock-order.md) |
+| A transfer is one conditional `UPDATE`, not a lock and a check | The reason for a refusal is found by a second read; in exchange the races with check-in, refund and another transfer are decided by Postgres re-checking the row | [ADR 0700](adr/0700-transfers-one-conditional-update.md) |
+| Ledger fees and tax computed from orders and refunds, not stored per entry | The summary query joins three sources; in exchange the ledger rows keep their v1 shape | [ADR 0253](adr/0253-money-fees-tax-refunds.md) |
 | Scrypt from Node's standard library | Hashing runs on the libuv thread pool, which bounds concurrent logins | [ADR 0100](adr/0100-identity-passwords-and-lockout.md) |

@@ -40,9 +40,9 @@ flowchart LR
   app -->|signed webhooks from the outbox| recv([org webhook receiver])
 ```
 
-One app process and one database. Organizations can be split into nested teams (Addendum A): staff in a team see only their teams' events, and team leads handle refunds, the ledger and webhooks for the events they lead.
+One app process and one database. Two addenda arrived during the day and are built in: nested teams (Addendum A), where staff in a team see only their teams' events and team leads handle refunds, the ledger and webhooks for the events they lead; and promo codes, fees and tax, reserved seats and ticket transfers (Addendum B). What each changed: [docs/SPEC-CHANGES.md](docs/SPEC-CHANGES.md).
 
-One app process and one database. Each feature area is one module under `src/modules/` (identity, events, teams, orders, money, door, webhooks), discovered by folder; the seams every module shares (auth, access checks, errors, pagination, response shapes, the webhook outbox) live in `src/shared/`. The spec's hardest rules are held by the database: a `CHECK` constraint makes overselling a ticket type impossible, a unique index makes a double charge impossible, and triggers make the ledger append-only.
+Each feature area is one module under `src/modules/` (identity, events, teams, orders, promos, seats, money, transfers, door, webhooks), discovered by folder; the seams every module shares (auth, access checks, errors, pagination, response shapes, the webhook outbox) live in `src/shared/`. The spec's hardest rules are held by the database: a `CHECK` constraint makes overselling a ticket type impossible, a unique index makes a double charge impossible, another makes selling one seat twice impossible, a primary key lets each buyer use a promo code once, and triggers make the ledger append-only.
 
 Components, data model, the order-creation flow and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Design decisions: [docs/adr/](docs/adr/README.md). Judgment calls where the spec is silent: [DECISIONS.md](DECISIONS.md).
 
@@ -68,6 +68,7 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 
 - Default deny: a route without a declared auth policy fails to register, and public routes are one allowlist (`src/shared/public-routes.ts`).
 - Cross-tenant access is always 404: a missing org and a non-member get the same answer (`src/shared/access.ts`).
+- A ticket's entry code is shown only to its current holder (and in the check-in response); a transfer replaces it, so the old code stops working at once.
 - Passwords are stored only as salted scrypt hashes; more than 10 failed logins for one email in 60 seconds are refused with 429, and a wrong password and an unknown email get the same answer ([ADR 0100](docs/adr/0100-identity-passwords-and-lockout.md)).
 - Bearer tokens are stored only as a SHA-256 hash, expire after 24 hours and can be revoked (`src/shared/auth.ts`).
 - CSV exports are safe to open in a spreadsheet (formula cells are neutralised), and cover uploads are accepted only when their bytes are a PNG or JPEG.

@@ -9,7 +9,7 @@ import { serializeWebhook, serializeWebhookAttempt, type WebhookAttemptRow, type
 import { WEBHOOK_EVENT_TYPES, type WebhookEventType } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
 import { newWebhookSecret } from "./signature.ts";
-import { checkTarget, MAX_URL_LENGTH, parseWebhookUrl, type Resolver } from "./target.ts";
+import { acceptableAtRegistration, checkTarget, MAX_URL_LENGTH, parseWebhookUrl, type Resolver } from "./target.ts";
 
 const CreateWebhookBody = Type.Object({
   url: Type.String({ minLength: 1, maxLength: MAX_URL_LENGTH }),
@@ -46,7 +46,7 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
         const url = parseWebhookUrl(body.url);
         if (!url) throw invalid("url must be an absolute http or https URL without credentials");
         const target = await checkTarget(url, ctx.config.webhookAllowedHosts, resolve);
-        if (!target.ok) throw invalid(`url is not allowed: ${target.reason}`);
+        if (!acceptableAtRegistration(target)) throw invalid("url is not allowed: host resolves to a blocked address");
         const events: WebhookEventType[] = [...new Set(body.events)];
         const secret = newWebhookSecret();
         const row = await one<WebhookRow>(

@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { blockReason } from "./address.ts";
+import { namesInternalTarget } from "./names.ts";
 
 export const MAX_URL_LENGTH = 2048;
 const LOOKUP_TIMEOUT_MS = 3000;
@@ -12,7 +13,7 @@ export interface ResolvedAddress {
 
 export type Resolver = (host: string) => Promise<ResolvedAddress[]>;
 
-export type TargetCheck = { ok: true; address: ResolvedAddress } | { ok: false; reason: string };
+export type TargetCheck = { ok: true; address: ResolvedAddress } | { ok: false; reason: "unresolved" | "blocked" };
 
 export function hostOf(url: URL): string {
   const h = url.hostname;
@@ -50,18 +51,20 @@ export const systemResolver: Resolver = async (host) => {
 
 export async function checkTarget(url: URL, allowedHosts: ReadonlySet<string>, resolve: Resolver): Promise<TargetCheck> {
   const host = hostOf(url);
+  const allowed = allowedHosts.has(host.toLowerCase());
+  const unresolved: TargetCheck = !allowed && namesInternalTarget(host) ? { ok: false, reason: "blocked" } : { ok: false, reason: "unresolved" };
   let addresses: ResolvedAddress[];
   try {
     addresses = await resolve(host);
   } catch {
-    return { ok: false, reason: "host does not resolve" };
+    return unresolved;
   }
-  if (addresses.length === 0) return { ok: false, reason: "host does not resolve" };
-  if (!allowedHosts.has(host.toLowerCase())) {
-    const blocked = addresses.find((a) => blockReason(a.address) !== null);
-    if (blocked) return { ok: false, reason: "host resolves to a blocked address" };
-  }
+  if (!allowed && addresses.some((a) => blockReason(a.address) !== null)) return { ok: false, reason: "blocked" };
   const preferred = [...addresses].sort((a, b) => a.family - b.family)[0];
-  if (!preferred) return { ok: false, reason: "host does not resolve" };
+  if (!preferred) return unresolved;
   return { ok: true, address: preferred };
+}
+
+export function acceptableAtRegistration(check: TargetCheck): boolean {
+  return check.ok || check.reason === "unresolved";
 }

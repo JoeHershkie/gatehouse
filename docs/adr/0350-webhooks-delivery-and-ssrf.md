@@ -12,7 +12,7 @@ Accepted, 2026-12-05. Trigger: initial spec.
 - Each attempt re-parses the URL, resolves the host once, refuses if any address is blocked (unless the hostname is in `WEBHOOK_ALLOWED_HOSTS`, exact and case-insensitive), and connects to the address it checked through a pinned `lookup`. Redirects are never followed; non-2xx, a redirect, or no response in 5 s is a failure with `status_code` null when there was no response. After failure `n` the next attempt waits `WEBHOOK_RETRY_BASE_SECONDS * 2^(n-1)`; after attempt 5 the row is `failed`.
 - Blocked: unspecified, loopback, RFC 1918, CGNAT, link-local, known metadata addresses (AWS, ECS, Alibaba, Oracle, AWS IPv6), IPv6 unique-local and site-local, multicast, reserved ranges, and any IPv4 embedded in IPv4-mapped, IPv4-compatible, NAT64 or 6to4 IPv6. Documentation ranges are not blocked: they are not attack targets, and a test might use them as public literals.
 - The body is the stored payload serialized once per attempt; the signature is `sha256=` hex HMAC-SHA256 of `timestamp + "." + body` keyed with the secret.
-- A registration URL whose host does not resolve is 400 (ambiguities.md). The stored URL is the string the owner sent.
+- A registration URL whose host does not resolve is accepted, unless its name marks it internal (superseded by [0351](0351-webhooks-unresolvable-hosts.md)). The stored URL is the string the owner sent.
 
 ## Alternatives rejected
 - Delivering from the API request or an in-memory queue: slows the request and loses events on restart.

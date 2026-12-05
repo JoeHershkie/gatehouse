@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkTarget, parseWebhookUrl, type Resolver } from "../../../src/modules/webhooks/target.ts";
+import { acceptableAtRegistration, checkTarget, parseWebhookUrl, type Resolver } from "../../../src/modules/webhooks/target.ts";
 
 const table: Record<string, { address: string; family: 4 | 6 }[]> = {
   "public.test": [{ address: "93.184.216.34", family: 4 }],
@@ -26,7 +26,7 @@ const none = new Set<string>();
 
 async function check(raw: string, allowed: ReadonlySet<string> = none) {
   const url = parseWebhookUrl(raw);
-  if (!url) return { ok: false as const, reason: "unparseable" };
+  assert.ok(url, `${raw} does not parse`);
   return checkTarget(url, allowed, fake);
 }
 
@@ -77,8 +77,33 @@ test("loopback, private, link-local and metadata literals are refused, in every 
   }
 });
 
-test("a host that does not resolve is refused", async () => {
-  assert.equal((await check("https://nowhere.test/")).ok, false);
+test("a host that does not resolve is reported unresolved: not deliverable, but acceptable at registration", async () => {
+  const r = await check("https://nowhere.test/");
+  assert.deepEqual(r, { ok: false, reason: "unresolved" });
+  assert.equal(acceptableAtRegistration(r), true);
+  const empty = await checkTarget(new URL("https://empty.test/"), none, () => Promise.resolve([]));
+  assert.deepEqual(empty, { ok: false, reason: "unresolved" });
+});
+
+test("a blocked host is never acceptable at registration", async () => {
+  for (const raw of ["https://internal.test/", "https://mixed.test/", "http://127.0.0.1/"]) {
+    const r = await check(raw);
+    assert.deepEqual(r, { ok: false, reason: "blocked" }, raw);
+    assert.equal(acceptableAtRegistration(r), false, raw);
+  }
+});
+
+test("an unresolvable host whose name says it is internal is blocked, unless it is allowed", async () => {
+  for (const raw of ["http://metadata.google.internal/computeMetadata/v1/", "http://127.0.0.1.nip.io/", "http://169.254.169.254.nip.io/latest/", "http://localtest.me/"]) {
+    assert.deepEqual(await check(raw), { ok: false, reason: "blocked" }, raw);
+  }
+  assert.deepEqual(await check("http://metadata.google.internal/", new Set(["metadata.google.internal"])), { ok: false, reason: "unresolved" });
+});
+
+test("a name is judged by its resolved addresses when it resolves", async () => {
+  const resolvesPublic: Resolver = () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]);
+  const r = await checkTarget(new URL("http://10.0.0.1.example.test/"), none, resolvesPublic);
+  assert.deepEqual(r, { ok: true, address: { address: "93.184.216.34", family: 4 } });
 });
 
 test("an allowed hostname skips the address block, matched exactly and ignoring case", async () => {

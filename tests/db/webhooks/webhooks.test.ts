@@ -194,7 +194,8 @@ test("registration rejects bad bodies, non-http schemes and blocked addresses wi
     { url: "http://169.254.169.254/latest/meta-data/", events: ["order.paid"] },
     { url: "http://[::1]/x", events: ["order.paid"] },
     { url: "http://0x0a000001/x", events: ["order.paid"] },
-    { url: "http://nonexistent-host.invalid/x", events: ["order.paid"] },
+    { url: "http://metadata.google.internal/computeMetadata/v1/", events: ["order.paid"] },
+    { url: "http://10.0.0.1.nip.io.invalid/x", events: ["order.paid"] },
   ];
   for (const payload of bad) {
     const res = await register(s.org.id, s.owner, payload);
@@ -309,6 +310,37 @@ test("no response within the timeout is a failure with a null status_code", asyn
   assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
   const list = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}/deliveries`, headers: auth(s.owner) });
   assert.equal(list.json<{ items: { status_code: unknown }[] }>().items[0]?.status_code, null);
+});
+
+test("a host that does not resolve is accepted at registration, and its delivery attempts fail without a connection", async () => {
+  const s = await setup();
+  const res = await register(s.org.id, s.owner, { url: "https://no-such-host-gatehouse.invalid:8443/hook", events: ["order.paid"] });
+  assert.equal(res.statusCode, 201, res.body);
+  const hook = res.json<{ webhook: { id: string; url: string } }>();
+  assert.equal(hook.webhook.url, "https://no-such-host-gatehouse.invalid:8443/hook");
+  const looked: string[] = [];
+  const resolve: DeliveryOptions["resolve"] = (host) => {
+    looked.push(host);
+    return Promise.reject(new Error("ENOTFOUND"));
+  };
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await deliverDue(db, opts({ resolve }));
+  assert.deepEqual(looked, ["no-such-host-gatehouse.invalid"]);
+  assert.equal(received.length, 0);
+  assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
+  const pending = await one<{ state: string }>(db, "SELECT state FROM webhook_deliveries WHERE webhook_id = $1", [hook.webhook.id]);
+  assert.equal(pending?.state, "pending");
+});
+
+test("a host that resolved to nothing at registration and to a blocked address at delivery is never contacted", async () => {
+  const s = await setup();
+  const res = await register(s.org.id, s.owner, { url: `http://rebinding.invalid:${port}/ok`, events: ["order.paid"] });
+  assert.equal(res.statusCode, 201, res.body);
+  const hook = res.json<{ webhook: { id: string } }>();
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: {} });
+  await deliverDue(db, opts({ resolve: () => Promise.resolve([{ address: "127.0.0.1", family: 4 }]) }));
+  assert.equal(received.length, 0);
+  assert.deepEqual(await attempts(hook.webhook.id), [{ attempt: 1, status_code: null }]);
 });
 
 test("delivery re-checks the address: a blocked host is never contacted", async () => {

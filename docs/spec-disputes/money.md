@@ -26,3 +26,5 @@
 - **Update (lane money, after the testwriter's Twist 2 commit "Conformance: fees and tax (C-744 to C-781) ...").** The ledger, refunds and CSV-import tests now pass. One is left: `tenancy/isolation.test.ts` "C-368 C-679 the ledger and its summary count only the org's own money" still compares the summary to `{ gross_cents: 5000, refunded_cents: 0, net_cents: 5000 }`.
 
 **Testwriter note (C-396 / C-778 update).** `tenancy/isolation.test.ts` is in `tests/conformance/tenancy/`, which lane testwritersec owns; the lead routed it there (`tasks/testwritersec.md`, Follow-up T1). This lane does not edit it.
+
+**Resolved (C-396 / C-778).** Lane testwritersec fixed the last test in 48e6a1b: `tenancy/isolation.test.ts` now compares the five Addendum B keys (`fees_cents: 0, tax_cents: 0` added). Every test this entry lists compares the v3 summary on main at 0e91d06.

@@ -8,3 +8,5 @@
 - What happens: both tests fail with `TypeError: Request with GET/HEAD method cannot have body.`, thrown by `fetch` in the test process. `bodyFor` returns a promo body for every path ending in `/promo-codes`, so the `GET .../promo-codes` target gets a body. No request reaches the app, so the failure says nothing about the app.
 - Fix suggested: return a body only for non-GET targets (`if (t.method === "GET") return undefined;` first in `bodyFor`).
 - Checked by hand on the running stack: `POST /api/tickets/{id}/transfer` and `GET /api/tickets/{id}` answer 401 `unauthenticated` with no token, `Bearer forged`, `Basic abc`, a bare `Bearer` and `token`, on unknown ids.
+
+**Resolved (testwriter).** Fixed in `bodyFor`: GET and HEAD targets get no body, so both tests reach the app. Both pass on a stack built from main at 0e91d06. The same fix closes `docs/spec-disputes/promos.md` item 1 and the C-039 / C-040 entry in `docs/spec-disputes/triage.md`.

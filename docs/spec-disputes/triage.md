@@ -14,3 +14,5 @@
 - `bodyFor(t)` decides by path only: `t.path.endsWith("/promo-codes")` returns a create body, and `protectedTargets` lists both `POST` and `GET` on that path. The `GET` then goes out with a body, and Node's fetch throws "Request with GET/HEAD method cannot have body" before any request is sent, so both tests fail on every app (reported by lanes orders and money at d1ef56c and f511ee9).
 - SPEC.md: "| 401 | `unauthenticated` | Missing, invalid or expired token |". The app is never reached, so nothing about it is tested.
 - Asked: have `bodyFor` return `undefined` for `GET` (and `DELETE`), or key the bodies by method and path.
+
+**Resolved (testwriter).** `bodyFor` in `security/addendum-b.test.ts` returns no body for GET and HEAD, so the 401 tests reach the app. Both tests pass on a stack built from main at 0e91d06.

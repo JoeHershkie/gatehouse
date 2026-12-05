@@ -213,3 +213,24 @@ test("member lists are {user, role}, oldest first, with cursors bound to the org
   const crossed = await call(h.app, "GET", `/api/orgs/${otherOrg}/members?cursor=${encodeURIComponent(p1.next_cursor)}`, { token: owner.token });
   assert.equal(crossed.statusCode, 400);
 });
+
+test("member changes follow the precedence 404, 403, 400: unknown target beats a bad body, staff beats a bad body", async () => {
+  const owner = await register(h.app);
+  const staff = await register(h.app);
+  const org = await createOrg(h.app, owner);
+  await addMember(h.app, org, owner, staff, "staff");
+  const unknown = await call(h.app, "PATCH", `/api/orgs/${org}/members/${newId()}`, { token: owner.token, body: { role: 42 } });
+  assert.equal(unknown.statusCode, 404);
+  const byStaff = await call(h.app, "PATCH", `/api/orgs/${org}/members/${owner.id}`, { token: staff.token, body: { role: 42 } });
+  assert.equal(byStaff.statusCode, 403);
+  const malformed = await h.app.inject({
+    method: "PATCH",
+    url: `/api/orgs/${org}/members/${staff.id}`,
+    headers: { authorization: `Bearer ${owner.token}`, "content-type": "application/json" },
+    payload: "{nope",
+  });
+  assert.equal(malformed.statusCode, 400);
+  assert.equal(errorCode(malformed), "validation_error");
+  const missing = await call(h.app, "PATCH", `/api/orgs/${org}/members/${staff.id}`, { token: owner.token, body: {} });
+  assert.equal(missing.statusCode, 400);
+});

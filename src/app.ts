@@ -17,7 +17,6 @@ export const JSON_BODY_LIMIT = 1_048_576;
 export const MULTIPART_FILE_LIMIT = 5 * 1_048_576;
 export const REQUEST_TIMEOUT_MS = 60_000;
 
-/** Sent on every response unless the route set its own value (the cover image sets its own caching). */
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "cross-origin-resource-policy": "same-origin",
@@ -25,8 +24,6 @@ const SECURITY_HEADERS = {
   "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
 } as const;
 
-/** Requests Node rejects before Fastify sees them (headers too large, malformed HTTP, timed out) still
- * get the spec's error body. */
 function clientError(err: ConnectionError, socket: Socket): void {
   if (err.code === "ECONNRESET" || socket.destroyed) return;
   const tooLarge = err.code === "HPE_HEADER_OVERFLOW";

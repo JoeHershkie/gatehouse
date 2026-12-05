@@ -6,8 +6,7 @@ import type { WebhookEventType } from "./types.ts";
  * Record a webhook event for every webhook of the org subscribed to `type`. Call it inside the same
  * transaction as the change it reports, so the event exists exactly once if and only if the change
  * commits. The webhooks lane's worker delivers rows from webhook_deliveries. `data` must never hold
- * ticket codes: build it with the serializers' webhook variants. The webhooks are locked FOR KEY SHARE
- * as they are read, so one deleted meanwhile is skipped rather than failing the insert's foreign key.
+ * ticket codes: build it with the serializers' webhook variants.
  */
 export async function enqueueWebhookEvent(db: Queryable, orgId: string, type: WebhookEventType, data: Record<string, unknown>): Promise<void> {
   const eventId = newId();

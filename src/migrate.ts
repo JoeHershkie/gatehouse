@@ -5,12 +5,8 @@ import { type Client, createPool, withTx } from "./shared/db.ts";
 
 const DIR = join(import.meta.dirname, "..", "db", "migrations");
 
-/** The role the app connects as: no superuser, no DDL, and the ledger is select and insert only, so
- * even injected SQL could not rewrite money history or disable its append-only triggers. */
 export const APP_ROLE = "gatehouse_app";
 
-/** Create the app role if missing and grant it exactly what the app needs. Runs after every migration
- * pass, so tables a later migration adds are granted too. With a password the role can log in. */
 async function grantAppRole(c: Client, password: string | null): Promise<void> {
   await c.query(`DO $$ BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN CREATE ROLE ${APP_ROLE} NOLOGIN; END IF;

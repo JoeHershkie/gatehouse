@@ -18,6 +18,15 @@ P="$(dirname "$R")"; W="$P/$(basename "$R")-wt"
 ROOM="${GEMINI_ROOM:-$P/gemini-room}"
 HOLDOUT="$P/holdout"
 TARGET_SRC="${TMPDIR:-/tmp}/gemini-target-src"
+# Test env for the holdout's own runs: a short order hold so expiry and waitlist-promotion tests can run, fast
+# webhook retries, and the host-side receiver allowed through the private-address block (the graders do the
+# same with their own receiver). The app's compose file must pass these through as ${VAR:-default}.
+TEST_ENV=(ORDER_HOLD_SECONDS=20 WEBHOOK_RETRY_BASE_SECONDS=1 WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RECEIVER_HOST=host.docker.internal)
+compose_check() { # warn when compose ignores the graders' env vars
+  local cfg; cfg="$(env -i PATH="$PATH" HOME="$HOME" "${TEST_ENV[@]}" docker compose config 2>/dev/null)" || return 0
+  printf '%s' "$cfg" | grep -q host.docker.internal \
+    || echo "room: WARN docker compose config ignores WEBHOOK_ALLOWED_HOSTS from the environment; the graders set it, so tell the lead to use \${WEBHOOK_ALLOWED_HOSTS:-} (and the same for ORDER_HOLD_SECONDS, WEBHOOK_RETRY_BASE_SECONDS)" >&2
+}
 die() { echo "room: $*" >&2; exit 1; }
 
 free_port() { local p="$1"; while nc -z 127.0.0.1 "$p" >/dev/null 2>&1; do p=$((p+1)); done; echo "$p"; }
@@ -49,8 +58,9 @@ case "${1:-}" in
     "$0" down >/dev/null 2>&1 || true
     rm -rf "$TARGET_SRC" && git clone -q "$(git -C "$R" remote get-url origin)" "$TARGET_SRC"
     port="$(free_port 8790)"
-    (cd "$TARGET_SRC" && env -i PATH="$PATH" HOME="$HOME" APP_PORT="$port" docker compose -p gemini-target up -d --build --wait) \
-      && echo "http://localhost:$port" > "$ROOM/.base_url" && echo "room: app on http://localhost:$port (.base_url)" \
+    printf 'export %s\n' "${TEST_ENV[@]}" > "$ROOM/.target_env"
+    (cd "$TARGET_SRC" && compose_check && env -i PATH="$PATH" HOME="$HOME" APP_PORT="$port" "${TEST_ENV[@]}" docker compose -p gemini-target up -d --build --wait) \
+      && echo "http://localhost:$port" > "$ROOM/.base_url" && echo "room: app on http://localhost:$port (.base_url, API under /api; test env in .target_env)" \
       || { rm -f "$ROOM/.base_url"; echo "room: WARN origin/main did not boot; Gemini writes tests without running them" >&2; }
     echo "room: open $ROOM in Antigravity" ;;
   audit)
@@ -70,6 +80,8 @@ case "${1:-}" in
       holdout)
         [ -x "$HOLDOUT/run.sh" ] || die "no executable $HOLDOUT/run.sh yet"
         set +e; source scripts/wt-env.sh; set -e
+        export "${TEST_ENV[@]}"
+        compose_check
         docker compose up -d --build --wait
         "$HOLDOUT/run.sh" || echo "room: WARN run.sh exited non-zero" >&2
         docker compose down -v

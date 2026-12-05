@@ -129,4 +129,8 @@ Then `antigravity/room.sh land holdout`.
 
 **Transcripts:** `scripts/render-transcripts.sh` (freeze minus 30) runs `antigravity/room.sh sweep`, which copies every Antigravity conversation that touched the room from `~/.gemini/antigravity*/brain/` into `transcripts/antigravity/`, redacted, before the secret scan. After the first Gemini session, run `antigravity/room.sh sweep` once: if it says it found no room sessions, export each Gemini chat by hand (the chat's `...` menu, Export) as markdown into `~/Developer/projects/gemini-room/transcripts/`; the sweep copies those too.
 
+**If Gemini runs out of usage** (the personal account is Google AI Pro): switch Antigravity to Joey's work account, which bills the API, and carry on in the same gemini-room project. Nothing else changes: the room, skills and holdout are files on disk, and transcripts stay in `~/.gemini/antigravity/brain/`. Only if Antigravity itself is unusable, fall back to the Claude holdout lane (step 4).
+
+**Gatehouse test env:** `room.sh holdout` boots the room's app with `ORDER_HOLD_SECONDS=20`, `WEBHOOK_RETRY_BASE_SECONDS=1` and `WEBHOOK_ALLOWED_HOSTS=host.docker.internal` (written to `gemini-room/.target_env`), so the holdout can test expiry, waitlist promotion and webhook delivery to its own receiver, as the graders will with theirs. It warns if `docker compose config` ignores those variables: the graders set them, so the compose file must read `${VAR:-default}`.
+
 **If Gemini strays:** it must never write in `$R` or `$W`. `git -C "$R" status --short` should stay clean; if it is not, `git -C "$R" checkout -- .` and tell Gemini to stay in the room. `antigravity/room.sh down` stops the app it booted for the holdout.

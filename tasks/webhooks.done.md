@@ -1,5 +1,17 @@
 # webhooks lane: done
 
+## Follow-up T6 (C-515: stalled bodies, held connections, 1xx and 3xx)
+Landed on main: 7c6abda (send), e2f107c (worker fairness).
+- 7c6abda: an attempt counts only once the whole response has arrived inside the 5 s budget. Headers followed by a stalled or never-ending body, a held-open connection, a 1xx with nothing after it, a 101 upgrade and a close mid-body are each a failed attempt with `status_code` null. 301 to 308 are recorded with their status and never followed. Only a complete 2xx is delivered. Unit tests in tests/unit/webhooks/send.test.ts failed before the fix.
+- e2f107c: the C-519/C-520 retry-schedule test failed on this stack while other webhook files ran alongside it ("wait after attempt 3 was 10.17 s, expected 4 s"). Cause: the worker claimed batches of up to 16 rows from one webhook and counted every row as a busy slot until the whole batch finished, so a backlog on one receiver held back another webhook's due retry by 6 s. Now a claim takes only the oldest due row of each idle webhook, oldest first, with a 20 s lease. Each webhook in flight is one of 16 slots, and its sender continues with that webhook's later rows (by `seq`) for up to 10 sends. Delivery order per webhook is unchanged. A database test ("a webhook's backlog never holds back another webhook's due delivery") failed before the change. ADR 0350 updated.
+
+Checked on this worktree's stack built from e2f107c (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- The 27 conformance files that mention webhooks all pass, retry gaps included (measured 1.08 s and 2.09 s for 1 s and 2 s waits). `CONFORMANCE_RESTART=1` restart.test.ts passes.
+- Full suite: 1424 tests, 0 failures, 28 skipped (env-gated expiry, restart and token-lifetime tests).
+- curl: create 201, metadata address, `ftp://`, an unknown event type and bad JSON are 400, anonymous 401, list and deliveries 200, unknown webhook 404, delete 204 then 404. No `whsec_` and no error lines in the app log.
+
+Stubs: none. Open requests: none new.
+
 ## Follow-up T5 (every trailing dot, special-use ranges)
 Landed on main: 3fd3c54 (with 1184ac5).
 - Host names: the name rules now strip every trailing dot (`localhost..` is internal). A URL whose host has an empty label (`localhost..`, `localhost.../x`, `a..b`, `.localhost`) does not parse and is 400 `validation_error`. One trailing dot (`example.com.`) is still accepted.

@@ -8,6 +8,7 @@ Highest first. Tick the box and add the commit when done.
 
 - [ ] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
 - [ ] Launch the gates lane again for **gates.md Follow-up T1** once its current run ends: conformance a second time under the graders' variables. Without it every webhook delivery, expiry and waitlist promotion test skips in the gate.
+- [ ] Launch a new lane **logsafety** (`tasks/logsafety.md`, ADR 0500-0509): a db test that no password, token, card number or webhook secret reaches the logs. Docs cites it in SECURITY.md.
 - [ ] **events.needs N1** (`src/app.ts`): Fastify's own 414 body for an over-long path parameter (`FST_ERR_MAX_PARAM_LENGTH`) breaks the error format on every route, and the fuzz pass will find it. Suggested: `frameworkErrors` (or a larger `maxParamLength`) answering 404 `not_found`.
 - [ ] **events.needs N2** (`src/shared/route.ts`, `src/shared/access.ts`): a NUL byte in a path id is 400 in every lane (Postgres 22021). Suggested: `pathParams` throws `notFound()` for a value containing `\u0000`; then tell the events lane to drop its local `pathId` guard.
 - [ ] **identity.needs 2** (`docker-compose.yml`): `UV_THREADPOOL_SIZE: "16"` in the app service environment. scrypt logins queue behind 4 libuv threads (shared with webhook DNS) under the 50-client p95 load.
@@ -48,3 +49,4 @@ Highest first. Tick the box and add the commit when done.
 | webhooks.needs 2 | Webhook readings | taken by docs |
 | webhooks.needs 3 | Unresolvable host at registration | asked Joey; lead flips ambiguities.md if he agrees, then a webhooks task |
 | gate (triage land, 11:50) | Flaky `tests/db/identity/orgs.test.ts` last-owner race | task: identity.md Follow-up T1 |
+| docs thread (11:52) | SECURITY.md has no test that secrets stay out of logs | task: new lane logsafety (`tasks/logsafety.md`) |

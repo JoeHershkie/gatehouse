@@ -52,7 +52,7 @@ test("ordinary names, and names embedding only public addresses, are not interna
     "deadbeef.example.com",
     "local.example.com",
     "internal-api.example.com",
-    "2001-db8--1.sslip.io",
+    "2606-4700--1111.sslip.io",
     "my-very-long-service-name.example.com",
     "1.2.3.example.com",
     "1234.5.6.7.example.com",
@@ -88,4 +88,10 @@ test("every trailing dot is stripped before the name checks (T5)", () => {
     assert.equal(namesInternalTarget(name), true, name);
   }
   assert.equal(namesInternalTarget("example.com.."), false);
+});
+
+test("a name embedding a documentation or benchmarking address is internal (T5)", () => {
+  for (const name of ["2001-db8--1.sslip.io", "203.0.113.10.nip.io", "198-51-100-7.sslip.io", "198.18.0.1.nip.io"]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
 });

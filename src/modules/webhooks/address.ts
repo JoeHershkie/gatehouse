@@ -10,6 +10,8 @@ export type BlockReason =
   | "metadata"
   | "unique-local"
   | "multicast"
+  | "documentation"
+  | "benchmarking"
   | "reserved";
 
 interface Range {
@@ -71,8 +73,11 @@ const BLOCKED_V4: readonly Range[] = [
   v4Range("169.254.0.0/16", "link-local"),
   v4Range("172.16.0.0/12", "private"),
   v4Range("192.0.0.0/24", "reserved"),
+  v4Range("192.0.2.0/24", "documentation"),
   v4Range("192.168.0.0/16", "private"),
-  v4Range("198.18.0.0/15", "private"),
+  v4Range("198.18.0.0/15", "benchmarking"),
+  v4Range("198.51.100.0/24", "documentation"),
+  v4Range("203.0.113.0/24", "documentation"),
   v4Range("224.0.0.0/4", "multicast"),
   v4Range("240.0.0.0/4", "reserved"),
 ];
@@ -90,6 +95,9 @@ const BLOCKED_V6: readonly Range[] = [
   v6Range("64:ff9b:1::/48", "private"),
   v6Range("100::/64", "reserved"),
   v6Range("2001::/32", "reserved"),
+  v6Range("2001:2::/48", "benchmarking"),
+  v6Range("2001:db8::/32", "documentation"),
+  v6Range("3fff::/20", "documentation"),
   v6Range("fc00::/7", "unique-local"),
   v6Range("fe80::/10", "link-local"),
   v6Range("fec0::/10", "private"),

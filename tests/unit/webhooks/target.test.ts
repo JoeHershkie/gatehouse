@@ -135,3 +135,11 @@ test("a host with an empty label does not parse; one trailing dot is still a val
 test("a name with several trailing dots never reaches the resolver as unresolvable (T5)", async () => {
   assert.deepEqual(await checkTarget(new URL("http://localhost../"), none, fake), { ok: false, reason: "blocked" });
 });
+
+test("documentation, benchmarking, shared and reserved literals are refused at registration and delivery (T5)", async () => {
+  for (const raw of ["http://192.0.2.1/", "http://198.51.100.7/", "http://203.0.113.10/", "http://198.18.0.1/", "http://100.64.0.1/", "http://240.0.0.1/", "http://[2001:db8::1]/", "http://[::ffff:203.0.113.10]/"]) {
+    const r = await check(raw);
+    assert.deepEqual(r, { ok: false, reason: "blocked" }, raw);
+    assert.equal(acceptableAtRegistration(r), false, raw);
+  }
+});

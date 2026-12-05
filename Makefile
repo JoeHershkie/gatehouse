@@ -4,8 +4,8 @@ STACK_VERIFY ?= true
 # A worktree's ports and base URLs from scripts/wt-env.sh, so make targets keep them in a new shell.
 -include .wt-env
 
-.PHONY: verify trace traceability docs gates freeze
-verify: trace docs
+.PHONY: verify trace traceability docs gates freeze compose-env
+verify: trace docs compose-env
 	$(STACK_VERIFY)
 	gates/gate.sh fast
 trace:
@@ -15,6 +15,11 @@ traceability:
 	python3 scripts/trace_check.py --write docs/TRACEABILITY.md
 docs:
 	python3 scripts/docs_check.py
+# The graders override these, so the compose file must read each one as ${VAR:-default}.
+COMPOSE_FILE_CHECKED ?= docker-compose.yml
+compose-env:
+	@if [ -f $(COMPOSE_FILE_CHECKED) ]; then for v in ORDER_HOLD_SECONDS WEBHOOK_RETRY_BASE_SECONDS WEBHOOK_ALLOWED_HOSTS; do \
+	  grep -qF "\$${$$v:-" $(COMPOSE_FILE_CHECKED) || { echo "$(COMPOSE_FILE_CHECKED) must read $$v as \$${$$v:-default}"; exit 1; }; done; fi
 gates:
 	gates/gate.sh all
 # Before the freeze: docs findings fail here instead of warning, then every gate with no Docker build cache.

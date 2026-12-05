@@ -364,3 +364,21 @@ test("a seat freed by a cancel goes to the first person on the waitlist as a pen
   assert.deepEqual(promoted && { ...promoted, id: undefined }, { id: undefined, status: "pending", promo_code: null, discount_cents: 0, seats: ["A1"] });
   assert.deepEqual(await seatStatus(st.id), { A1: "held" });
 });
+
+test("an event cancel releases the redemptions and seats of its pending orders, and keeps those of paid ones", async () => {
+  const s = await shop(h.db);
+  const st = await seated(s, ["A1", "A2"]);
+  const pid = await promo(s, { code: "CANCELME" });
+  const pending = await actor(h.db);
+  const paidBuyer = await actor(h.db);
+  assert.equal((await order(pending, s.event.id, [{ ticket_type_id: st.id, seats: ["A1"] }], "CANCELME")).statusCode, 201);
+  const paid = await order(paidBuyer, s.event.id, [{ ticket_type_id: st.id, seats: ["A2"] }], "CANCELME");
+  assert.equal((await pay(paidBuyer, paid.json<Body>().order.id)).statusCode, 200);
+  assert.equal(await redeemed(pid), 2);
+  const res = await call(h.app, s.owner, "POST", `/api/orgs/${s.org.id}/events/${s.event.id}/cancel`);
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(await redeemed(pid), 1);
+  const left = await many<{ user_id: string }>(h.db, "SELECT user_id FROM promo_redemptions WHERE promo_code_id = $1", [pid]);
+  assert.deepEqual(left.map((r) => r.user_id), [paidBuyer.user.id]);
+  assert.deepEqual(await seatStatus(st.id), { A1: "available", A2: "available" });
+});

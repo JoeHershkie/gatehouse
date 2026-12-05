@@ -28,3 +28,7 @@
 
 ## Follow-up T4 (triage, 14:25; Gemini audit 14:15 item 7): loopback names that only resolve on some hosts
 - `http://localhost.localdomain/hook` is 201: the name is not on the internal list, and in the container it does not resolve, so registration accepts it as unresolvable. On many hosts it resolves to 127.0.0.1. Add `localhost.localdomain` and the `.localdomain` suffix to the names refused at registration (400), and the other `/etc/hosts` loopback aliases (`ip6-localhost`, `ip6-loopback`) if absent. Unit test in tests/unit/webhooks.
+
+## Follow-up T5 (triage, 16:05; Gemini audit 15:57 item 10; low): every trailing dot, and the special-use ranges
+- `names.ts` strips one trailing dot (`replace(/\.$/, "")`), so `http://localhost../` misses the internal-name check, is unresolvable, and registers with 201. Strip every trailing dot (or refuse a host with an empty label) before the name checks.
+- `address.ts` lets the documentation and other special-use IPv4 ranges through: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 (RFC 5737), 198.18.0.0/15 (benchmarking), 100.64.0.0/10 (shared address space) and 240.0.0.0/4 (reserved), if any of them is missing; their IPv6 counterpart 2001:db8::/32 too. Refuse them at registration and delivery like a private address. Unit tests for each.

@@ -203,3 +203,14 @@ Highest first. Tick the box and add the commit when done.
 | main (8311ec9, d439d59) | Events T1 and T2 landed; ambiguities line 138 changed by the lead | done (also closes testwritersec N6) |
 | transfers.done | Transfers done; ADR 0700 keeps holder_name | T1 still open (note added: update ADR 0700); 401 dispute is the testwriter's |
 | door.done (Twist 2) | Door twist 2 done | done; door T3 still open |
+| Gemini audit 15:57, item 1 | Polyglot and magic-byte-only covers | refused: same as 12:29 item 3 and 14:15 item 5 |
+| Gemini audit 15:57, item 2 | Moving a cancelled event to another team is 200 | refused: ambiguities.md (B7 reading, amended 15:40) allows a `team_id` PATCH that changes the team |
+| Gemini audit 15:57, item 3 | Transfer keeps the old holder_name | transfers T1 (in progress) |
+| Gemini audit 15:57, item 4 | Team member DELETE: (a) and (b) 403/400 before 404 | done in 8311ec9 (events T2, after the audit's build); (c) task: events T3 |
+| Gemini audit 15:57, item 5 | Made-up ticket id on a pending order is 409 | refused: ADR 0252; the conformance test of C-378 pins 409 |
+| Gemini audit 15:57, item 6 | Ids in the body: 404 against 403 and 400 | lead: same as testwritersec N3 (room question) |
+| Gemini audit 15:57, item 7 | Event cancel writes a 0 refund entry for a free order | refused: free orders are `paid`, and A5 (organiser confirmed) writes a 0 refund entry for a free order; cancel follows it |
+| Gemini audit 15:57, item 8 | Lockout at 10 failures, not 11 | refused: A1, organiser confirmed the 11th attempt is rate limited |
+| Gemini audit 15:57, item 9 | `/openapi.json` served outside `/api` | refused: the API document is a deliverable; it holds no secrets |
+| Gemini audit 15:57, item 10 | `localhost..` and RFC 5737 ranges at registration | task: webhooks T5 |
+| Gemini audit 15:57, item 11 | Unbounded login password reaches scrypt | task: identity T7 |

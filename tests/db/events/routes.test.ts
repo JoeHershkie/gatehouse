@@ -333,3 +333,14 @@ test("the OpenAPI document describes the event routes", async () => {
     assert.ok(paths.includes(p), p);
   }
 });
+
+test("ids and slugs no row can match (a NUL byte) are unknown, not invalid input", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const nul = "%00";
+  assert.equal((await call("GET", `/api/events/${nul}`)).status, 404);
+  assert.equal((await call("GET", `/api/orgs/${nul}/events`, s.owner)).status, 404);
+  assert.equal((await call("GET", `/api/orgs/${s.org.id}/events/a${nul}`, s.owner)).status, 404);
+  assert.equal((await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${nul}`, s.owner, { quantity: 1 })).status, 404);
+  assert.deepEqual(await call("GET", `/api/events?org=${nul}`), { status: 200, body: { items: [], next_cursor: null } });
+});

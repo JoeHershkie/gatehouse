@@ -25,6 +25,12 @@ function written<T>(row: T | undefined): T {
   return row;
 }
 
+function pathId(req: FastifyRequest, name: string): string {
+  const value = pathParams(req)[name] ?? "";
+  if (value.includes("\u0000")) throw notFound();
+  return value;
+}
+
 function refuseCancelled(event: EventRow): void {
   if (event.status === "cancelled") throw new ApiError("event_cancelled", "The event is cancelled");
 }
@@ -34,14 +40,14 @@ function eventWithTicketTypes(event: EventRow, ticketTypes: TicketTypeRow[]) {
 }
 
 async function memberOrg(req: FastifyRequest, ctx: AppContext): Promise<string> {
-  const { orgId = "" } = pathParams(req);
+  const orgId = pathId(req, "orgId");
   await requireMember(ctx.db, orgId, caller(req).id);
   return orgId;
 }
 
 async function memberEvent(req: FastifyRequest, ctx: AppContext): Promise<{ orgId: string; event: store.EventRowSeq }> {
   const orgId = await memberOrg(req, ctx);
-  const { eventId = "" } = pathParams(req);
+  const eventId = pathId(req, "eventId");
   const event = await store.findOrgEvent(ctx.db, orgId, eventId);
   if (!event) throw notFound();
   return { orgId, event };
@@ -124,7 +130,7 @@ async function createTicketType(req: FastifyRequest, reply: FastifyReply, ctx: A
 
 async function patchTicketType(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
   const { orgId, event: found } = await memberEvent(req, ctx);
-  const { ttId = "" } = pathParams(req);
+  const ttId = pathId(req, "ttId");
   if (!(await store.findEventTicketType(ctx.db, found.id, ttId))) throw notFound();
   const body = parse(PatchTicketTypeBody, req.body);
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start);
@@ -162,12 +168,13 @@ async function listPublicEvents(req: FastifyRequest, _reply: FastifyReply, ctx: 
   const slug = orgFilter(req.query);
   const scope = slug === null ? "public-events" : `public-events:${slug}`;
   const page = parsePage(req.query, scope);
+  if (slug?.includes("\u0000")) return { items: [], next_cursor: null };
   const rows = await store.listPublishedEvents(ctx.db, slug, page.afterSeq, page.limit + 1);
   return toPage(rows, page, scope, serializeEvent);
 }
 
 async function getPublicEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
-  const { eventId = "" } = pathParams(req);
+  const eventId = pathId(req, "eventId");
   const event = await store.findPublishedEvent(ctx.db, eventId);
   if (!event) throw notFound();
   return eventWithTicketTypes(event, await store.listTicketTypes(ctx.db, event.id));

@@ -6,16 +6,17 @@ The triage thread reads every `tasks/*.needs.md` (on main and in lane worktrees)
 
 Highest first. Tick the box and add the commit when done.
 
-- [ ] **413 on bodies over 1 MB resets the connection** (`src/app.ts`; C-047, C-082; reported by events N5, door 3, identity 5, testwriter, money and webhooks). Fastify answers 413 from `Content-Length` and closes the socket mid-upload, so 1 in 4 to 1 in 10 clients see `ECONNRESET` instead of the 413. Every JSON route is affected. Door already fixed the same race for multipart with a bounded drain (`drainingOnError` in `src/modules/door/upload.ts`); the same in the app shell, or a `bodyLimit` above 1 MB with the 1,048,576 check after reading, fixes it.
-- [ ] **Confirm or refuse the orders deviation** (orders.needs, ADR 0200): order creation now relies on the CHECK constraint inside one conditional counter UPDATE, and commits with `synchronous_commit = off`, to meet the C-536 p95. Triage recommends confirming: an UPDATE re-evaluates the CHECK on the latest row version under the row lock, so it cannot oversell, and the gates oversell race script proves it. The cost is that a hard crash can lose a pending hold already answered 201; a `docker compose restart` shuts Postgres down cleanly and loses nothing.
-- [ ] **Owner-only routes: role before sub-resource existence** (contract.md precedence; C-143). Today staff calling `DELETE /api/orgs/{orgId}/webhooks/{id}` with an id that does not exist get 404, because the webhook is looked up before the role check, as contract.md orders it. The conformance test passes only when it could create a real webhook (graders' env). Triage recommends amending contract.md: org membership (404) first, then the role for owner-only actions (403), then the sub-resource (404). A staff member is forbidden from the action whatever the id, and 403 everywhere leaks nothing about which ids exist. Affects webhooks, members, refunds, ledger and event cancel; name the lines in each lane's task file.
-- [ ] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
+- [x] (f74a75c) **413 on bodies over 1 MB resets the connection** (`src/app.ts`; C-047, C-082; reported by events N5, door 3, identity 5, testwriter, money and webhooks). Fastify answers 413 from `Content-Length` and closes the socket mid-upload, so 1 in 4 to 1 in 10 clients see `ECONNRESET` instead of the 413. Every JSON route is affected. Door already fixed the same race for multipart with a bounded drain (`drainingOnError` in `src/modules/door/upload.ts`); the same in the app shell, or a `bodyLimit` above 1 MB with the 1,048,576 check after reading, fixes it.
+- [x] (5bb37a5, confirmed) **Confirm or refuse the orders deviation** (orders.needs, ADR 0200): order creation now relies on the CHECK constraint inside one conditional counter UPDATE, and commits with `synchronous_commit = off`, to meet the C-536 p95. Triage recommends confirming: an UPDATE re-evaluates the CHECK on the latest row version under the row lock, so it cannot oversell, and the gates oversell race script proves it. The cost is that a hard crash can lose a pending hold already answered 201; a `docker compose restart` shuts Postgres down cleanly and loses nothing.
+- [x] (ambiguities.md; webhooks T2; triage filed identity T2 and money T1) **Owner-only routes: role before sub-resource existence** (contract.md precedence; C-143). Today staff calling `DELETE /api/orgs/{orgId}/webhooks/{id}` with an id that does not exist get 404, because the webhook is looked up before the role check, as contract.md orders it. The conformance test passes only when it could create a real webhook (graders' env). Triage recommends amending contract.md: org membership (404) first, then the role for owner-only actions (403), then the sub-resource (404). A staff member is forbidden from the action whatever the id, and 403 everywhere leaks nothing about which ids exist. Affects webhooks, members, refunds, ledger and event cancel; name the lines in each lane's task file.
+- [ ] Launch the money lane again for **money.md Follow-up T1** (staff 403 before the order or event lookup on refunds and cancel). The identity lane takes identity.md Follow-up T2 (the same rule for members) on its current run if it rereads its task file, otherwise relaunch it.
+- [x] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
 - [ ] Launch the gates lane again for **gates.md Follow-up T1** once its current run ends: conformance a second time under the graders' variables. Without it every webhook delivery, expiry and waitlist promotion test skips in the gate.
 - [ ] Launch a new lane **logsafety** (`tasks/logsafety.md`, ADR 0500-0509): a db test that no password, token, card number or webhook secret reaches the logs. Docs cites it in SECURITY.md.
-- [ ] **events.needs N1** (`src/app.ts`): Fastify's own 414 body for an over-long path parameter (`FST_ERR_MAX_PARAM_LENGTH`) breaks the error format on every route, and the fuzz pass will find it. Suggested: `frameworkErrors` (or a larger `maxParamLength`) answering 404 `not_found`.
+- [x] (frameworkErrors in src/app.ts) **events.needs N1** (`src/app.ts`): Fastify's own 414 body for an over-long path parameter (`FST_ERR_MAX_PARAM_LENGTH`) breaks the error format on every route, and the fuzz pass will find it. Suggested: `frameworkErrors` (or a larger `maxParamLength`) answering 404 `not_found`.
 - [ ] **events.needs N2** (`src/shared/route.ts`, `src/shared/access.ts`): a NUL byte in a path id is 400 in every lane (Postgres 22021). Suggested: `pathParams` throws `notFound()` for a value containing `\u0000`; then tell the events lane to drop its local `pathId` guard.
-- [ ] **identity.needs 2** (`docker-compose.yml`): `UV_THREADPOOL_SIZE: "16"` in the app service environment. scrypt logins queue behind 4 libuv threads (shared with webhook DNS) under the 50-client p95 load.
-- [ ] Readings to append to `docs/spec/ambiguities.md` as decided (none needs a room question):
+- [x] **identity.needs 2** (`docker-compose.yml`): `UV_THREADPOOL_SIZE: "16"` in the app service environment. scrypt logins queue behind 4 libuv threads (shared with webhook DNS) under the 50-client p95 load.
+- [x] Readings to append to `docs/spec/ambiguities.md` as decided (none needs a room question):
   - C-431 `imported` is the integer count of tickets created.
   - C-454/C-455 the header names `email`, `name`, `ticket_type` once each, any order and case, extra columns allowed; missing or wrong header 400 `validation_error`.
   - CSV import and cover upload on a cancelled event: 409 `event_cancelled`; allowed on a draft.
@@ -23,7 +24,7 @@ Highest first. Tick the box and add the commit when done.
   - Refund precedence (money.needs 4) and waitlist join precedence (orders.needs 1), as written in those files.
 - [ ] Low: **testwriter.needs 4** (`package.json`): use `tests/conformance/lib/reporter.ts` in `test:conformance` and `test:conformance:fast`, one line per failure.
 - [ ] Low: **money.needs 2** shared `buildPaidOrder`/`buildPendingOrder` in `src/shared/builders.ts`; **money.needs 3** one shared Idempotency-Key validator in `src/shared/` for orders and refunds (1 to 255 printable ASCII, else 400), so the two routes cannot drift.
-- [ ] Pending Joey: webhooks.needs 3, whether a host that does not resolve is 400 at registration (asked in the project thread).
+- [x] (organiser: either is fine; accepted, webhooks T1) Pending Joey: webhooks.needs 3, whether a host that does not resolve is 400 at registration (asked in the project thread).
 
 ## Entries
 
@@ -50,7 +51,7 @@ Highest first. Tick the box and add the commit when done.
 | testwriter.needs 3 | Docker-backed checks | info for whoever reads gate output |
 | testwriter.needs readings | 24 h token, idempotency 24 h, delivery-time DNS block | taken by docs |
 | webhooks.needs 2 | Webhook readings | taken by docs |
-| webhooks.needs 3 | Unresolvable host at registration | asked Joey; lead flips ambiguities.md if he agrees, then a webhooks task |
+| webhooks.needs 3 | Unresolvable host at registration | done: organiser answer, accepted at registration (b6373bd), webhooks T1 (dcbfc56) |
 | gate (triage land, 11:50) | Flaky `tests/db/identity/orgs.test.ts` last-owner race | task: identity.md Follow-up T1 |
 | docs thread (11:52) | SECURITY.md has no test that secrets stay out of logs | task: new lane logsafety (`tasks/logsafety.md`) |
 | events.needs N5; door.needs 3; identity.needs 5; testwriter, money, webhooks reports | 413 connection reset on bodies over 1 MB | lead (src/app.ts) |
@@ -65,3 +66,6 @@ Highest first. Tick the box and add the commit when done.
 | testwriter.needs 6 | HARNESS.md names docs/audit and tests/holdout before they exist | info: both appear when the holdout lands (docs/audit/holdout.md) and at the freeze copy |
 | testwriter.needs readings | C-207 two owners at once, and the rest | C-207 added to identity.md Follow-up T1; the rest taken by docs; lead (ambiguities.md) |
 | webhooks.needs 1 | ADR 0350 index row | done by triage, with 0200, 0250 and 0400 |
+| ambiguities.md (12:13) | Owner-only sub-resource precedence also applies to members, refunds and cancel | task: identity.md Follow-up T2, money.md Follow-up T1 |
+| testwriter.needs (12:15) | Order creation p95 1.7 s at 881fd6f; mutual demotion `[200, 'forbidden']` | pending remeasure after 7b95e09; identity T1 |
+| orders.done.md | Lane done, deviation confirmed by lead | info |

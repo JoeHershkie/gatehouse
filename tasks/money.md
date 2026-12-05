@@ -11,3 +11,6 @@
   - Ledger entries are insert-only (a trigger enforces it). `summary` covers the whole org whatever page is returned; it is on the p95 path with 5,000 entries, so compute it in one aggregate query.
   - Event cancel, in one transaction: void every non-void ticket (checked-in included), refund each paid order (one entry and one `order.refunded` per order, order ends `refunded`), cancel pending orders and drop their holds, clear the waitlist, set status `cancelled`, then enqueue `event.cancelled`. No waitlist promotion. Drafts and started events can be cancelled; a second cancel is 409 `event_cancelled`.
 - ADR: 0250-0299
+
+## Follow-up T1 (from triage, docs/spec/ambiguities.md "Owner-only routes on a sub-resource")
+- `POST /api/orgs/{orgId}/orders/{orderId}/refunds` (`src/modules/money/refunds.ts`) and `POST /api/orgs/{orgId}/events/{eventId}/cancel` (`src/modules/money/cancel.ts`): staff get 403 `forbidden` whether or not the order or event exists. Today both look the sub-resource up before `requireOwner`, so staff naming an id that does not exist get 404. Order: membership (404), then role (403), then the order or event in this org (404), then the body (400). Add a database test for each route with staff and a made-up id that fails before the change. Same Owns as above.

@@ -1,17 +1,25 @@
 # testwritersec: done
 
-Suite landed on main at 52735d2 (first suite land 0242ffd). `tests/conformance/tenancy/`, 139 tests, all passing against a stack built from 52735d2 (47 s, concurrency 4 per file). `uncovered_at_most` stays 0 (trace_check: 571 of 571 active clauses tested).
+First suite land 0242ffd (v1 routes). Twist 1 and Twist 2 extension landed at c118225 and after (see the git log of `tests/conformance/tenancy/`). `uncovered_at_most` stays 0 (trace_check: 852 of 852 active clauses tested).
 
-What it proves, for every route in SPEC.md (38, from one route table in `routes.ts`):
-- unauthenticated.test.ts: no token, a garbage token, a forged token, a logged-out token, Basic auth and a bare token without `Bearer` are each 401 `unauthenticated`, on real ids and on ids that do not exist, and the org's full state (snapshot over org, members, events, ticket types, attendees, orders, ledger, webhooks) is unchanged.
-- outsiders.test.ts: on every org route, another org's owner and staff, an attendee who bought from the org and a stranger get 404 `not_found` and nothing changes; then the allowed role (staff on staff routes, owner on owner-only routes) succeeds.
-- staff.test.ts: staff get 403 `forbidden` on every owner-only route, and nothing changes.
-- cross-path.test.ts: on every nested route, org A's ids under org B's path and the reverse are 404 for each org's owner and for a user who owns both orgs.
-- order-routes.test.ts: on pay and cancel, the org's owner and staff get 403 and everyone else gets 404; on GET, the buyer and the org's owner and staff read the order and everyone else gets 404.
-- precedence.test.ts: 401 before 404 and 400; 404 before 403, 400 and 409 for non-members; 403 before 400 and 409 for staff; 400 before 409 for owners and buyers; for staff on owner-only sub-resources, 403 when the sub-resource exists and 404 when it is missing or belongs to another org.
-- escalation.test.ts: staff cannot add, promote, demote or remove anyone (themselves included); non-members cannot add themselves; a removed member loses every org route at once; a demoted owner loses owner actions at once; roles hold per org; body fields (`org_id`, `event_id`, `user_id`, `owner_id`, `role`, `status`) cannot move or assign anything.
-- isolation.test.ts: every list (orgs, members, events, org orders, ledger and summary, attendees, CSV export, webhooks, /me/orders, /me/tickets, public events with `?org=`) holds only its own rows, and query parameters naming another org or user do not widen it; drafts and cancelled events are 404 on public routes and for orders and waitlists; foreign ticket types, ticket codes and refund tickets are refused without side effects; order and refund idempotency keys are per user; waitlist entries are per user.
-- indistinguishable.test.ts: a refusal for another org's real ids has the same status, code and message as one for ids that do not exist.
+Run on a stack built from c118225 with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 267 pass, 1 fails (an app finding, below), about 100 s with `--test-concurrency=2`.
 
-Stubs: none. Assumptions A1 to A4 are in tasks/testwritersec.needs.md (the lead confirmed them in T1).
-Not covered here: expired tokens (24 h; there is no hook to shorten them).
+## What it proves
+
+Every authenticated route in SPEC.md and both addenda (50, one table in `routes.ts`: v1 routes, the 7 team routes, the 3 promo code routes and the 2 ticket holder routes) runs through:
+- unauthenticated.test.ts: no token, a garbage, forged or logged-out token, Basic auth and a bare token are 401 on real and unknown ids, and the org (snapshot over org, members, events, ticket types, attendees, promo codes, teams and team members, orders, ledger, webhooks) is unchanged.
+- outsiders.test.ts, staff.test.ts, cross-path.test.ts, indistinguishable.test.ts, order-routes.test.ts, holders.test.ts: another org's owner and staff, an attendee and a stranger get 404 on every org route; staff get 403 on every owner-only route (team create, rename, move, delete and membership included); one org's ids under another org's path are 404, also for an owner of both; refusals for another org's ids match those for unknown ids; on the two ticket routes, everyone but the holder (the event org's owner and staff included) gets 404.
+- team-matrix.test.ts (Addendum A): 13 positions (owner, an owner in a team, staff in no team, member and lead of the event's team, an ancestor, a descendant, a sibling and an apart team) on 19 event-scoped routes for an event in a team and in none, and on 23 org routes, each cell asserting 2xx, 403 or 404 per ambiguities.md "Event access by role, cell by cell", with a "nothing changed" check after every refused write.
+- escalation-teams.test.ts: members and leads cannot join, create, rename, move or delete teams above or beside them; staff in no team cannot join a team; another org's users and teams are 404; body fields naming another org or team are ignored.
+- codes.test.ts (Addendum B): after two transfers, 9 callers (new holder, previous holder, buyer, owner, staff in no team, staff covering and not covering, another org's owner, an outsider) on the ticket, transfer, order, my orders, my tickets, attendees, CSV and check-in routes: a code appears only for its holder, and owners and staff get one only through check-in; email case variants match the holder.
+- fanout.test.ts: an event's transfer, check-in, payment, refunds and cancel reach the owner's webhook and the event's lead, never a sibling team's lead or another org, and no payload holds a code. Skipped unless `WEBHOOK_ALLOWED_HOSTS` is set.
+- addendum-b.test.ts: promo codes of another event or org are 404 under this event and never redeem here; seat maps are public only for published events and this event's ticket types.
+- precedence.test.ts, precedence-addenda.test.ts: 401, 404, 403, 400, 409 on every route family, including staff in a team on an uncovered event (404 before everything) and transfers (404, then 400, then 409).
+- escalation.test.ts, isolation.test.ts: as before (v1 role changes, list isolation, idempotency keys per user).
+
+## Failing on main (app findings, in tasks/testwritersec.needs.md N6)
+- C-052 C-632: staff who may not manage a team get 403, not 404, removing a user who is not in the team.
+
+## Stubs and limits
+- No stubs. Assumptions A1 to A7 and the open question N3 (precedence of ids in the body) are in tasks/testwritersec.needs.md.
+- Not covered here: expired tokens (24 h, no hook to shorten them).

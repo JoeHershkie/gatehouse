@@ -2,7 +2,7 @@ import { many, one, withTx, type Client, type Pool, type Queryable } from "../..
 import type { Worker } from "../../shared/route.ts";
 import { lockTicketTypes, releaseHolds } from "./inventory.ts";
 
-export const SWEEP_INTERVAL_MS = 1000;
+export const SWEEP_INTERVAL_MS = 200;
 const SWEEP_BATCH = 200;
 
 export async function expireLockedOrders(db: Queryable, orderIds: readonly string[], holdSeconds: number): Promise<void> {

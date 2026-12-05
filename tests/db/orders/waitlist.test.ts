@@ -161,3 +161,43 @@ test("waitlist routes 404 for a ticket type of another event", async () => {
   assert.equal((await call(h.app, a, "GET", `${wl(s, other.id)}/me`)).statusCode, 404);
   assert.equal((await call(h.app, a, "DELETE", wl(s, other.id))).statusCode, 404);
 });
+
+test("joining reclaims a hold that is due but not yet swept, so the type is not sold out", async () => {
+  const s = await soldOut();
+  await backdate(h.db, s.holdId);
+  const res = await call(h.app, await actor(h.db), "POST", wl(s));
+  assert.equal(res.statusCode, 409);
+  assert.equal(errorCode(res), "not_sold_out");
+  const hold = await one<{ status: string }>(h.db, "SELECT status FROM orders WHERE id = $1", [s.holdId]);
+  assert.equal(hold?.status, "expired");
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 0, issued: 0 });
+});
+
+test("a due hold reclaimed by a join goes to the people already waiting first", async () => {
+  const s = await soldOut();
+  const first = await actor(h.db);
+  assert.equal((await call(h.app, first, "POST", wl(s))).statusCode, 201);
+  await backdate(h.db, s.holdId);
+  const res = await call(h.app, await actor(h.db), "POST", wl(s));
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(res.json(), { position: 1 });
+  const promoted = await ordersOf(first);
+  assert.equal(promoted.length, 1);
+  assert.equal(promoted[0]?.status, "pending");
+});
+
+test("waitlist/me answers a ticket type of a draft or cancelled event exactly like an unknown one", async () => {
+  const a = await actor(h.db);
+  const unknown = await call(h.app, a, "GET", `/api/events/${(await shop(h.db)).event.id}/ticket-types/nope/waitlist/me`);
+  assert.equal(unknown.statusCode, 404);
+  for (const status of ["draft", "cancelled"] as const) {
+    const s = await shop(h.db, { status });
+    const res = await call(h.app, a, "GET", `${wl(s)}/me`);
+    assert.equal(res.statusCode, 404, status);
+    assert.deepEqual(res.json(), unknown.json(), status);
+  }
+  const open = await shop(h.db);
+  const notOnList = await call(h.app, a, "GET", `${wl(open)}/me`);
+  assert.equal(notOnList.statusCode, 404);
+  assert.deepEqual(notOnList.json(), unknown.json());
+});

@@ -114,7 +114,7 @@ flowchart TB
 
 ## Data model
 
-Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A and `003_addendum_b.sql` for Addendum B; columns `seq`, used for ordering and cursors, are left out).
+Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A and `003_addendum_b.sql` for Addendum B; columns `seq`, used for ordering and cursors, are left out). `004_created_at_insert_time.sql` changes no shape: it makes every `created_at` default to the moment the row is inserted (`clock_timestamp()`), so a list in `seq` order is also in `created_at` order when transactions overlap.
 
 ```mermaid
 erDiagram

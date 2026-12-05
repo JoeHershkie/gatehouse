@@ -58,16 +58,21 @@ async function seed(): Promise<Seed> {
   const buyers = await pool(CLIENTS, CLIENTS, (i) => register({ name: `Load Buyer ${i}` }));
   const orderIds = await pool(CLIENTS, PAID_ORDERS, async (i) => {
     const b = buyers[i % CLIENTS] as Account;
-    const o = expectOk(
-      await api<OrderBody>("POST", `/api/events/${bigE.ev.id}/orders`, {
-        token: b.token,
-        idem: key(),
-        body: { items: [{ ticket_type_id: bigE.tt.id, quantity: TICKETS_PER_ORDER }] },
-      }),
-      201,
-    );
-    expectOk(await api<OrderBody>("POST", `/api/orders/${o.order.id}/pay`, { token: b.token, body: { card_number: "4242424242424242" } }));
-    return o.order.id;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const o = expectOk(
+        await api<OrderBody>("POST", `/api/events/${bigE.ev.id}/orders`, {
+          token: b.token,
+          idem: key(),
+          body: { items: [{ ticket_type_id: bigE.tt.id, quantity: TICKETS_PER_ORDER }] },
+        }),
+        201,
+      );
+      const paid = await api<OrderBody>("POST", `/api/orders/${o.order.id}/pay`, { token: b.token, body: { card_number: "4242424242424242" } });
+      if (paid.status === 409 && paid.err?.code === "invalid_order_state") continue;
+      expectOk(paid);
+      return o.order.id;
+    }
+    return assert.fail("five orders in a row expired before they could be paid; ORDER_HOLD_SECONDS is too short for this machine");
   });
   return { owner, orgId: org.id, big: bigE.ev, buyEvent: buyE.ev, buyTtId: buyE.tt.id, buyers, orderIds };
 }

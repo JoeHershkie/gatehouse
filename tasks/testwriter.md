@@ -12,3 +12,6 @@
   - Webhook tests start a receiver on the host and register it as `http://host.docker.internal:<port>/...` against a stack started with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`; the app container maps that name to the host.
   - Every test creates its own users, orgs and events (unique emails and slugs) and passes in any order and in parallel.
 - ADR: 0450-0499
+
+## Follow-up T1 (lead, 12:37): C-143 on a webhook that exists
+- docs/spec-disputes/triage.md is right. In `tests/conformance/lib/routes.ts`, `tenant()` keeps the placeholder webhook id when `WEBHOOK_ALLOWED_HOSTS` is empty, so "staff get 403 forbidden on every owner-only route" sends staff to a webhook that does not exist and expects 403. By SPEC.md's order (401, 404, 403, 400, 409) that request is a 404, as C-052 and "C-132 staff managing webhooks get 403" already assert. Have `tenant()` always create a real webhook: the allowed host when one is set, otherwise a made-up unresolvable public-looking host such as `https://hooks.gatehouse-test.example/x` (ambiguities.md: registration accepts a host that does not resolve). Staff on that real webhook get 403. Bundle with the C-530 dispute.

@@ -56,6 +56,22 @@ describe("order expiry", { concurrency: true }, () => {
     assert.equal(res.status, 201, `${res.req} -> ${res.status} ${res.text}`);
   });
 
+  test("C-353 C-273 remaining counts the units back once expires_at has passed, without any read of the order", async (t) => {
+    const h = await heldOrder(t);
+    if (!h) return;
+    await until(h.expiresAt + 1000);
+    assert.equal(await remaining(h.w), 5);
+  });
+
+  test("C-353 C-273 a public read of the event after expires_at shows the released units", async (t) => {
+    const h = await heldOrder(t);
+    if (!h) return;
+    await until(h.expiresAt + 1000);
+    const pub = await api<{ ticket_types: { id: string; remaining: number }[] }>("GET", `/api/events/${h.w.event.id}`);
+    assert.equal(pub.status, 200, `${pub.req} -> ${pub.status}`);
+    assert.equal(pub.body.ticket_types.find((x) => x.id === h.w.tt.id)?.remaining, 5);
+  });
+
   test("C-352 the expired status is reached without the buyer reading the order", async (t) => {
     const h = await heldOrder(t);
     if (!h) return;

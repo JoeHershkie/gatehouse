@@ -310,6 +310,20 @@ describe("login rate limit", () => {
     expectError(await loginReq(ghost, "wrong-password-11"), 429, "rate_limited");
   });
 
+  test("C-190 C-191 successful logins never count toward the limit", async () => {
+    const a = await register();
+    for (let i = 0; i < 15; i++) expectStatus(await loginReq(a.email, a.password), 200);
+    await failTimes(a.email, 9);
+    for (let i = 0; i < 5; i++) expectStatus(await loginReq(a.email, a.password), 200);
+    expectError(await loginReq(a.email, "wrong-password-10"), 401, "unauthenticated");
+  });
+
+  test("C-190 C-191 30 concurrent logins with the right password all succeed", async () => {
+    const a = await register();
+    const results = await Promise.all(Array.from({ length: 30 }, () => loginReq(a.email, a.password)));
+    for (const r of results) expectStatus(r, 200);
+  });
+
   test("C-193 a limited email does not block that user's existing tokens", async () => {
     const a = await register();
     await failTimes(a.email, 10);

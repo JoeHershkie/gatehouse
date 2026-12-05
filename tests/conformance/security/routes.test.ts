@@ -17,6 +17,14 @@ describe("route access from outside", () => {
     for (const r of protectedRoutes) expectError(await call(r, { ids: t.ids }), 401, "unauthenticated");
   });
 
+  test("C-039 C-052 without a token, ids that do not exist or are not ids (one over 300 characters) still get 401 on every non-public route", async () => {
+    const junk = ["00000000-0000-4000-8000-00000000abcd", "not-an-id", "x".repeat(400), "%00"];
+    for (const j of junk) {
+      const ids: Ids = { orgId: j, eventId: j, ttId: j, orderId: j, userId: j, webhookId: j };
+      for (const r of protectedRoutes) expectError(await call(r, { ids }), 401, "unauthenticated");
+    }
+  });
+
   test("C-040 C-156 C-158 C-166 C-168 C-170 C-216 C-219 C-301 C-304 C-307 C-369 C-376 C-430 C-435 C-490 C-497 every non-public route returns 401 with a malformed or forged token", async () => {
     const t = await tenant();
     for (const r of protectedRoutes) {

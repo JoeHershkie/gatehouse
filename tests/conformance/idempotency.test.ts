@@ -124,6 +124,15 @@ describe("order idempotency keys", () => {
     assert.equal(await remaining(w), 99);
   });
 
+  test("C-337 C-313 the same key with a different body that could not be filled is still 409 idempotency_conflict, not sold_out", async () => {
+    const w = await world({ tt: { quantity: 2 } });
+    const k = key();
+    expectOk(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }], k), 201);
+    expectError(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }], k), 409, "idempotency_conflict");
+    assert.equal((await myOrders(w.buyer.token)).length, 1);
+    assert.equal(await remaining(w), 1);
+  });
+
   test("C-337 the same key on another event's order is 409 idempotency_conflict", async () => {
     const w = await world();
     const ev2 = await createEvent(w.owner.token, w.org.id);

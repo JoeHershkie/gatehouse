@@ -129,6 +129,34 @@ describe("CSV attendee import", () => {
     assert.deepEqual(res.errors.map((e) => e.row), [1]);
   });
 
+  test("C-463 C-555 a NUL byte in a row's email or ticket type makes that row invalid; the file is never a 5xx", async () => {
+    const w = await world({ tt: { quantity: 10 } });
+    const good = email("ok");
+    const rows = [
+      [good, "Valid", w.tt.name],
+      [`nul\u0000${email()}`, "Nul Email", w.tt.name],
+      [email(), "Nul Type", `${w.tt.name}\u0000`],
+    ];
+    const res = expectOk(await importCsv(w.owner.token, w.org.id, w.event.id, csvText(rows)));
+    assert.equal(res.imported, 1);
+    assert.deepEqual(res.errors.map((e) => e.row).sort((x, y) => x - y), [2, 3]);
+    assert.deepEqual((await attendees(w)).map((t) => t.holder_email.toLowerCase()), [good.toLowerCase()]);
+  });
+
+  test("C-555 a NUL byte in a row's name is a row error or stored, never a 5xx", async () => {
+    const w = await world({ tt: { quantity: 10 } });
+    const res = await importCsv(w.owner.token, w.org.id, w.event.id, csvText([[email(), "Nul\u0000Name", w.tt.name], [email(), "Fine", w.tt.name]]));
+    assert.ok(res.status < 500, `${res.req} -> ${res.status} ${res.text.slice(0, 200)}`);
+    if (res.status === 200) {
+      const body = res.body;
+      assert.equal(body.imported + body.errors.length, 2, "each row is imported or reported");
+      assert.ok(body.imported >= 1, "the valid row is imported");
+    } else {
+      expectError(res, 400);
+    }
+    expectOk(await api("GET", `/api/orgs/${w.org.id}/events/${w.event.id}/attendees`, { token: w.owner.token }));
+  });
+
   test("C-456 a ticket type name from another event is an invalid row", async () => {
     const w = await world({ tt: { quantity: 10 } });
     const ev2 = await createEvent(w.owner.token, w.org.id);

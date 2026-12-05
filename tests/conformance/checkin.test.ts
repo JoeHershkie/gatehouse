@@ -108,6 +108,20 @@ describe("check-in", () => {
     expectError(res, res.status);
   });
 
+  test("C-447 C-555 a code with a NUL or other control character is 400 or 404, never 5xx, and checks nothing in", async () => {
+    const w = await world();
+    const [t] = await boughtTickets(w);
+    const code = String(t?.code);
+    for (const bad of [`${code}\u0000`, `\u0000${code}`, `${code.slice(0, 4)}\u0000${code.slice(4)}`, "\u0000", `${code}\u0001`, `${code}\n`]) {
+      const res = await checkIn(w.staff.token, w, { code: bad });
+      assert.ok(res.status === 400 || res.status === 404, `${res.req} with code ${JSON.stringify(bad)}: expected 400 or 404, got ${res.status} ${res.text.slice(0, 200)}`);
+      expectError(res, res.status);
+    }
+    const items = await listAll<Ticket>(`/api/orgs/${w.org.id}/events/${w.event.id}/attendees`, w.staff.token);
+    assert.equal(items.find((x) => x.id === t?.id)?.status, "valid");
+    expectOk(await checkIn(w.staff.token, w, { code }));
+  });
+
   test("C-442 C-428 a checked-in ticket shows checked_in with checked_in_at in the attendee list", async () => {
     const w = await world();
     const [t, other] = await boughtTickets(w, 2);

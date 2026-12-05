@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { api, expectError, expectOk } from "../lib/http.ts";
 import type { Res } from "../lib/http.ts";
-import { eventBody, key, order, register, slug, ticketTypeBody, world } from "../lib/fixtures.ts";
+import { createEvent, createTicketType, eventBody, key, order, register, slug, ticketTypeBody, world } from "../lib/fixtures.ts";
 import type { Event, Order, OrderBody, TicketType, User, World } from "../lib/fixtures.ts";
 import { stillHealthy } from "../lib/routes.ts";
 
@@ -208,6 +208,52 @@ describe("malformed input", () => {
     const patched = expectOk(await api<{ event: Event }>("PATCH", `/api/orgs/${other.org.id}/events/${other.event.id}`, { token: other.owner.token, body: { status: "cancelled", org_id: org.org.id } }));
     assert.equal(patched.event.status, "published");
     assert.equal(patched.event.org_id, other.org.id);
+  });
+
+  test("C-555 C-038 malformed JSON sent to a route that takes no body is 400 validation_error and the action does not happen", async () => {
+    const w = await world();
+    const draft = await createEvent(w.owner.token, w.org.id);
+    await createTicketType(w.owner.token, w.org.id, draft.id);
+    const pending = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
+    const cases: Target[] = [
+      { method: "POST", path: `/api/orgs/${w.org.id}/events/${draft.id}/publish`, token: w.owner.token },
+      { method: "POST", path: `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, token: w.owner.token },
+      { method: "POST", path: `/api/orders/${pending.order.id}/cancel`, token: w.buyer.token },
+      { method: "POST", path: "/api/auth/logout", token: w.buyer.token },
+    ];
+    for (const t of cases) {
+      for (const raw of ['{"a": ', "not json", "{'a':1}"]) expectError(await send(t, raw), 400, "validation_error");
+    }
+    const ev = (id: string) => api<{ event: Event }>("GET", `/api/orgs/${w.org.id}/events/${id}`, { token: w.owner.token });
+    assert.equal(expectOk(await ev(draft.id)).event.status, "draft");
+    assert.equal(expectOk(await ev(w.event.id)).event.status, "published");
+    assert.equal(expectOk(await api<{ order: Order }>("GET", `/api/orders/${pending.order.id}`, { token: w.buyer.token })).order.status, "pending");
+    expectOk(await api("GET", "/api/me", { token: w.buyer.token }));
+  });
+
+  test("C-019 C-555 an empty body or {} sent as application/json to a route that takes no body is accepted", async () => {
+    const w = await world();
+    const drafts = [await createEvent(w.owner.token, w.org.id), await createEvent(w.owner.token, w.org.id)];
+    for (const d of drafts) await createTicketType(w.owner.token, w.org.id, d.id);
+    const orders = [
+      await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]),
+      await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]),
+    ];
+    const extra = await register();
+    const second = await register();
+    const raws = ["", "{}"];
+    for (const [i, raw] of raws.entries()) {
+      const d = drafts[i]?.id ?? "";
+      const pub = await send({ method: "POST", path: `/api/orgs/${w.org.id}/events/${d}/publish`, token: w.owner.token }, raw);
+      assert.equal(pub.status, 200, `${pub.req} with body ${JSON.stringify(raw)} -> ${pub.status} ${pub.text.slice(0, 200)}`);
+      const o = orders[i]?.order.id ?? "";
+      const can = await send({ method: "POST", path: `/api/orders/${o}/cancel`, token: w.buyer.token }, raw);
+      assert.equal(can.status, 200, `${can.req} with body ${JSON.stringify(raw)} -> ${can.status} ${can.text.slice(0, 200)}`);
+      const who = i === 0 ? extra : second;
+      const out = await send({ method: "POST", path: "/api/auth/logout", token: who.token }, raw);
+      assert.equal(out.status, 204, `${out.req} with body ${JSON.stringify(raw)} -> ${out.status} ${out.text.slice(0, 200)}`);
+      expectError(await api("GET", "/api/me", { token: who.token }), 401, "unauthenticated");
+    }
   });
 
   test("C-047 C-082 a JSON body over 1 MB is 413 payload_too_large on every JSON body route", async () => {

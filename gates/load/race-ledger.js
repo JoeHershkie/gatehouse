@@ -3,16 +3,26 @@
 // tickets (each refund sent three times: twice with one key, once with another) while buyers create
 // new orders; then, all at once, the new orders are paid while the owner refunds more tickets,
 // including refunds that name an already-void ticket and must refund nothing.
+// The ticket type has a fee, the event a tax rate (chosen so one price rounds a half cent up), and each
+// buyer's first order uses a percent promo code, so tickets differ in what they cost.
 // Invariants: summary gross equals the total of every order whose payment succeeded, refunded equals
-// the price of every ticket a successful refund voided, net = gross - refunded, the summary equals
-// the sums of the ledger items, one payment entry per paid order, no ticket refunded twice, order
-// statuses follow their void tickets, and remaining = quantity - live tickets - pending holds.
+// price_paid + tax of every ticket a successful refund voided, net = gross - refunded, fees_cents is the
+// fee of every paid ticket (refunds keep fees), tax_cents the tax of every paid ticket not refunded, the
+// summary equals the sums of the ledger items, one payment entry per paid order, no ticket refunded
+// twice, every order's money fields and every ticket's price_paid, fee, tax and refunded_cents equal the
+// prices computed here, order statuses follow their void tickets, and remaining = quantity - live
+// tickets - pending holds.
 import {
   raceThresholds, round, invariants, noServerErrors, register, createOrg, publishedEvent, orderReq,
   payReq, rq, send, must, batch, json, errorCode, remainingByType, listAll, uid, shuffle, randInt, SetupError,
+  refundReq, createPromo,
 } from './lib/api.js';
+import { priceTicket, refundOf, sum } from './lib/money.js';
 
-const PRICE = 1000;
+const PRICE = 899;
+const FEE = 105;
+const BPS = 1250;
+const PROMO = { discount_type: 'percent', discount_value: 10 };
 const QTY = 60;
 const FIRST = 8;
 const SECOND = 10;
@@ -31,27 +41,27 @@ export function setup() {
   return { owner: register('ledger-owner'), buyers };
 }
 
-function refundReq(owner, orgId, orderId, ticketIds, key) {
-  return rq('POST', `/orgs/${orgId}/orders/${orderId}/refunds`, { ticket_ids: ticketIds }, owner.token, {
-    headers: { 'Idempotency-Key': key }, name: 'refund',
-  });
-}
-
 export default function (ctx) {
   round('ledger', () => {
     const { owner, buyers } = ctx;
     const org = createOrg(owner);
-    const { event, types } = publishedEvent(owner, org.id, [{ price_cents: PRICE, quantity: QTY, max_per_order: 10 }]);
+    const { event, types } = publishedEvent(owner, org.id, [{ price_cents: PRICE, fee_cents: FEE, quantity: QTY, max_per_order: 10 }], { tax_rate_bps: BPS });
     const tt = types[0];
+    const promo = createPromo(owner, org.id, event.id, Object.assign({ code: `LDG-${uid().slice(-8)}` }, PROMO));
+    const plain = priceTicket(PRICE, FEE, BPS, null);
+    const discounted = priceTicket(PRICE, FEE, BPS, PROMO);
+    const unitOf = {};
+    const ticketOrder = {};
     const buyerOf = {};
     const paidTotals = {};
 
     // Phase 1: paid orders to refund later.
-    const firstWants = Array.from({ length: FIRST }, (_, i) => ({ buyer: buyers[i % buyers.length], q: randInt(1, 3) }));
-    const created = batch(firstWants.map((w) => orderReq(w.buyer, event.id, [{ ticket_type_id: tt.id, quantity: w.q }])));
+    const firstWants = Array.from({ length: FIRST }, (_, i) => ({ buyer: buyers[i % buyers.length], q: randInt(1, 3), promo: i < buyers.length }));
+    const created = batch(firstWants.map((w) => orderReq(w.buyer, event.id, [{ ticket_type_id: tt.id, quantity: w.q }], undefined, w.promo ? promo.code : undefined)));
     const first = created.map((r, i) => {
       const o = must(r, 201, 'phase 1 order').order;
       buyerOf[o.id] = firstWants[i].buyer;
+      unitOf[o.id] = firstWants[i].promo ? discounted : plain;
       return o;
     });
     const paid1 = batch(first.map((o) => payReq(buyerOf[o.id], o.id)));
@@ -59,6 +69,7 @@ export default function (ctx) {
     paid1.forEach((r, i) => {
       const b = must(r, 200, 'phase 1 pay');
       ticketsOf[first[i].id] = (b.tickets || []).map((t) => t.id);
+      for (const t of b.tickets || []) ticketOrder[t.id] = first[i].id;
       paidTotals[first[i].id] = b.order.total_cents;
       if (ticketsOf[first[i].id].length !== firstWants[i].q) throw new SetupError(`phase 1 pay issued ${ticketsOf[first[i].id].length} tickets for ${firstWants[i].q} units`);
     });
@@ -88,6 +99,7 @@ export default function (ctx) {
       if (phase2[i].kind === 'order' && r.status === 201) {
         const o = json(r).order;
         buyerOf[o.id] = phase2[i].w.buyer;
+        unitOf[o.id] = plain;
         second.push(o);
       }
     });
@@ -121,7 +133,7 @@ export default function (ctx) {
     let badAmount = 0;
     let badSet = 0;
     for (const rf of refundList) {
-      if (rf.amount !== PRICE * rf.ids.length) badAmount++;
+      if (rf.amount !== sum(rf.ids, (id) => (ticketOrder[id] ? refundOf(unitOf[ticketOrder[id]]) : NaN))) badAmount++;
       if (rf.ids.length !== rf.asked.length || rf.asked.some((id) => !rf.ids.includes(id))) badSet++;
       for (const id of rf.ids) {
         if (voidedByRefund[id]) doubleVoid++;
@@ -140,13 +152,34 @@ export default function (ctx) {
     for (const e of ledger.items) if (e.type === 'payment') paymentsPerOrder[e.order_id] = (paymentsPerOrder[e.order_id] || 0) + 1;
     const expectedGross = Object.values(paidTotals).reduce((n, v) => n + v, 0);
     const expectedRefunded = refundList.reduce((n, rf) => n + rf.amount, 0);
+    const voidedIds = Object.keys(voidedByRefund);
+    const refundedByTickets = sum(voidedIds, (id) => refundOf(unitOf[ticketOrder[id]]));
 
     let statusMismatch = 0;
     let liveTickets = 0;
     let pendingHeld = 0;
+    let badMoney = 0;
+    let paidFees = 0;
+    let paidTax = 0;
     for (const o of first.concat(second)) {
       const b = must(send(rq('GET', `/orders/${o.id}`, null, owner.token, { name: 'order detail (owner)' })), 200, 'order detail');
       const ts = b.tickets || [];
+      const u = unitOf[o.id];
+      const units = sum(b.order.items, (it) => it.quantity);
+      const od = b.order;
+      if (!(od.subtotal_cents === u.price_cents * units && od.discount_cents === u.discount_cents * units && od.fees_cents === u.fee_cents * units
+        && od.tax_cents === u.tax_cents * units && od.total_cents === u.total_cents * units
+        && od.total_cents === od.subtotal_cents - od.discount_cents + od.fees_cents + od.tax_cents)) {
+        if (++badMoney === 1) console.error(`[ledger] order ${o.id} money ${JSON.stringify({ s: od.subtotal_cents, d: od.discount_cents, f: od.fees_cents, t: od.tax_cents, total: od.total_cents })}, expected per unit ${JSON.stringify(u)} x ${units}`);
+      }
+      for (const t of ts) {
+        const refunded = t.status === 'void' ? refundOf(u) : 0;
+        if (t.price_cents !== u.price_cents || t.price_paid_cents !== u.price_paid_cents || t.fee_cents !== u.fee_cents || t.tax_cents !== u.tax_cents || t.refunded_cents !== refunded) {
+          if (++badMoney === 1) console.error(`[ledger] ticket ${t.id} (${t.status}) money ${JSON.stringify({ p: t.price_cents, pp: t.price_paid_cents, f: t.fee_cents, t: t.tax_cents, r: t.refunded_cents })}, expected ${JSON.stringify(u)} refunded ${refunded}`);
+        }
+        paidFees += t.fee_cents;
+        paidTax += t.status === 'void' ? 0 : t.tax_cents;
+      }
       const voids = ts.filter((t) => t.status === 'void').length;
       liveTickets += ts.length - voids;
       if (b.order.status === 'pending') pendingHeld += b.order.items.reduce((n, it) => n + it.quantity, 0);
@@ -159,8 +192,11 @@ export default function (ctx) {
     invariants('ledger', {
       'every reply is an expected status/code': wrongStatus === 0,
       'gross = total of every successfully paid order': summary.gross_cents === expectedGross,
-      'refunded = price of every ticket a refund voided': summary.refunded_cents === expectedRefunded && expectedRefunded === PRICE * Object.keys(voidedByRefund).length,
+      'refunded = price_paid + tax of every ticket a refund voided': summary.refunded_cents === expectedRefunded && expectedRefunded === refundedByTickets,
       'net = gross - refunded': summary.net_cents === summary.gross_cents - summary.refunded_cents,
+      'fees_cents = fee of every paid ticket (refunds keep fees)': summary.fees_cents === paidFees && paidFees === FEE * sum(Object.keys(paidTotals), (id) => sum(first.concat(second).filter((o) => o.id === id)[0].items, (it) => it.quantity)),
+      'tax_cents = tax of every paid ticket not refunded': summary.tax_cents === paidTax,
+      'order and ticket money = prices computed here': badMoney === 0,
       'summary equals the sums of ledger items': sumOf('payment') === summary.gross_cents && sumOf('refund') === summary.refunded_cents,
       'one payment entry per paid order': Object.keys(paidTotals).every((id) => paymentsPerOrder[id] === 1) && Object.keys(paymentsPerOrder).length === Object.keys(paidTotals).length,
       'one refund entry per successful refund': ledger.items.filter((e) => e.type === 'refund').length === refundList.length,

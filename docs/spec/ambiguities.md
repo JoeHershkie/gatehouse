@@ -63,3 +63,9 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **C-447, C-448 Check-in** with a code for another event, even in the same org, is 404 as written.
 - **`order.paid` for free orders** (zero total, or a free waitlist promotion): it fires, since the order becomes `paid`. Ticket codes are never in the payload.
 - **Independent ledger review** (fresh subagent, SPEC.md and clauses.json only): no uncovered testable sentence; under-split clauses were split into C-559 to C-571 (refund idempotency, held units in `quantity_below_sold`, PATCH range check, each omitted sales bound, cancel 404, summed lines against remaining, free promotion). Tests name one id per behaviour where the ledger has near-duplicates (C-041/C-187, C-087/C-093, C-102/C-182).
+- **C-431** `imported` is the integer count of tickets created (never the tickets, which would hand codes to staff).
+- **C-454, C-455 CSV header:** `email`, `name`, `ticket_type` once each, any order and case; extra columns allowed. A missing or wrong header is 400 `validation_error`.
+- **CSV import and cover upload on a cancelled event:** 409 `event_cancelled`; allowed on a draft.
+- **`user.email`** is returned as typed at registration; uniqueness and login compare it lower-cased.
+- **Events readings:** `description` optional (stored `""`); local times `YYYY-MM-DDTHH:mm` (a trailing `:00` accepted, any offset or `Z` is 400); `sales_start`/`sales_end` ISO 8601, an offset converted to UTC, `null` on PATCH clears; `sales_end <= sales_start` is 400; titles and names 1 to 200 characters, description up to 10,000.
+- **Malformed paths:** an over-long path id or one containing NUL is 404 (no resource can have it); NUL is dropped from query values.

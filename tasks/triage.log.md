@@ -177,3 +177,10 @@ Highest first. Tick the box and add the commit when done.
 | orders.needs (local) Twist 2 | `GET /api/me/orders` gains `tickets` reading | taken by docs |
 | door.needs (local) | csv-export.test.ts still asserts the C-471 header; C-827 since Twist 2 | info: the testwriter's twist 2 rewrite covers C-471 |
 | money.needs (local) | T4 reading | taken by docs |
+| lead (14:54) | orders.needs: PLAN.md Twist 2 slices, contract.md lock order, serializeTicket lint rule | done by the lead (f085f2f, 5705270) |
+| docs_check strict | ADR rows 0253, 0650 | done by triage |
+| gates.needs 6 | Attendee list omits the Addendum B ticket fields | task: door T2 |
+| money.done Twist 2 and T4 (95ac94e) | Fees and tax, cancel clears the waitlist first, empty list 400 | done; money T5 done inside it |
+| docs/spec-disputes/money.md | C-396 tests pin the three-field summary | testwriter's (its twist 2 done says three-key comparisons were rechecked) |
+| webhooks.done T4 (e8594ad) | Loopback aliases refused | done |
+| testwriter.done (twist 2) | 852 of 852 clauses tested; 146 Addendum B failures for the lanes | info |

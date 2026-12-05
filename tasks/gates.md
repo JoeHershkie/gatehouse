@@ -1,7 +1,7 @@
 # Lane: gates
 
 - Goal: load and race scripts that prove the spec's concurrency and latency requirements on a running stack, plus the gate configuration for this app.
-- Owns: `gates/auth.sh` `gates/gates.env` `gates/load/` `gates/gate.sh`
+- Owns: `gates/auth.sh` `gates/auth.sh.example` `gates/README.md` `gates/gates.env` `gates/load/` `gates/gate.sh`
 - Reads: docs/spec/SPEC.md (Non-functional requirements; "The tests hammer this part"; Idempotency; Check-in; Ledger), docs/spec/contract.md, gates/README.md, gates/gate.sh (how load scripts and auth.sh are called), gates/load/*.example.
 - Acceptance: `gates/gate.sh load-local` against a worktree stack runs every script; each race script fails on a violated invariant and passes on a correct app. Scripts exist for: oversell (many buyers, few units, then count tickets and holds), same Idempotency-Key concurrency (one order), double payment (one ledger entry, one set of tickets), double check-in (one 200), concurrent refund plus purchase (ledger summary equals sums), last-owner mutual demotion (one owner left), and p95 under 500 ms with 50 virtual users on the seeded dataset (100 events, 10,000 tickets, 5,000 ledger entries) over the routes SPEC.md lists, list routes at default limit.
 - Out of scope: app code; tests/conformance/.
@@ -24,3 +24,6 @@
 
 ## Follow-up T2 (from triage, testwriter.needs 5): no committed passwords in gate fixtures
 - `gates/auth.sh` and `gates/auth.sh.example` hold literal passwords for the users the gate registers. The C-553 test skips `gates/`, but an outside secret scanner may flag them. Generate each password at run time (random per run) so no credential-shaped literal is committed. Same Owns as above.
+
+## Triage answer to gates.needs 2 and 3 (12:40)
+- `gates/auth.sh.example` and `gates/README.md` are now on the Owns line: generate the example's password at run time, and add the `graders-boot`, `conformance-graders` and `conformance-restart` rows and the `graders` command to the README table.

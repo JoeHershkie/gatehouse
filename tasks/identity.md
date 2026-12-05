@@ -27,3 +27,6 @@
 
 ## Follow-up T4 (from triage, 12:35): undo T2, 404 before 403 again
 - T2 was wrong. SPEC.md says "return the first that applies in this order: 401, 404, 403, 400, then 409", so staff naming a `userId` that is not a member get 404 (conformance C-052). If 45bf7fb has landed, revert it; if not, drop it. Staff on a real member still get 403. T1 (role held on arrival for the last-owner race) and T3 (oversized login email) stay. Same Owns.
+
+## Follow-up T5 (from triage, lead-security.needs 1; low)
+- `sessions` rows are never removed. Have the existing pruner in `src/modules/identity/lockout.ts` also delete sessions expired or revoked more than a day ago, with a database test. Same Owns as above.

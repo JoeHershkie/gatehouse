@@ -16,3 +16,11 @@ Slices by lane, highest score value first. Each lane owns disjoint paths (`tasks
 Never-practised areas, each with a race or boundary test in its first slice: the oversell race (orders), DST local times (events), waitlist auto-promotion (orders), CSV import and formula-safe export (door), webhook SSRF with `WEBHOOK_ALLOWED_HOSTS` (webhooks), p95 on the seeded dataset (gates).
 
 Cross-lane seams, fixed by the contract: `src/modules/orders/inventory.ts` `releaseUnits` (orders implements, money calls); `src/shared/outbox.ts` `enqueueWebhookEvent` (every lane calls inside its transaction, webhooks delivers); `src/shared/serialize.ts` (every response shape).
+
+## Twist 1 (Addendum A, teams)
+
+Regenerated after Addendum A. Every new clause is failing until the teams routes exist, because the suite builds its trees through them. Slices are vertical (route, policy call, store, database test), ordered by clauses turned green.
+
+1. **Teams module: tree and membership routes** (`src/modules/teams/`). The seven team routes, depth and cycle checks, subtree depth rewrite on move, delete rules, lead management limits, all under the org row lock. Turns green directly: C-572 to C-586, C-596, C-621 to C-637, C-658 to C-667. It unblocks every clause the suite sets up through teams (all the ones below).
+2. **Events on the policy, with `team_id`** (`src/modules/events/`). `orgAccess` and `requireVisibleEvent` on every org event route, the list filter in the query, `team_id` on create and update with the create and move rules. Turns green: C-587 to C-595, C-597 to C-601, C-607 to C-609, C-615, C-618, C-638 to C-647, C-668, C-669.
+3. **Other lanes' call sites** (their tasks' "Update (lead, 13:17)"), green once slice 1 is on main: door C-611 to C-614, C-670; orders C-610, C-616, C-619, C-620, C-673, C-675, C-676; money C-602, C-605, C-606, C-617, C-648 to C-650, C-671, C-677 to C-679; webhooks C-604, C-651 to C-657, C-672, C-680 to C-683; identity C-633 (cascade is in the schema), C-674.

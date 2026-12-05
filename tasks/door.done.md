@@ -1,6 +1,14 @@
 # door: done
 
-Landed on main: eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
+Landed on main: 992dc27 and 651daa0 (Twist 2), eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
+
+## Twist 2 (Addendum B): 992dc27 (structural), 651daa0 (behaviour)
+- Attendee list items select every ticket column the serializer reads: `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count` (C-826). Check-in already returned every column (C-825).
+- CSV export columns are `ticket_id, email, name, ticket_type, seat, status, checked_in_at`, with `seat` empty when unseated (C-827). Export rows are now keyed by column name (`ExportRecord`), so a value cannot land under the wrong header.
+- CSV import reports a row for a seated ticket type in `errors` ("ticket_type is a seated ticket type, which cannot be imported") and imports the other rows (C-823). Comp tickets keep price, fee, tax and `refunded_cents` 0 from the column defaults (C-771).
+- Current holder in the list and export (C-859, C-860) and the 404 for a replaced code (C-848) needed no code change. `tests/db/door/seats.test.ts` covers them. Before the change, 4 of its 6 tests failed: the list fields were missing, the export had the v1 header, and the seated row was imported.
+- Running stack (curl via a throwaway script, seated type made with psql because seated creation was not on main yet): import mixed/seated-only, check-in 200 then 409, unknown code 404, bad body 400, the attendee fields, the CSV header and seat cell, the old code 404, no auth 401. The app log had no errors.
+- Conformance on this worktree's stack, rebased on 4cd18dc: the door, seat-orders, transfers, transfer-visibility, fees-tax, money-refunds and load check-in/transfer files gave 180 of 180. The full suite gave 1157 of 1161. The 4 failures are not door clauses: C-039/C-040 (the test client sends a body on GET, a TypeError in the test), C-556/C-693 (promo injection test, TypeError reading `every`), and C-368/C-679 (the tenancy ledger test expects the v1 three-key summary, the same as the money lane's C-396/C-778 dispute).
 
 ## Twist 1 (Addendum A, teams): 9c7f3cd
 - `staffEvent` in `src/modules/door/scope.ts` now decides through `orgAccess` and `requireVisibleEvent` (src/shared/access.ts). It is the only access check on check-in, attendees, CSV import, CSV export and cover upload.

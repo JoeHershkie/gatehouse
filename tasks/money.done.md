@@ -22,3 +22,13 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 
 ## Follow-up T2 (undo T1: 404 before 403 again)
 - T1 was reverted on main in `8d4e61e`: `refunds.ts` and `cancel.ts` look the order or event up in the org (404, staff included) before `requireOwner` (403), as SPEC "401, 404, 403, 400, then 409" and C-052 require. The tests that pin this are in `tests/db/money/refunds.test.ts` and `cancel.test.ts`: staff with a made-up id, and staff with an id from another org, get 404; staff on an id of their own org get 403.
 - Dispute `docs/spec-disputes/money.md` (C-052) and needs item 5 are marked resolved.
+
+## Twist 1 (Addendum A, teams)
+- Landed `b3a0694`: `refunds.ts`, `ledger.ts` and `cancel.ts` decide through `src/shared/access.ts` (`orgAccess`, `seesEvent`, `requireRefundRight`, `requireOwnerOrLead`, `ledEventsSql`, `requireVisibleEvent`, `requireOrgOwner`); they no longer call `requireMember` or `requireOwner`. ADR `docs/adr/0251-money-lead-scope.md`.
+  - Refunds: membership 404, order of the org whose event the caller sees 404, owner or lead of the event 403, then body and key 400. The event's team is checked again after the order lock.
+  - Ledger: an owner keeps the v1 query (no join, p95 path unchanged); a lead's items and summary carry the same filter through the entry's order to its event's current team (B5), so a moved event's entries move with it.
+  - Cancel: an uncovered event is 404 before the owner-only 403.
+- Landed `0b7f7d5`: concurrent refunds by two leads and the owner racing payments; each scoped ledger's summary equals its items on every page, and Music + Sports = Toronto, Toronto + no-team = owner.
+- `tests/db/money/teams.test.ts` (10 tests) failed before the change, apart from the concurrency test added after it.
+- Checked with curl on the stack (teams, lead, member, three events): a lead's refund of a led event is 201; an uncovered event is 404, a covered but not led one 403, a team member 403; bad body and missing key 400 after access; the lead ledger is scoped, with the same summary on every page; a member's ledger is 403; a lead's cancel is 404 (uncovered) or 403 (led). No warnings or errors in the app log.
+- Conformance at main `a5adcb7` + this lane: team-access, team-leads, team-webhooks, ledger, refunds and event-cancel have 172 tests, all passing. The full suite (`npm run test:conformance`) has 0 failures.

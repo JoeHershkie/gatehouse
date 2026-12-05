@@ -49,3 +49,13 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **Unknown fields** in request bodies are ignored; wrong types are 400.
 - **Pagination cursors** are opaque, server-issued and tamper-evident; anything else is 400.
 - **Owner removing themselves** is allowed while another owner remains.
+- **C-277 Orders hit by an event cancellation** end `refunded` (all their tickets are void). Checked-in tickets are voided and refunded there too, because the cancellation clause says "checked-in tickets included"; the `ticket_checked_in` rule (C-387) applies only to the refund route.
+- **C-338 "A request that failed doesn't use up its key":** any non-2xx response (400, 402, 404, 409) is not stored, so the same key can be retried and does the work again.
+- **C-401 `refunded_cents`** sums the price each voided ticket was bought at; complimentary tickets count 0.
+- **C-303 `GET /api/me/tickets`** matches `holder_email` to the caller's email case-insensitively.
+- **C-071 Cursors** are signed and bound to the list that issued them: a tampered cursor or one from another list is 400.
+- **C-385 A ticket from another order** in a refund is 400 `validation_error`, as written.
+- **C-416, C-423** If a promoted order expires or is cancelled and nobody else is waiting, the unit returns to public sale.
+- **C-441 Cover of a draft or cancelled event** on the public route is 404, as for the event itself.
+- **C-121 A non-member** creating or editing events gets 404 (non-member rule); a member without the right gets 403.
+- **C-447, C-448 Check-in** with a code for another event, even in the same org, is 404 as written.

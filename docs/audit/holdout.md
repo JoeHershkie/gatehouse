@@ -1,9 +1,10 @@
 # Holdout results
 
-- Pass: 642
-- Fail: 1
+- Pass: 832
+- Fail: 2
 - Skip: 44
 
 ## Failing clauses
 
-- C-378
+- C-402
+- C-515

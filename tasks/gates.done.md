@@ -31,3 +31,26 @@ Landed on main: 4c23e7f (T1: graders' boot), 4a9059c and db56610 (T2: auth.sh an
 
 ## Not done in this lane
 - The `C-536` order-creation p95 under a 5 s hold (508 ms) and `C-052 C-143` staff 404 vs 403 are app or test changes, filed in needs 4 and 5.
+
+## Twist 2 (Addendum B): race scripts (2026-12-05)
+Landed on main: 54f8a28 (shared helpers: event extras, promo code on orders, refund, check-in, transfer and promo requests; `lib/money.js` prices a ticket from SPEC.md, independently of the app), abadf9a (ledger with fee, tax and promo), 06eeb06 (transfer, promo, seats races), 04d0265 (ledger accepts 409 `invalid_order_state` for a refund that lost to a whole-order refund, C-378), fc83c27 and 09c6006 (transfer race reads final state from the owner's order view; the void ticket's holder gets 409 `ticket_void`), 66c8482 (seats race logs slow replies), 3d370b6 (needs 6 and 7).
+
+- `race-transfer.js`: per round, one batch holds transfer vs CHECKINS check-ins with the old code, transfer vs owner refund, and six transfers of one ticket. It checks one winner per race and that losers fail as SPEC.md "Races" says (409 `ticket_checked_in` or check-in 404; refund 201 and transfer 200 or 409 `ticket_void`; one 200, rest 404), never a 5xx. Then it checks the final holder, status, `transfer_count` and `refunded_cents` (= price_paid + tax), the attendee list's holder and status, a new code that checks in, the old code 404, the old holder 404, the void ticket's holder 409 `ticket_void`, and `/me/tickets` per user. Counters `transfer_won_vs_checkin` and `transfer_won_vs_refund` show both outcomes happen (8 and 9 of 10 rounds on one run).
+- `race-promo.js`: 16 users on a code with `max_redemptions` 5 (mixed case), plus one user on one code over 10 keys and 4 replays of one key, all in one batch. Then cancels race their own re-orders while winners pay and losers retry, then every buyer still without the code retries. Checks: exactly k orders, exactly one for the single user, replays alike, redemptions = orders holding the code (never above k, at most one per user), released redemptions taken again up to k, every order's money equal to the computed prices.
+- `race-seats.js`: 24 overlapping 1-to-3-seat requests (random case and order), then refunds, cancels and payments racing 24 more. Checks: every order reply 201 or 409 `seat_unavailable` within 10 s, a 201 holds exactly the seats asked (labels as created), no seat in two live claims, and the public seat map sold/held/available equal valid tickets/pending orders/the rest, with `remaining` = available.
+- `race-ledger.js`: fee 105, tax 1250 bps (899 + 105 rounds 125.5 up to 126) and a 10 % promo on each buyer's first order. Adds `fees_cents` = fee of every paid ticket, `tax_cents` = tax of paid tickets not refunded, refunds = price_paid + tax, and every order's and ticket's money fields against the computed prices.
+
+### Acceptance evidence (worktree stack)
+- `gates/gate.sh load-local` on main fc83c27 + the restored tree: all nine race scripts PASS. `latency` failed only under host contention (load average 30 to 100, ten stacks up). Rerun alone on 7c54c0d: PASS, every route p95 under 230 ms (`order_create` 226 ms).
+- Each new race fails on a build with its guard removed (local, uncommitted, reverted):
+  - transfer UPDATE without the holder and status conditions: transfer vs transfer gives several 200s.
+  - Without only `status = 'valid'`: transfer vs check-in fails in 4 to 6 of 10 rounds, and the void-holder check fails in 10 of 10.
+  - `claimRedemption` a no-op: more than k orders, more than one per user, redemptions 0.
+  - `holdSeats` without `status = 'available'`: seats held twice, 5xx at payment, seat map wrong.
+  - The ledger's money checks caught the build before fees and tax were stored (fee and tax 0 on every order).
+- The conformance load races agree: `load/promos.test.ts` and `load/transfers.test.ts` all pass. In `load/seats.test.ts`, "overlapping seat requests at once" first failed only because it read `seat` from the attendee list, which omitted it (needs 6, lane door). It passes after the door fix.
+- Full conformance suite, bare boot, worktree stack on main 893688e: 1,290 tests, 3 fail, 71 skipped. Both latency tests pass (C-535 C-540 to C-545, C-536 C-546) and every race test passes. The 3 failures are the Addendum B security tests the promos lane disputes as test bugs (239c0dd: a GET sent with a body, a list read as data). On the same build, all four Twist 2 race scripts pass (transfer 10/10, promo 8/8, seats 10/10, ledger 10/10 rounds).
+
+### Not done in this lane
+- The flaky door upload test in the land gate (needs 7) is the door lane's code. Needs 6 (attendee list fields) is resolved on main (893688e).
+- No seeded fee, tax, promo or seat data in `latency.js`: SPEC.md's latency dataset and route list did not change in Addendum B.

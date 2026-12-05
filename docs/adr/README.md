@@ -28,12 +28,14 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 |---|---|---|---|
 | [0150](0150-events-local-time-resolution.md) | Wall-clock event times resolved by probing the zone's offsets; edits lock the event row | initial spec | `tests/unit/events/localtime.test.ts` |
 | [0151](0151-events-teams-module.md) | Teams module: every tree, team membership and event team write locks the org row first and re-reads access under the lock | Addendum A (teams) | `tests/db/teams/races.test.ts` |
+| [0152](0152-events-seated-ticket-types.md) | Seated ticket types are created whole from their labels and never change shape | Addendum B (seats) | `tests/db/events/routes.test.ts` |
 
 ## orders
 
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0200](0200-orders-locking-idempotency-expiry.md) | Orders: one lock order, idempotency in the order's transaction, expiry on touch and by a sweeper | initial spec | `tests/db/orders/create.test.ts` |
+| [0201](0201-orders-addendum-b.md) | Orders under Addendum B: promo and seat orders lock their ticket types first; codes follow the caller's email | Addendum B | `tests/db/orders/addendum-b.test.ts` |
 
 ## money
 
@@ -73,6 +75,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
+| [0600](0600-promos-redemption-claims.md) | Promo redemptions: one claim row per (code, user) plus a counter checked in one conditional UPDATE | Addendum B (promo codes) | `tests/db/promos/redeem.test.ts` |
 
 ## seats
 

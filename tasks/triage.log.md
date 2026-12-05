@@ -170,3 +170,10 @@ Highest first. Tick the box and add the commit when done.
 | promos.needs 3 (local) | Event cancel leaves pending orders' promo claims | task: money T5 (via releaseHolds) |
 | promos.needs assumptions; seats, events N11 ADR rows | ADR rows 0650, 0152 | taken by docs; rows added when the ADRs land |
 | lead (14:28) | Item 1 agreed; item 4 done (a2165e7) | task: events T2; done |
+| main | ADR rows 0152, 0201, 0600 | done by triage |
+| orders.needs (local) Twist 2 | T5 done without the promos export (799d1cf) | done |
+| orders.needs (local) Twist 2 | Event cancel must stop waitlist promotion before releaseHolds | task: added to money T5 |
+| orders.needs (local) Twist 2 | PLAN.md slices; contract.md lock-order line; lint rule for serializeTicket importers | lead |
+| orders.needs (local) Twist 2 | `GET /api/me/orders` gains `tickets` reading | taken by docs |
+| door.needs (local) | csv-export.test.ts still asserts the C-471 header; C-827 since Twist 2 | info: the testwriter's twist 2 rewrite covers C-471 |
+| money.needs (local) | T4 reading | taken by docs |

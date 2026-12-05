@@ -184,3 +184,6 @@ Highest first. Tick the box and add the commit when done.
 | docs/spec-disputes/money.md | C-396 tests pin the three-field summary | testwriter's (its twist 2 done says three-key comparisons were rechecked) |
 | webhooks.done T4 (e8594ad) | Loopback aliases refused | done |
 | testwriter.done (twist 2) | 852 of 852 clauses tested; 146 Addendum B failures for the lanes | info |
+| main (651daa0) | Door Twist 2: seat and money fields on attendees, export seat column | done (door T2 done) |
+| door.needs | csv-export tests still assert the C-471 header | resolved: ec85960 rewrote them for C-827 |
+| gates.needs 7 | Flaky `upload-limits.test.ts` in the land gate (one ECONNRESET of 60) | task: door T3 |

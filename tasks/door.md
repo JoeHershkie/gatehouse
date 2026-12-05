@@ -30,6 +30,9 @@ Start after the lead's contract land ("Contract: Addendum B" on main). Contract:
 - CSV import: a row for a seated ticket type is invalid and reported in `errors` (C-823); comp tickets keep price, fee, tax and `refunded_cents` 0 (column defaults; C-771).
 - Check-in with a code a transfer replaced is 404 like any unknown code (C-848); the transfer lane changes the code, so no change is expected here, only a database test.
 
-## Follow-up T2 (triage, 14:58; gates.needs 6): attendee items carry every Addendum B ticket field
+## Follow-up T2 (triage, 14:58; gates.needs 6): attendee items carry every Addendum B ticket field (done in 651daa0)
 - On main the attendee list items have no `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents` or `transfer_count`: `attendees.ts` selects an explicit v1 column list, and `serializeTicketNoCode` drops the missing ones. This is the Twist 2 bullet above, confirmed by the gates lane on a stack at 06eeb06. Select every `TicketRow` column in the attendee list, the check-in response and the export (seat column, C-825 to C-827), with a database test that reads each field back.
+
+## Follow-up T3 (triage, 15:08; gates.needs 7): flaky land gate in `tests/db/door/upload-limits.test.ts`
+- Under a load average around 35, "oversized uploads over real sockets always get the 413 error body, even many at once" saw 59 of 60 uploads answer 413 and one `fetch failed ... ECONNRESET`, which failed `make verify` for a lane that never touched door. A reset while the client is still sending an oversized body is a known race when the server replies and closes. Make the test hold on a busy machine without weakening it: count a reset that happens while the client is still sending as its own outcome, and assert that every completed reply is the 413 error body and that the app logs no 5xx. Draining the body before replying 413 is the other option, if the cap still holds. Run the test 20 times in a loop under load before you land.
 

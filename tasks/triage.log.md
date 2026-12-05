@@ -13,7 +13,7 @@ Highest first. Tick the box and add the commit when done.
 - [ ] Launch the money lane again for **money.md Follow-up T1** (staff 403 before the order or event lookup on refunds and cancel). The identity lane takes identity.md Follow-up T2 (the same rule for members) on its current run if it rereads its task file, otherwise relaunch it.
 - [x] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
 - [ ] Launch the gates lane again for **gates.md Follow-up T1** once its current run ends: conformance a second time under the graders' variables. Without it every webhook delivery, expiry and waitlist promotion test skips in the gate.
-- [ ] Launch a new lane **logsafety** (`tasks/logsafety.md`, ADR 0500-0509): a db test that no password, token, card number or webhook secret reaches the logs. Docs cites it in SECURITY.md.
+- [x] (done: b254610, no leak found) Launch a new lane **logsafety** (`tasks/logsafety.md`, ADR 0500-0509): a db test that no password, token, card number or webhook secret reaches the logs. Docs cites it in SECURITY.md.
 - [x] (frameworkErrors in src/app.ts) **events.needs N1** (`src/app.ts`): Fastify's own 414 body for an over-long path parameter (`FST_ERR_MAX_PARAM_LENGTH`) breaks the error format on every route, and the fuzz pass will find it. Suggested: `frameworkErrors` (or a larger `maxParamLength`) answering 404 `not_found`.
 - [ ] **events.needs N2** (`src/shared/route.ts`, `src/shared/access.ts`): a NUL byte in a path id is 400 in every lane (Postgres 22021). Suggested: `pathParams` throws `notFound()` for a value containing `\u0000`; then tell the events lane to drop its local `pathId` guard.
 - [x] **identity.needs 2** (`docker-compose.yml`): `UV_THREADPOOL_SIZE: "16"` in the app service environment. scrypt logins queue behind 4 libuv threads (shared with webhook DNS) under the 50-client p95 load.
@@ -72,3 +72,5 @@ Highest first. Tick the box and add the commit when done.
 | orders.done.md | Lane done, deviation confirmed by lead | info |
 | logsafety.needs 1 | ADR 0520 index row | done by triage (docs/adr/README.md) |
 | logsafety.needs 2 | 500 on login with a 12 KB email | task: identity.md Follow-up T3. Other indexed text inputs checked: register email, CSV holder email (254 cap), Idempotency-Key (255 cap), slug (CHECK) are bounded |
+| webhooks.needs 3 to 6 | Unresolvable hosts done; ADR 0351 row; DECISIONS line; C-530 dispute | ADR row done by triage; DECISIONS taken by docs; C-530 dispute is the testwriter's (docs/spec-disputes/webhooks.md) |
+| logsafety.done.md | No leak found | info |

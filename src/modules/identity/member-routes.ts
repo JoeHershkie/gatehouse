@@ -6,7 +6,7 @@ import { parsePage, toPage } from "../../shared/pagination.ts";
 import { caller, pathParams, type RouteDef } from "../../shared/route.ts";
 import { serializeMember, type UserRow } from "../../shared/serialize.ts";
 import type { Role } from "../../shared/types.ts";
-import { parse } from "../../shared/validate.ts";
+import { noBody, parse } from "../../shared/validate.ts";
 import { OwnershipLosses } from "./ownership-losses.ts";
 import { AddMemberBody, MemberParams, OrgParams, PageQuery, UpdateMemberBody } from "./schemas.ts";
 
@@ -149,6 +149,7 @@ export const memberRoutes: RouteDef[] = [
       const me = caller(req);
       const { orgId = "", userId = "" } = pathParams(req);
       await authorizeChange(ctx.db, orgId, me.id, userId, arrivalTime(reply));
+      noBody(req.body);
       await changeMembership(ctx.db, orgId, me.id, userId, null);
       return reply.code(204).send();
     },

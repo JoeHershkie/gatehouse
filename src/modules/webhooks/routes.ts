@@ -7,7 +7,7 @@ import { parsePage, toPage } from "../../shared/pagination.ts";
 import { caller, pathParams, type AppContext, type RouteDef } from "../../shared/route.ts";
 import { serializeWebhook, serializeWebhookAttempt, type WebhookAttemptRow, type WebhookRow } from "../../shared/serialize.ts";
 import { WEBHOOK_EVENT_TYPES, type WebhookEventType } from "../../shared/types.ts";
-import { parse } from "../../shared/validate.ts";
+import { noBody, parse } from "../../shared/validate.ts";
 import { newWebhookSecret } from "./signature.ts";
 import { acceptableAtRegistration, checkTarget, MAX_URL_LENGTH, parseWebhookUrl, type Resolver } from "./target.ts";
 
@@ -97,6 +97,7 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
         const { orgId = "", webhookId = "" } = pathParams(req);
         const access = await orgAccess(ctx.db, orgId, caller(req).id);
         await requireManagedWebhook(ctx, access, webhookId);
+        noBody(req.body);
         const params: unknown[] = [webhookId, orgId];
         const deleted = await ctx.db.query(`DELETE FROM webhooks WHERE id = $1 AND org_id = $2 AND ${managedWebhooksSql(access, params)}`, params);
         if (deleted.rowCount !== 1) throw notFound();

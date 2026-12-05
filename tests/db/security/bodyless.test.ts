@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { FastifyInstance } from "fastify";
 import { buildApp, loadModules } from "../../../src/app.ts";
 import { issueToken } from "../../../src/shared/auth.ts";
-import { buildEvent, buildOrg, buildTicketType, buildUser } from "../../../src/shared/builders.ts";
+import { addMember, buildEvent, buildOrg, buildTicketType, buildUser, buildWebhook } from "../../../src/shared/builders.ts";
 import { loadConfig } from "../../../src/shared/config.ts";
 import { one } from "../../../src/shared/db.ts";
 import { setCursorKey } from "../../../src/shared/pagination.ts";
@@ -25,8 +25,12 @@ after(async () => {
 
 const GHOST = "00000000-0000-4000-8000-0000000000ff";
 
+function send(method: "POST" | "DELETE", url: string, token: string) {
+  return app.inject({ method, url, payload: "{not json", headers: { "content-type": "application/json", authorization: `Bearer ${token}` } });
+}
+
 function post(url: string, token: string) {
-  return app.inject({ method: "POST", url, payload: "{not json", headers: { "content-type": "application/json", authorization: `Bearer ${token}` } });
+  return send("POST", url, token);
 }
 
 async function owner() {
@@ -68,4 +72,36 @@ test("event cancel with a malformed JSON body is 400 and the event is not cancel
 test("order cancel with a malformed JSON body on a missing order is still 404 first", async () => {
   const { token } = await owner();
   assert.equal((await post(`/api/orders/${GHOST}/cancel`, token)).statusCode, 404);
+});
+
+test("member removal with a malformed JSON body is 400 and the member stays; a non-member is still 404 first", async () => {
+  const { org, token } = await owner();
+  const staff = await buildUser(db);
+  await addMember(db, org.id, staff.id, "staff");
+  assert.equal((await send("DELETE", `/api/orgs/${org.id}/members/${staff.id}`, token)).statusCode, 400);
+  assert.ok(await one(db, "SELECT 1 FROM memberships WHERE org_id = $1 AND user_id = $2", [org.id, staff.id]));
+  assert.equal((await send("DELETE", `/api/orgs/${org.id}/members/${GHOST}`, token)).statusCode, 404);
+});
+
+test("webhook delete with a malformed JSON body is 400 and the webhook stays; a missing webhook is still 404 first", async () => {
+  const { org, token } = await owner();
+  const hook = await buildWebhook(db, org.id);
+  assert.equal((await send("DELETE", `/api/orgs/${org.id}/webhooks/${hook.id}`, token)).statusCode, 400);
+  assert.ok(await one(db, "SELECT 1 FROM webhooks WHERE id = $1", [hook.id]));
+  assert.equal((await send("DELETE", `/api/orgs/${org.id}/webhooks/${GHOST}`, token)).statusCode, 404);
+});
+
+test("waitlist join and leave with a malformed JSON body are 400 and change nothing; a missing ticket type or entry is still 404 first", async () => {
+  const { org, user, token } = await owner();
+  const event = await buildEvent(db, org.id);
+  const tt = await buildTicketType(db, event.id, { quantity: 1 });
+  await db.query("UPDATE ticket_types SET issued = 1 WHERE id = $1", [tt.id]);
+  const url = `/api/events/${event.id}/ticket-types/${tt.id}/waitlist`;
+  assert.equal((await send("POST", url, token)).statusCode, 400);
+  assert.equal(await one(db, "SELECT 1 FROM waitlist_entries WHERE ticket_type_id = $1", [tt.id]), undefined);
+  assert.equal((await send("POST", `/api/events/${event.id}/ticket-types/${GHOST}/waitlist`, token)).statusCode, 404);
+  assert.equal((await send("DELETE", url, token)).statusCode, 404);
+  await db.query("INSERT INTO waitlist_entries (ticket_type_id, user_id) VALUES ($1, $2)", [tt.id, user.id]);
+  assert.equal((await send("DELETE", url, token)).statusCode, 400);
+  assert.ok(await one(db, "SELECT 1 FROM waitlist_entries WHERE ticket_type_id = $1 AND user_id = $2", [tt.id, user.id]));
 });

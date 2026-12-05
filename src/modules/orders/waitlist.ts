@@ -4,6 +4,7 @@ import { caller, type Handler } from "../../shared/route.ts";
 import { pathId } from "./params.ts";
 import { reclaimDueHolds } from "./expiry.ts";
 import { lockTicketTypes } from "./inventory.ts";
+import { noBody } from "../../shared/validate.ts";
 
 const NOT_ON_WAITLIST = "You are not on this waitlist";
 
@@ -32,6 +33,7 @@ export const joinWaitlist: Handler = async (req, reply, ctx) => {
     [ttId, eventId],
   );
   if (!found) throw notFound();
+  noBody(req.body);
   const joined = await withTx(ctx.db, async (c): Promise<{ position: number | null } | ApiError> => {
     const state = await one<{ started: boolean; status: string }>(
       c,
@@ -58,12 +60,15 @@ export const joinWaitlist: Handler = async (req, reply, ctx) => {
 export const leaveWaitlist: Handler = async (req, reply, ctx) => {
   const user = caller(req);
   const { eventId, ttId } = params(req);
-  const res = await ctx.db.query(
-    `DELETE FROM waitlist_entries w USING ticket_types tt
-      WHERE w.ticket_type_id = tt.id AND tt.id = $1 AND tt.event_id = $2 AND w.user_id = $3`,
-    [ttId, eventId, user.id],
-  );
-  if (res.rowCount !== 1) throw notFound(NOT_ON_WAITLIST);
+  await withTx(ctx.db, async (c) => {
+    const res = await c.query(
+      `DELETE FROM waitlist_entries w USING ticket_types tt
+        WHERE w.ticket_type_id = tt.id AND tt.id = $1 AND tt.event_id = $2 AND w.user_id = $3`,
+      [ttId, eventId, user.id],
+    );
+    if (res.rowCount !== 1) throw notFound(NOT_ON_WAITLIST);
+    noBody(req.body);
+  });
   return reply.code(204).send();
 };
 

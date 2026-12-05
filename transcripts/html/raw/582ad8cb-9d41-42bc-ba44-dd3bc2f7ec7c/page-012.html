@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 12</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 12/17</h1>
+        
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-011.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-003.html">3</a>
+<a href="page-004.html">4</a>
+<a href="page-005.html">5</a>
+<a href="page-006.html">6</a>
+<a href="page-007.html">7</a>
+<a href="page-008.html">8</a>
+<a href="page-009.html">9</a>
+<a href="page-010.html">10</a>
+<a href="page-011.html">11</a>
+<span class="current">12</span>
+<a href="page-013.html">13</a>
+<a href="page-014.html">14</a>
+<a href="page-015.html">15</a>
+<a href="page-016.html">16</a>
+<a href="page-017.html">17</a>
+<a href="page-013.html">Next &rarr;</a>
+</div>
+
+        
+<div class="message user" id="msg-2026-12-05T20-37-12-149Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-37-12-149Z" class="timestamp-link"><time datetime="2026-12-05T20:37:12.149Z" data-timestamp="2026-12-05T20:37:12.149Z">2026-12-05T20:37:12.149Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>biflgx67f</task-id>
+<tool-use-id>toolu_01RXvAdKojmWpMkKngSFVYWn</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/biflgx67f.output</output-file>
+<status>completed</status></p>
+<summary>Background command "/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-37-15-813Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-37-15-813Z" class="timestamp-link"><time datetime="2026-12-05T20:37:15.813Z" data-timestamp="2026-12-05T20:37:15.813Z">2026-12-05T20:37:15.813Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011uULhghMeZmhqsjJavN2Bm">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; date; tail -2 /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/b2032ndza.output; git fetch -q origin main &amp;&amp; git log --oneline origin/main -6; git diff 07bcd0b origin/main -- &#39;tasks/*.needs.md&#39; &#39;tasks/*.done.md&#39; docs/audit docs/spec-disputes &#39;:!docs/audit/holdout*&#39; &#39;:!docs/spec-disputes/triage.md&#39; | head -100; W=~/Developer/projects/gatehouse-wt; for d in $W/*/; do l=$(basename $d); f=$d/tasks/$l.needs.md; [ -f $f ] &amp;&amp; { git show origin/main:tasks/$l.needs.md 2&gt;/dev/null | diff -q - $f &gt;/dev/null 2&gt;&amp;1 || echo &#34;local diff: $l&#34;; }; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-37-18-373Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-37-18-373Z" class="timestamp-link"><time datetime="2026-12-05T20:37:18.373Z" data-timestamp="2026-12-05T20:37:18.373Z">2026-12-05T20:37:18.373Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 15:37:17 EST 2026
+807cee2 Money: recheck at a9818da; only the disputed v1 summary test fails
+07bcd0b Promos: done file
+c118225 Tenancy suite: team-position matrix (owner, owner in a team, staff in no team, member and lead at the event&#x27;s team, an ancestor, a descendant, a sibling and an apart team) over every org route, on events in a team and in none
+0dccd4d Tenancy suite: team, promo code and ticket holder routes join the route matrix (401, outsiders 404, staff 403, cross-org ids, indistinguishable refusals); the nothing-changed snapshot covers teams, team members and promo codes
+48e6a1b Tenancy suite: the org ledger summary has the five Addendum B keys (C-778)
+c829b2d Lead: test writer follow-ups from the full gate (GET with a body, undefined list, v1 ledger summary keys)
+diff --git a/tasks/money.done.md b/tasks/money.done.md
+index d58c6f1..80acec8 100644
+--- a/tasks/money.done.md
++++ b/tasks/money.done.md
+@@ -64,3 +64,7 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR
+   - Promo injection strings: C-556, C-693.
+   - `tenancy/isolation.test.ts` &quot;C-368 C-679 the ledger and its summary count only the org&#x27;s own money&quot;: the last test that still compares the v1 three-field summary. It stays in `docs/spec-disputes/money.md`.
+ - The latency suite passed on every route when run alone (ledger included). In the full run it failed under machine load, as every timed route did.
++
++## Recheck at main `a9818da`
++- Every conformance file that mentions refunds, the ledger or cancel (44 files, 232 tests) ran against this lane&#x27;s stack. The only failures were the disputed `tenancy/isolation.test.ts` C-368 C-679 (v1 three-field summary; the values are right, the two Addendum B fields are extra) and `load/latency.test.ts`, whose seed hit its 115 s timeout with four files running at load average 32. Run alone, the latency file passes on every route, C-545 (ledger) included; seeding took 213 s.
++- Open audit items about money (Gemini 13:15 item 7; 14:15 items 2 and 6) are covered by T3 and T4. `docs/audit/holdout.md` still lists C-378, but that run used `1363dba`, before T3 (`97047c7`).
+local diff: door
+local diff: events
+local diff: testwritersec
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-37-20-813Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-37-20-813Z" class="timestamp-link"><time datetime="2026-12-05T20:37:20.813Z" data-timestamp="2026-12-05T20:37:20.813Z">2026-12-05T20:37:20.813Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>The isolation test is already fixed on main, so the question is whether the money run used an older commit that predates the fix. Nothing for me to act on there. My own land has been pending for 25 minutes, which suggests the queue is backed up. I'll restart the watcher, and I'm considering whether to raise its polling interval.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-37-20-816Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-37-20-816Z" class="timestamp-link"><time datetime="2026-12-05T20:37:20.816Z" data-timestamp="2026-12-05T20:37:20.816Z">2026-12-05T20:37:20.816Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01W9abbd8Z5FnmVNyWStszyQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-37-21-025Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-37-21-025Z" class="timestamp-link"><time datetime="2026-12-05T20:37:21.025Z" data-timestamp="2026-12-05T20:37:21.025Z">2026-12-05T20:37:21.025Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_015s7ZFomkC7aiKsGK4YMhkA"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-37-21-124Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-37-21-124Z" class="timestamp-link"><time datetime="2026-12-05T20:37:21.124Z" data-timestamp="2026-12-05T20:37:21.124Z">2026-12-05T20:37:21.124Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bhb8owsk9. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bhb8owsk9.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-37-21-433Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-37-21-433Z" class="timestamp-link"><time datetime="2026-12-05T20:37:21.433Z" data-timestamp="2026-12-05T20:37:21.433Z">2026-12-05T20:37:21.433Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T20-42-05-183Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-42-05-183Z" class="timestamp-link"><time datetime="2026-12-05T20:42:05.183Z" data-timestamp="2026-12-05T20:42:05.183Z">2026-12-05T20:42:05.183Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>bhb8owsk9</task-id>
+<tool-use-id>toolu_01W9abbd8Z5FnmVNyWStszyQ</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bhb8owsk9.output</output-file>
+<status>completed</status></p>
+<summary>Background command "/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-09-067Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-09-067Z" class="timestamp-link"><time datetime="2026-12-05T20:42:09.067Z" data-timestamp="2026-12-05T20:42:09.067Z">2026-12-05T20:42:09.067Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01GYL7dj2cU1ekSFPMVkjYbF">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; date; tail -2 /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/b2032ndza.output; git fetch -q origin main &amp;&amp; git log --oneline origin/main -5; git diff 807cee2 origin/main -- &#39;tasks/*.needs.md&#39; &#39;tasks/*.done.md&#39; docs/audit docs/spec-disputes &#39;:!docs/audit/holdout*&#39; &#39;:!docs/spec-disputes/triage.md&#39; | head -100; W=~/Developer/projects/gatehouse-wt; for d in $W/*/; do l=$(basename $d); f=$d/tasks/$l.needs.md; [ -f $f ] &amp;&amp; { git show origin/main:tasks/$l.needs.md 2&gt;/dev/null | diff -q - $f &gt;/dev/null 2&gt;&amp;1 || echo &#34;local diff: $l&#34;; }; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-42-10-495Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-42-10-495Z" class="timestamp-link"><time datetime="2026-12-05T20:42:10.495Z" data-timestamp="2026-12-05T20:42:10.495Z">2026-12-05T20:42:10.495Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 15:42:09 EST 2026
+5bb02c9 Events needs: N12, the T1 reading for ambiguities.md and the T2 order
+8311ec9 Events and teams: a cancelled event&#x27;s team_id PATCH that keeps the team is 409 (T1); team member DELETE finds the user in the team before the manage right (T2)
+d439d59 Ambiguities: only a team_id that changes the team is a move on a cancelled event
+807cee2 Money: recheck at a9818da; only the disputed v1 summary test fails
+07bcd0b Promos: done file
+diff --git a/tasks/events.needs.md b/tasks/events.needs.md
+index 2a90bd0..43724fc 100644
+--- a/tasks/events.needs.md
++++ b/tasks/events.needs.md
+@@ -51,3 +51,7 @@ Regenerated after Addendum A. Every new clause is failing until the teams routes
+ 
+ ## N11. ADR index (docs/adr/README.md)
+ Please add `0152-events-seated-ticket-types.md` to the events table: &quot;Seated ticket types are created whole from their labels and never change shape&quot;.
++
++## N12. Follow-ups T1 and T2 (for docs/spec/ambiguities.md, line 138)
++- T1: the N9 reading now says a `team_id`-only PATCH on a cancelled event is allowed only when it changes the team. A `team_id` that is the event&#x27;s current team, or `null` when it already has none, is 409 `event_cancelled` (after 404 for an unknown team and 403 for a caller who may not move it), for owners and staff, and writes nothing. Please change ambiguities.md line 138 from &quot;a PATCH whose only field is `team_id` is a move&quot; to &quot;a PATCH whose only field is a `team_id` that changes the event&#x27;s team is a move&quot;.
++- T2: `DELETE .../teams/{teamId}/members/{userId}` now answers 404 for a `userId` not in the team before the 403 for a caller who may not manage the team, as line 120 already says. A body on that DELETE stays 400 after the manage 403 and before the lead&#x27;s last-team 403.
+local diff: door
+local diff: testwritersec
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-12-910Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-12-910Z" class="timestamp-link"><time datetime="2026-12-05T20:42:12.910Z" data-timestamp="2026-12-05T20:42:12.910Z">2026-12-05T20:42:12.910Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Events T1 and T2 have landed, and the lead already handled the ambiguities in d439d59. I'll log this at the next commit. My own land still looks stuck after 35 minutes, so I'm checking who holds the lock and whether my land process is still running.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-13-512Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-13-512Z" class="timestamp-link"><time datetime="2026-12-05T20:42:13.512Z" data-timestamp="2026-12-05T20:42:13.512Z">2026-12-05T20:42:13.512Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015Z731ab3ARUsxvHBSVt2oY">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; cat &#34;$(git rev-parse --git-common-dir)&#34;/land.lock/holder; pgrep -fl &#39;scripts/land.sh&#39; | head; cat &gt;&gt; tasks/triage.log.md &lt;&lt;&#39;EOF&#39;
+| main (8311ec9, d439d59) | Events T1 and T2 landed; ambiguities line 138 changed by the lead | done (also closes testwritersec N6) |
+EOF
+git commit -qam &#34;Triage: events T1, T2 done&#34; &amp;&amp; echo ok</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-42-13-854Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-42-13-854Z" class="timestamp-link"><time datetime="2026-12-05T20:42:13.854Z" data-timestamp="2026-12-05T20:42:13.854Z">2026-12-05T20:42:13.854Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>pid=71691
+branch=lane-testwritersec
+host=Joeys-MacBook-Pro.local
+since=2026-12-05 15:41:45
+29854 claude -p You are the tenancy and role test writer, in your worktree (~/Developer/projects/gatehouse-wt/testwritersec, branch lane-testwritersec). Your session runs with SPEC_ROLE=testwriter. Read tasks/testwritersec.md first and do exactly that lane. Follow the conformance-tests skill (.claude/skills/conformance-tests/SKILL.md) for conventions. Read docs/spec/ and, only to run the suite, the Makefile, the compose file, package.json and the lint and type config. Never open src/, db/, other lanes&#x27; task files or builder notes.
+The organisers score security heavily, and the worst finding is an unauthenticated or unpermissioned user changing another org&#x27;s data. Your suite is the proof that cannot happen. Land through scripts/land.sh small and often: first a matrix covering every route at least once for cross-tenant and wrong-role callers, then the precedence cases (401 before 404 before 403 before 400 before 409) and escalation attempts. Builders land in parallel: fetch and rebase periodically, boot your stack (source scripts/wt-env.sh, then docker compose up -d --build --wait db app), run your folder (node --test &quot;tests/conformance/tenancy/**/*.test.ts&quot;), and report failing clause ids. A failing test means the app is wrong unless it contradicts SPEC.md. Keep going until every route has its tenancy and role tests, then report pass counts.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/testwritersec.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after `source scripts/wt-env.sh` (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/testwritersec). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, &quot;Waiting&quot;). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (`docker compose down -v` after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing. --agent worker --model claude-opus-5-5 --effort high --permission-mode auto
+39197 claude -p You are the test writer (conformance-tests skill), in your worktree (~/Developer/projects/gatehouse-wt/testwriter, branch lane-testwriter). The spec changed (a twist). Follow the spec-twist skill, step 5 (and step 4&#x27;s fallback when it applies): you write and rewrite the tests before any builder changes code.
+1. git fetch origin. If origin/twist-intake exists and its intake is not on origin/main, use the skill&#x27;s fallback: git checkout -B twist-intake origin/twist-intake, add your tests on that branch, and land it from there with scripts/land.sh; then git checkout lane-testwriter and rebase onto origin/main. Otherwise rebase lane-testwriter onto origin/main.
+2. Read docs/spec/SPEC-v&lt;N&gt;.md (the newest), docs/spec/clauses.json (new, superseded and removed clauses), the new readings in docs/spec/ambiguities.md, the twist section of docs/spec/contract.md and tasks/twist.md.
+3. Run python3 scripts/trace_check.py: its errors are your work list. Rewrite every test tagged with a superseded clause against its successor, write stated, error and boundary tests for every new clause, and recheck every test that passed before the twist for a value the twist changed (a range, a duration, a count), whatever clause it names. Keep tests that wait for expiry in tests/conformance/expiry/.
+4. Lower retired_tags_at_most and uncovered_at_most in docs/spec/clauses.json with each land, to 0.
+5. Run the suite against a stack for your worktree and show the new tests failing against the current app; record the failing clause ids and counts in tasks/testwriter.needs.md for the lane named on the Builder lane line of tasks/twist.md. Tests for unchanged clauses must still pass.
+6. Land with scripts/land.sh (failing conformance tests do not block a land). Write tasks/testwriter.done.md.
+ok
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-16-960Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-16-960Z" class="timestamp-link"><time datetime="2026-12-05T20:42:16.960Z" data-timestamp="2026-12-05T20:42:16.960Z">2026-12-05T20:42:16.960Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking whether my land process is still running, since the pgrep match only turned up claude processes whose prompts mention scripts/land.sh. I'll look at the background task output file and see whether b2032ndza has finished, and if it has not, I'll run pgrep for 'bash scripts/land.sh' directly.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-16-982Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-16-982Z" class="timestamp-link"><time datetime="2026-12-05T20:42:16.982Z" data-timestamp="2026-12-05T20:42:16.982Z">2026-12-05T20:42:16.982Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017JbKxHg7jjucF1PuJfQGKM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">for p in $(pgrep -f &#39;^bash scripts/land.sh&#39;); do echo &#34;$p $(lsof -a -d cwd -p $p -Fn 2&gt;/dev/null | grep ^n)&#34;; done; cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; git log --oneline origin/main..HEAD</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-42-17-453Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-42-17-453Z" class="timestamp-link"><time datetime="2026-12-05T20:42:17.453Z" data-timestamp="2026-12-05T20:42:17.453Z">2026-12-05T20:42:17.453Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>71691 n/private/var/folders/rh/rmznmnp92_76hgzpkq5klyt00000gn/T/land-wt-lane-testwritersec-71691
+73377 n~/Developer/projects/gatehouse-wt/transfers
+77117 n~/Developer/projects/gatehouse-wt/lead-gemini
+94097 n~/Developer/projects/gatehouse-wt/triage
+98491 n~/Developer/projects/gatehouse-wt/door
+997b45b Triage: events T1, T2 done
+dc556cb Triage: testwritersec N5, N6 noted
+6dbc2c7 Triage: events N12, testwritersec N3 and N4 noted
+ec3156d Triage: dispute for the Addendum B 401 tests sending a body on GET
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-18-480Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-18-480Z" class="timestamp-link"><time datetime="2026-12-05T20:42:18.480Z" data-timestamp="2026-12-05T20:42:18.480Z">2026-12-05T20:42:18.480Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Still queued behind other lands. Restarting the watcher.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-19-433Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-19-433Z" class="timestamp-link"><time datetime="2026-12-05T20:42:19.433Z" data-timestamp="2026-12-05T20:42:19.433Z">2026-12-05T20:42:19.433Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01QKs5X2x356HBH6gG3WpE2h">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-42-19-717Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-42-19-717Z" class="timestamp-link"><time datetime="2026-12-05T20:42:19.717Z" data-timestamp="2026-12-05T20:42:19.717Z">2026-12-05T20:42:19.717Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01KLEs7TFtyZnQ2nWmNU47Wr"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-42-19-768Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-42-19-768Z" class="timestamp-link"><time datetime="2026-12-05T20:42:19.768Z" data-timestamp="2026-12-05T20:42:19.768Z">2026-12-05T20:42:19.768Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bz2i37uev. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bz2i37uev.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-42-20-087Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-42-20-087Z" class="timestamp-link"><time datetime="2026-12-05T20:42:20.087Z" data-timestamp="2026-12-05T20:42:20.087Z">2026-12-05T20:42:20.087Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T20-43-55-633Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-43-55-633Z" class="timestamp-link"><time datetime="2026-12-05T20:43:55.633Z" data-timestamp="2026-12-05T20:43:55.633Z">2026-12-05T20:43:55.633Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>bz2i37uev</task-id>
+<tool-use-id>toolu_01QKs5X2x356HBH6gG3WpE2h</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bz2i37uev.output</output-file>
+<status>completed</status></p>
+<summary>Background command "/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-43-59-541Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-43-59-541Z" class="timestamp-link"><time datetime="2026-12-05T20:43:59.541Z" data-timestamp="2026-12-05T20:43:59.541Z">2026-12-05T20:43:59.541Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VtWwb7dpNWPTVRGmA5RThG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; date; tail -2 /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/b2032ndza.output; git fetch -q origin main &amp;&amp; git log --oneline origin/main -5; git diff 5bb02c9 origin/main -- &#39;tasks/*.needs.md&#39; &#39;tasks/*.done.md&#39; docs/audit docs/spec-disputes &#39;:!docs/audit/holdout*&#39; &#39;:!docs/spec-disputes/triage.md&#39; | head -100; W=~/Developer/projects/gatehouse-wt; for d in $W/*/; do l=$(basename $d); f=$d/tasks/$l.needs.md; [ -f $f ] &amp;&amp; { git show origin/main:tasks/$l.needs.md 2&gt;/dev/null | diff -q - $f &gt;/dev/null 2&gt;&amp;1 || echo &#34;local diff: $l&#34;; }; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-44-00-997Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-44-00-997Z" class="timestamp-link"><time datetime="2026-12-05T20:44:00.997Z" data-timestamp="2026-12-05T20:44:00.997Z">2026-12-05T20:44:00.997Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 15:44:00 EST 2026
+a8904ad Tenancy suite: the missing-membership 404 for staff who may not manage the team is its own test (C-052 C-632); needs N5 and N6
+fd2341f testwritersec needs: N3 precedence of ids in the body (question for the organisers), N4 assumptions A5 to A7
+9fbf7fa Tenancy suite: webhook fan-out carries an event only to the org owner&#x27;s webhook and its lead&#x27;s, never a sibling lead&#x27;s or another org&#x27;s, and never a ticket code
+8037ae3 Tenancy suite: team escalation attempts (members and leads joining or creating teams above or beside them, leads renaming, moving or deleting their own team, staff in no team joining teams, another org&#x27;s users and teams, body fields naming another org or team)
+f5b52dd Tenancy suite: precedence on team, promo code and transfer routes (404 for uncovered events before 403, 400 and 409; 403 before 400 and 409 for staff on team routes; 400 before 409 for owners; transfers 404, then 400, then 409)
+diff --git a/tasks/testwritersec.needs.md b/tasks/testwritersec.needs.md
+index f442895..83d1562 100644
+--- a/tasks/testwritersec.needs.md
++++ b/tasks/testwritersec.needs.md
+@@ -14,3 +14,24 @@ I filed this against the earlier reading (staff 403 before a missing sub-resourc
+ - A2. `Authorization` with a scheme other than Bearer (Basic, or a bare token) is 401, like a missing token (&quot;Authenticated requests send `Authorization: Bearer &lt;token&gt;`&quot;).
+ - A3. Body fields that name another org, event or user (`org_id`, `event_id`, `user_id`, `owner_id`, `role`, `status`) on create or PATCH are ignored (&quot;Unknown fields are ignored&quot;, contract.md): the path and the token decide ownership.
+ - A4. Query parameters naming another org or user (`org_id`, `user_id`, `email`, `event_id`) never widen an org or /me list.
++
++## N3. Question for the organisers: a 404 for an id in the body against a 403 or 400 on the same request
++
++SPEC.md: &quot;When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.&quot; ambiguities.md (&quot;Precedence on team routes&quot;, Addendum A) puts ids named in the body after the role check and after body validation: `user_id` not an org member, or `parent_team_id` not a team of this org, is 404 only after 403 (the right to manage the team) and after 400 (the rest of the body).
++- Staff who may not manage a team, adding a user of another org: the reading in ambiguities.md gives 403; a literal reader of the precedence sentence would expect 404.
++- An owner creating a team with an empty name under a `parent_team_id` that does not exist: ambiguities.md gives 400; a literal reader would expect 404.
++The tenancy suite asserts neither combination (the spec is ambiguous, so it asserts nothing there). Worth asking in the room which order the hidden tests use for ids in the body. Path ids are not in question: they are 404 first everywhere, and the suite asserts that.
++
++## N4. Assumptions added for the addendum matrices
++
++- A5. A lead calling DELETE or GET deliveries on a webhook they do not own is 404 (&quot;the lead only sees and deletes their own webhooks&quot;, B1 &quot;another&#x27;s is 404&quot;); staff who lead nothing get 403 on the same webhook, which exists and is visible to them as an org member (the 12:37 correction).
++- A6. Owners and staff never see a ticket code in GET /api/orders/{id}, attendee lists or CSV exports, only in a check-in response (&quot;only the new holder and the org&#x27;s owners and staff may see the new code&quot;, read with contract.md &quot;code only when the caller is the holder&quot;). The suite does not require the check-in response to carry the code, since the spec says &quot;may&quot;.
++- A7. ticket.transferred webhook payloads are not checked in tenancy/ (they need a receiver and WEBHOOK_ALLOWED_HOSTS); transfer-webhooks.test.ts in the main suite checks that the payload holds no code.
++
++## N5. Answer to docs/spec-disputes/money.md, &quot;C-396 / C-778&quot;, the tenancy entry (I may not edit that file)
++
++Resolved in 48e6a1b, on main since c118225: tenancy/isolation.test.ts now compares the five-key summary `{gross_cents: 5000, refunded_cents: 0, net_cents: 5000, fees_cents: 0, tax_cents: 0}` (SPEC.md Addendum B Ledger, C-778) and names C-778. Please mark the entry resolved.
++
++## N6. App finding for the lead (tests in tenancy/precedence-addenda.test.ts): C-052 C-632
++
++Staff who may not manage a team (staff in no team, or a plain team member) get 403 `forbidden` on `DELETE /api/orgs/{orgId}/teams/{teamId}/members/{userId}` when `userId` is not in that team (an org member outside it, another org&#x27;s user, or an id that names no user). The owner gets 404 for the same request. SPEC.md: &quot;return the first that applies in this order: 401, 404, 403, 400, then 409&quot; and &quot;Removing someone who isn&#x27;t in it returns 404&quot;; ambiguities.md (corrected 14:25): &quot;a `userId` not in the team is 404 before every 403, the right to manage the team included&quot;. Reproduced with curl against a stack built from c118225. Test: &quot;C-052 C-632 staff who may not manage a team get 404 removing someone who is not in it, before the 403 for the team, as the owner does&quot;.
+local diff: door
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-44-03-027Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-44-03-027Z" class="timestamp-link"><time datetime="2026-12-05T20:44:03.027Z" data-timestamp="2026-12-05T20:44:03.027Z">2026-12-05T20:44:03.027Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Everything from before is settled, so I'm restarting the watcher. The repeated triggers are coming from changes on main, which is expected, so I'll leave them be.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-44-03-091Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-44-03-091Z" class="timestamp-link"><time datetime="2026-12-05T20:44:03.091Z" data-timestamp="2026-12-05T20:44:03.091Z">2026-12-05T20:44:03.091Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0144MCQZdVdU5FNuuDgcQ8dk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-44-03-345Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-44-03-345Z" class="timestamp-link"><time datetime="2026-12-05T20:44:03.345Z" data-timestamp="2026-12-05T20:44:03.345Z">2026-12-05T20:44:03.345Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01VpdSsjNvBFS7aqQiemkh6r"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-44-03-417Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-44-03-417Z" class="timestamp-link"><time datetime="2026-12-05T20:44:03.417Z" data-timestamp="2026-12-05T20:44:03.417Z">2026-12-05T20:44:03.417Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bzd8jxh40. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bzd8jxh40.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-44-03-757Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-44-03-757Z" class="timestamp-link"><time datetime="2026-12-05T20:44:03.757Z" data-timestamp="2026-12-05T20:44:03.757Z">2026-12-05T20:44:03.757Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T20-46-28-601Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-46-28-601Z" class="timestamp-link"><time datetime="2026-12-05T20:46:28.601Z" data-timestamp="2026-12-05T20:46:28.601Z">2026-12-05T20:46:28.601Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>bzd8jxh40</task-id>
+<tool-use-id>toolu_0144MCQZdVdU5FNuuDgcQ8dk</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bzd8jxh40.output</output-file>
+<status>completed</status></p>
+<summary>Background command "/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-46-32-688Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-46-32-688Z" class="timestamp-link"><time datetime="2026-12-05T20:46:32.688Z" data-timestamp="2026-12-05T20:46:32.688Z">2026-12-05T20:46:32.688Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01HYsqqCpdhDCaDkgoW7XPQv">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; date; tail -2 /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/b2032ndza.output; git fetch -q origin main &amp;&amp; git log --oneline origin/main -5; git diff a8904ad origin/main -- &#39;tasks/*.needs.md&#39; &#39;tasks/*.done.md&#39; docs/audit docs/spec-disputes &#39;:!docs/audit/holdout*&#39; &#39;:!docs/spec-disputes/triage.md&#39; | head -100; W=~/Developer/projects/gatehouse-wt; for d in $W/*/; do l=$(basename $d); f=$d/tasks/$l.needs.md; [ -f $f ] &amp;&amp; { git show origin/main:tasks/$l.needs.md 2&gt;/dev/null | diff -q - $f &gt;/dev/null 2&gt;&amp;1 || echo &#34;local diff: $l&#34;; }; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-46-34-965Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-46-34-965Z" class="timestamp-link"><time datetime="2026-12-05T20:46:34.965Z" data-timestamp="2026-12-05T20:46:34.965Z">2026-12-05T20:46:34.965Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 15:46:33 EST 2026
+151ddfe Events: done file for follow-ups T1 and T2
+a8904ad Tenancy suite: the missing-membership 404 for staff who may not manage the team is its own test (C-052 C-632); needs N5 and N6
+fd2341f testwritersec needs: N3 precedence of ids in the body (question for the organisers), N4 assumptions A5 to A7
+9fbf7fa Tenancy suite: webhook fan-out carries an event only to the org owner&#x27;s webhook and its lead&#x27;s, never a sibling lead&#x27;s or another org&#x27;s, and never a ticket code
+8037ae3 Tenancy suite: team escalation attempts (members and leads joining or creating teams above or beside them, leads renaming, moving or deleting their own team, staff in no team joining teams, another org&#x27;s users and teams, body fields naming another org or team)
+diff --git a/tasks/events.done.md b/tasks/events.done.md
+index 217a394..414662d 100644
+--- a/tasks/events.done.md
++++ b/tasks/events.done.md
+@@ -1,5 +1,14 @@
+ # events lane: done
+ 
++## Follow-ups T1 and T2 (triage 14:25 and 14:30)
++Landed on main: 8311ec9 (code and database tests) and 5bb02c9 (needs N12). This file lands after them.
++- T1: a `team_id`-only PATCH on a cancelled event is a move only when it changes the team. The event&#x27;s current team, or `null` when it already has none, is 409 `event_cancelled` for owners and staff, after 404 for an unknown team and 403 for a caller who may not move the event, and nothing is written. A real move by the owner is still 200. Database test: `tests/db/teams/routes.test.ts`, &quot;a team_id-only PATCH on a cancelled event that keeps its team ...&quot;.
++- T2: on `DELETE .../teams/{teamId}/members/{userId}` the order is now: caller&#x27;s org (404), team (404), `userId` in that team (404), the right to manage the team (403), body (400), then the lead&#x27;s last-team 403. Database test: &quot;removing a team member: a userId not in the team is 404 before the 403 ...&quot;, for a team member and for staff in no team, each with a made-up id, an org member outside the team and another team&#x27;s member.
++- Checked with curl on this worktree&#x27;s stack: same team 409, unknown team 404, a real move 200, unchanged `null` 409, staff deleting a made-up member 404. The app log had no 5xx.
++- Conformance: the event and team files (`events`, `ticket-types`, `timezones`, `team-events`, `teams`, `team-members`, `team-leads`, `team-access`, `fees-tax`, `seats`): 274 of 274. `tenancy/**` on main at 5bb02c9 (with the new team-position matrix): 238 of 238.
++- Whole suite, run once (600 s hold, webhook hosts not allowed): 1,161 tests, 1,088 passed, 4 failed, 69 skipped. None of the failures is an events clause: C-039 and C-040 on the Addendum B routes (the test library sends a body on a GET; testwriter), C-368 and C-679 (money&#x27;s disputed v1 summary test; it passes on main at 5bb02c9), C-556 C-693 C-694 C-720 (promo codes, promos lane). The skips need `WEBHOOK_ALLOWED_HOSTS` or `ORDER_HOLD_SECONDS&lt;=30`.
++- `make verify` passed on the land.
++
+ ## Twist 2 (Addendum B: fees, tax, seated ticket types)
+ Landed on main: c5f09df (`tax_rate_bps` on events, `fee_cents` on ticket types, seated ticket types created from labels through `createSeats` in the same transaction, PATCH refusals; unit and database tests) and ffcaf6a (ADR 0152, readings N10, index request N11). This file lands after them.
+ 
+local diff: door
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-46-37-690Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-46-37-690Z" class="timestamp-link"><time datetime="2026-12-05T20:46:37.690Z" data-timestamp="2026-12-05T20:46:37.690Z">2026-12-05T20:46:37.690Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking whether the lead's fix in c829b2d covers C-039 and C-040 and the promo injection, and whether the events run was on that commit. The tenancy events ran at 5bb02c9, but the full suite may be older. That seems fine for now. Next I'm restarting the watcher, which fires on every done file, so I'm accepting that noise.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-46-37-709Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-46-37-709Z" class="timestamp-link"><time datetime="2026-12-05T20:46:37.709Z" data-timestamp="2026-12-05T20:46:37.709Z">2026-12-05T20:46:37.709Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012Mcw26uPCsNzBVNbq9HALX">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-46-37-734Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-46-37-734Z" class="timestamp-link"><time datetime="2026-12-05T20:46:37.734Z" data-timestamp="2026-12-05T20:46:37.734Z">2026-12-05T20:46:37.734Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_018u7o8Tz27hEjKKaph6mKNN"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-46-37-941Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-46-37-941Z" class="timestamp-link"><time datetime="2026-12-05T20:46:37.941Z" data-timestamp="2026-12-05T20:46:37.941Z">2026-12-05T20:46:37.941Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bh54wimyo. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bh54wimyo.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-46-38-261Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-46-38-261Z" class="timestamp-link"><time datetime="2026-12-05T20:46:38.261Z" data-timestamp="2026-12-05T20:46:38.261Z">2026-12-05T20:46:38.261Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T20-48-15-018Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-48-15-018Z" class="timestamp-link"><time datetime="2026-12-05T20:48:15.018Z" data-timestamp="2026-12-05T20:48:15.018Z">2026-12-05T20:48:15.018Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>bh54wimyo</task-id>
+<tool-use-id>toolu_012Mcw26uPCsNzBVNbq9HALX</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bh54wimyo.output</output-file>
+<status>completed</status></p>
+<summary>Background command "/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-18-599Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-18-599Z" class="timestamp-link"><time datetime="2026-12-05T20:48:18.599Z" data-timestamp="2026-12-05T20:48:18.599Z">2026-12-05T20:48:18.599Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WhfUBj9HbTHVHjb8H9LYoV">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; date; tail -2 /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/b2032ndza.output; git fetch -q origin main &amp;&amp; git log --oneline origin/main -5; git diff 151ddfe origin/main -- &#39;tasks/*.needs.md&#39; &#39;tasks/*.done.md&#39; docs/audit docs/spec-disputes &#39;:!docs/audit/holdout*&#39; &#39;:!docs/spec-disputes/triage.md&#39; | head -100; W=~/Developer/projects/gatehouse-wt; for d in $W/*/; do l=$(basename $d); f=$d/tasks/$l.needs.md; [ -f $f ] &amp;&amp; { git show origin/main:tasks/$l.needs.md 2&gt;/dev/null | diff -q - $f &gt;/dev/null 2&gt;&amp;1 || echo &#34;local diff: $l&#34;; }; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-19-760Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-19-760Z" class="timestamp-link"><time datetime="2026-12-05T20:48:19.760Z" data-timestamp="2026-12-05T20:48:19.760Z">2026-12-05T20:48:19.760Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 15:48:18 EST 2026
+893688e Door: done file for Twist 2; needs note resolved
+151ddfe Events: done file for follow-ups T1 and T2
+a8904ad Tenancy suite: the missing-membership 404 for staff who may not manage the team is its own test (C-052 C-632); needs N5 and N6
+fd2341f testwritersec needs: N3 precedence of ids in the body (question for the organisers), N4 assumptions A5 to A7
+9fbf7fa Tenancy suite: webhook fan-out carries an event only to the org owner&#x27;s webhook and its lead&#x27;s, never a sibling lead&#x27;s or another org&#x27;s, and never a ticket code
+diff --git a/tasks/door.done.md b/tasks/door.done.md
+index 268a7f2..cfedf63 100644
+--- a/tasks/door.done.md
++++ b/tasks/door.done.md
+@@ -1,6 +1,14 @@
+ # door: done
+ 
+-Landed on main: eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
++Landed on main: 992dc27 and 651daa0 (Twist 2), eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
++
++## Twist 2 (Addendum B): 992dc27 (structural), 651daa0 (behaviour)
++- Attendee list items select every ticket column the serializer reads: `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count` (C-826). Check-in already returned every column (C-825).
++- CSV export columns are `ticket_id, email, name, ticket_type, seat, status, checked_in_at`, with `seat` empty when unseated (C-827). Export rows are now keyed by column name (`ExportRecord`), so a value cannot land under the wrong header.
++- CSV import reports a row for a seated ticket type in `errors` (&quot;ticket_type is a seated ticket type, which cannot be imported&quot;) and imports the other rows (C-823). Comp tickets keep price, fee, tax and `refunded_cents` 0 from the column defaults (C-771).
++- Current holder in the list and export (C-859, C-860) and the 404 for a replaced code (C-848) needed no code change. `tests/db/door/seats.test.ts` covers them. Before the change, 4 of its 6 tests failed: the list fields were missing, the export had the v1 header, and the seated row was imported.
++- Running stack (curl via a throwaway script, seated type made with psql because seated creation was not on main yet): import mixed/seated-only, check-in 200 then 409, unknown code 404, bad body 400, the attendee fields, the CSV header and seat cell, the old code 404, no auth 401. The app log had no errors.
++- Conformance on this worktree&#x27;s stack, rebased on 4cd18dc: the door, seat-orders, transfers, transfer-visibility, fees-tax, money-refunds and load check-in/transfer files gave 180 of 180. The full suite gave 1157 of 1161. The 4 failures are not door clauses: C-039/C-040 (the test client sends a body on GET, a TypeError in the test), C-556/C-693 (promo injection test, TypeError reading `every`), and C-368/C-679 (the tenancy ledger test expects the v1 three-key summary, the same as the money lane&#x27;s C-396/C-778 dispute).
+ 
+ ## Twist 1 (Addendum A, teams): 9c7f3cd
+ - `staffEvent` in `src/modules/door/scope.ts` now decides through `orgAccess` and `requireVisibleEvent` (src/shared/access.ts). It is the only access check on check-in, attendees, CSV import, CSV export and cover upload.
+diff --git a/tasks/door.needs.md b/tasks/door.needs.md
+index 3f4b136..2915349 100644
+--- a/tasks/door.needs.md
++++ b/tasks/door.needs.md
+@@ -1,9 +1,9 @@
+ # door: requests to the lead
+ 
+-## Open
+-- For the testwriter (no lead change): `tests/conformance/csv-export.test.ts` still asserts the v1 header (`HEADER`, line 8) under the superseded C-471. Since the Twist 2 land the export follows C-827 (`ticket_id,email,name,ticket_type,seat,status,checked_in_at`), so six tests there fail by design until they are retagged and rewritten for C-827. No other door conformance file fails (79 of 85, the 6 are these).
++No open requests.
+ 
+ ## Resolved on main (kept for the record)
++The csv-export conformance tests asserting the superseded C-471 header (retagged to C-827 by the testwriter in ec85960).
+ The ADR 0300 index row (docs/adr/README.md), the four readings in docs/spec/ambiguities.md (C-431 `imported` count, C-454/C-455 header, import and cover on a cancelled event, C-473 header quoting), the JSON 413 drain in src/app.ts (C-047), and the two triage notes (C-143, C-555).
+ 
+ Note for the lead, no change asked: src/app.ts strips NUL from query strings, so an attendee search `?q=Ad%00` searches for &quot;Ad&quot; and matches &quot;Ada&quot;. The door lane keeps that contract and does not treat such a term as matching nobody. (Superseded on main by a031009: a NUL query value now matches nothing.)
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-24-111Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-24-111Z" class="timestamp-link"><time datetime="2026-12-05T20:48:24.111Z" data-timestamp="2026-12-05T20:48:24.111Z">2026-12-05T20:48:24.111Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I've finished the door lane for twist 2, but T3 (the flaky upload) is still open, and I need to check whether the door lane was ever relaunched for it. I already flagged this to the lead. Transfers T1 is also still pending. I'll keep a pending-relaunch list in the triage log and mention it in my next message to the lead.</p>
+<p>I'm going to send the lead a short reminder about the open follow-ups, door T3 and transfers T1, that are still waiting on a relaunch. Then I'll check the done state of each one in the tasks, starting with testwriter T2, the cancelled-event move test.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-24-117Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-24-117Z" class="timestamp-link"><time datetime="2026-12-05T20:48:24.117Z" data-timestamp="2026-12-05T20:48:24.117Z">2026-12-05T20:48:24.117Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UnYsF8CRvanhUec5ikTu44">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; git log origin/main --oneline -i --grep=&#39;cancelled event&#39; -- tests/conformance | head -3; git log origin/main --oneline -3 -- src/modules/transfers tests/db/door/upload-limits.test.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-25-102Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-25-102Z" class="timestamp-link"><time datetime="2026-12-05T20:48:25.102Z" data-timestamp="2026-12-05T20:48:25.102Z">2026-12-05T20:48:25.102Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>09f494e Transfers: holder-only ticket read and transfer, one conditional update decides races with check-in, refund and transfer (C-828 to C-865, ADR 0700)
+751ee33 Contract: Addendum B schema, error codes, serializers, pricing and seams
+3f05572 Door: an upload truncated at its limit is 413, and the body is drained before an upload error reply
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-26-975Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-26-975Z" class="timestamp-link"><time datetime="2026-12-05T20:48:26.975Z" data-timestamp="2026-12-05T20:48:26.975Z">2026-12-05T20:48:26.975Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011YDnBUXFNdZykUQN18RvRQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/triage &amp;&amp; git grep -n &#39;team_id&#39; origin/main -- tests/conformance | grep -i cancel | head -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-27-213Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-27-213Z" class="timestamp-link"><time datetime="2026-12-05T20:48:27.213Z" data-timestamp="2026-12-05T20:48:27.213Z">2026-12-05T20:48:27.213Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>origin/main:tests/conformance/team-webhooks.test.ts:263:  test(&quot;C-589 C-652 C-655 event.cancelled carries the event&#x27;s team_id; a lead gets it only for a led event&quot;, { skip }, async () =&gt; {
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-30-687Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-30-687Z" class="timestamp-link"><time datetime="2026-12-05T20:48:30.687Z" data-timestamp="2026-12-05T20:48:30.687Z">2026-12-05T20:48:30.687Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01HdRrk7QPoYg1aHdH6SjHoK"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__claude-code-remote__send_message</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;session_id&#34;: &#34;@parent&#34;,
+  &#34;visibility&#34;: &#34;sent_to_shared_agent&#34;,
+  &#34;message&#34;: &#34;Triage for the lead. Three follow-ups are on main with nobody working them, so these lanes need a relaunch:\n- door T3: the flaky upload-limits test in the land gate. Door&#39;s twist 2 done file doesn&#39;t cover it.\n- transfers T1: holder_name moves with a transfer.\n- testwriter T2 (12:50): conformance tests for moving a cancelled event off its team, now as amended (only a real change of team is a move). No such test is on main yet.\nEverything else filed today is done or sits with you.&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-31-165Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-31-165Z" class="timestamp-link"><time datetime="2026-12-05T20:48:31.165Z" data-timestamp="2026-12-05T20:48:31.165Z">2026-12-05T20:48:31.165Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;status&quot;:&quot;delivered&quot;,&quot;to&quot;:&quot;@parent&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-31-501Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-31-501Z" class="timestamp-link"><time datetime="2026-12-05T20:48:31.501Z" data-timestamp="2026-12-05T20:48:31.501Z">2026-12-05T20:48:31.501Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NYoqUjXzSZyHzLDVVXkK8Z">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/private/tmp/claude-501/s/791105682416/scratchpad/watch.sh $(/private/tmp/claude-501/s/791105682416/scratchpad/fp.sh) 1500</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-31-564Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-31-564Z" class="timestamp-link"><time datetime="2026-12-05T20:48:31.564Z" data-timestamp="2026-12-05T20:48:31.564Z">2026-12-05T20:48:31.564Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bbibjpvsk. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/582ad8cb-9d41-42bc-ba44-dd3bc2f7ec7c/tasks/bbibjpvsk.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-32-493Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-32-493Z" class="timestamp-link"><time datetime="2026-12-05T20:48:32.493Z" data-timestamp="2026-12-05T20:48:32.493Z">2026-12-05T20:48:32.493Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_011mbm8XkrBBoWJGsyPTSuiY"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-32-783Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-32-783Z" class="timestamp-link"><time datetime="2026-12-05T20:48:32.783Z" data-timestamp="2026-12-05T20:48:32.783Z">2026-12-05T20:48:32.783Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-011.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-003.html">3</a>
+<a href="page-004.html">4</a>
+<a href="page-005.html">5</a>
+<a href="page-006.html">6</a>
+<a href="page-007.html">7</a>
+<a href="page-008.html">8</a>
+<a href="page-009.html">9</a>
+<a href="page-010.html">10</a>
+<a href="page-011.html">11</a>
+<span class="current">12</span>
+<a href="page-013.html">13</a>
+<a href="page-014.html">14</a>
+<a href="page-015.html">15</a>
+<a href="page-016.html">16</a>
+<a href="page-017.html">17</a>
+<a href="page-013.html">Next &rarr;</a>
+</div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

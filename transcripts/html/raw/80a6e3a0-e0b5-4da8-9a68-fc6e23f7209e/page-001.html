@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T22-57-14-543Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T22-57-14-543Z" class="timestamp-link"><time datetime="2026-12-05T22:57:14.543Z" data-timestamp="2026-12-05T22:57:14.543Z">2026-12-05T22:57:14.543Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "money", in your worktree (~/Developer/projects/gatehouse-wt/money, branch lane-money). Read CLAUDE.md, PARALLEL.md, tasks/money.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/money.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/money.md. Write tasks/money.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/money.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/money). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-15-803Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-15-803Z" class="timestamp-link"><time datetime="2026-12-05T22:57:15.803Z" data-timestamp="2026-12-05T22:57:15.803Z">2026-12-05T22:57:15.803Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-16-241Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-16-241Z" class="timestamp-link"><time datetime="2026-12-05T22:57:16.241Z" data-timestamp="2026-12-05T22:57:16.241Z">2026-12-05T22:57:16.241Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Douq7iRhLpMabzhXGvPMo7">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/money.md &amp;&amp; ls tasks docs/spec &amp;&amp; git log --oneline | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-16-495Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-16-495Z" class="timestamp-link"><time datetime="2026-12-05T22:57:16.495Z" data-timestamp="2026-12-05T22:57:16.495Z">2026-12-05T22:57:16.495Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: money
+
+- Goal: refunds, the ledger and event cancellation, with the ledger always balancing under concurrent buying and refunding, as SPEC.md &quot;API: refunds, ledger and waitlist&quot; (Refunds, Ledger) and the event-cancel rule in &quot;API: events and ticket types&quot; state.
+- Owns: `src/modules/money/` `tests/unit/money/` `tests/db/money/`
+- Reads: docs/spec/SPEC.md (Refunds; Ledger; &quot;Cancelling an event&quot;; Idempotency), docs/spec/contract.md, docs/spec/ambiguities.md (A4, A5, C-277), src/modules/orders/inventory.ts (releaseUnits, call only), src/shared/ (outbox.ts, serialize.ts refund/ledger/order/event, access.ts requireOwner, pagination.ts, validate.ts), db/migrations/001_schema.sql (refunds, refund_tickets, ledger_entries, tickets, orders, ticket_types).
+- Acceptance: every conformance test naming a Refunds, Ledger or event-cancel clause passes; `make verify` green; a database test running concurrent refunds and payments on one org ends with `gross - refunded = net` and the invariants of SPEC &quot;Ledger&quot; holding.
+- Out of scope: order creation and payment (lane orders), webhook delivery (lane webhooks).
+- Notes:
+  - Routes: `POST /api/orgs/{orgId}/orders/{orderId}/refunds` (owner), `GET /api/orgs/{orgId}/ledger` (owner), `POST /api/orgs/{orgId}/events/{eventId}/cancel` (owner).
+  - A refund locks the order row, then the affected ticket type rows (by id), validates every ticket before changing any (all or nothing), voids them, decrements `issued`, calls `releaseUnits` per ticket type, writes one `refund` ledger entry and one `order.refunded` in the same transaction. Idempotent like orders, scope `refund`.
+  - Ledger entries are insert-only (a trigger enforces it). `summary` covers the whole org whatever page is returned; it is on the p95 path with 5,000 entries, so compute it in one aggregate query.
+  - Event cancel, in one transaction: void every non-void ticket (checked-in included), refund each paid order (one entry and one `order.refunded` per order, order ends `refunded`), cancel pending orders and drop their holds, clear the waitlist, set status `cancelled`, then enqueue `event.cancelled`. No waitlist promotion. Drafts and started events can be cancelled; a second cancel is 409 `event_cancelled`.
+- ADR: 0250-0299
+
+## Follow-up T1 (from triage, docs/spec/ambiguities.md &quot;Owner-only routes on a sub-resource&quot;)
+- `POST /api/orgs/{orgId}/orders/{orderId}/refunds` (`src/modules/money/refunds.ts`) and `POST /api/orgs/{orgId}/events/{eventId}/cancel` (`src/modules/money/cancel.ts`): staff get 403 `forbidden` whether or not the order or event exists. Today both look the sub-resource up before `requireOwner`, so staff naming an id that does not exist get 404. Order: membership (404), then role (403), then the order or event in this org (404), then the body (400). Add a database test for each route with staff and a made-up id that fails before the change. Same Owns as above.
+
+## Follow-up T2 (from triage, 12:35): undo T1, 404 before 403 again
+- Your money.needs 5 is right: SPEC.md says &quot;return the first that applies in this order: 401, 404, 403, 400, then 409&quot;, so staff naming an order or event that does not exist get 404 (conformance C-052 tests exactly staff, a made-up event id and `/cancel`). Move the lookup back before `requireOwner` in `refunds.ts` and `cancel.ts`; staff on an order or event that exists still get 403. The ambiguities.md entry &quot;Owner-only routes on a sub-resource&quot; is withdrawn. Update the T1 tests to match. Same Owns.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `refunds.ts`, `ledger.ts` and `cancel.ts` onto the policy in `src/shared/access.ts`: refunds by an owner or a lead of the order&#x27;s event (covered but not led 403, uncovered 404); the ledger for an owner (whole org) or a lead (entries of led events only, `summary` over the same entries, on every page); cancel stays owner-only but an uncovered event is 404 first. `enqueueWebhookEvent` now takes the event id. Acceptance: C-602, C-603, C-605, C-617, C-648 to C-650, C-671, C-677 to C-679; the v1 ledger invariants for owners stay green.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Follow-up T3 (lead via triage, 13:55): reread C-378 against the refund order of checks
+- C-378: &quot;Only orders that are `paid` or `partially_refunded` can be refunded. Others return 409 `invalid_order_state`.&quot; Reread it against the order `refunds.ts` checks in today, from SPEC.md only. Two places where we may answer something other than C-378:
+  - A `refunded` order. `TICKET_CHECKED_STATUSES` in `rules.ts` lets a `refunded` order through to the per-ticket checks, so a request naming its void tickets gets 409 `already_refunded`. Read literally, `refunded` is one of the &quot;others&quot; and gets `invalid_order_state`. Every conformance test of `already_refunded` uses a two-ticket order that is still `partially_refunded`, and &quot;a fully refunded order cannot be refunded again&quot; accepts either code, so a switch keeps the suite green. The lead&#x27;s guess is the next item; weigh both.
+  - Body checks answering before the state check on an order that is not `paid` or `partially_refunded` (pending, cancelled, expired, refunded). Schema 400s (missing or malformed `ticket_ids`, missing `Idempotency-Key`) stay first by SPEC line 67. Check whether any body-dependent 400 (empty list, a ticket not in this order, an id that is not a ticket) can still answer before `invalid_order_state` for such an order, including the expired case where the status still reads `pending`.
+- Land with a database test for each changed answer, and the decision in your ADR range if the reading changes.
+
+## Twist 2 (Addendum B): fees and tax in refunds, event cancel and the ledger
+Start after the lead&#x27;s contract land (&quot;Contract: Addendum B&quot; on main). Contract: docs/spec/contract.md &quot;Twist 2&quot;; ADR 0006 states the ledger identity. Same Owns.
+- Lead edits in your code (contract land): `order-view.ts` `ORDER_COLUMNS` gains the order money and promo columns, and `serializeOrders` selects `ORDER_ITEM_COLUMNS` and keeps every item field. `tests/db/money/fixtures.ts`: the two direct order inserts set `subtotal_cents` (the `orders_money_identity` CHECK needs it) and the ticket insert sets `price_paid_cents`. Nothing else of yours changed: refund amounts, event cancel and the summary are still v1.
+- First a database test asserting the identity in SQL over an org after mixed payments, refunds and an event cancel: `Σ payment entries = Σ total_cents of ever-paid orders` and `Σ refund entries = Σ tickets.refunded_cents`. Then the writers.
+- Refund: each ticket&#x27;s `refunded_cents = price_paid_cents + tax_cents` (`refundCents(ticket, &quot;refund&quot;)` in `src/shared/pricing.ts`), set in the same UPDATE that voids it; the refund&#x27;s `amount_cents` and its ledger entry are the sum. Fees are never refunded. Call `releaseTicketSeats` (`src/modules/seats/hold.ts`) for the voided tickets before `releaseUnits`.
+- Event cancel: each still-valid ticket gets `refunded_cents = price_paid + fee + tax` (`refundCents(ticket, &quot;event_cancelled&quot;)`), one refund entry per paid order with that sum (D1: tickets refunded earlier are not paid again); pending orders go through `releaseHolds` (`src/modules/orders/inventory.ts`) so their seats and promo redemptions are released; comp tickets void with 0.
+- Ledger summary: add `fees_cents` and `tax_cents` (charged on ever-paid orders minus paid back), in the same aggregate query, over the same scope as `gross_cents` (whole org for an owner, led events for a lead). `ledgerSummary` in `rules.ts` takes the two new sums.
+- Refunds of transferred tickets work as before and go to the buyer (C-864, C-865).
+- Acceptance: C-772 to C-781, C-864, C-865, and every refund, ledger and event-cancel clause still green.
+
+## Follow-up T4 (triage, 14:25; Gemini audit 14:15 item 2): an empty `ticket_ids` is a body error
+- `{&quot;ticket_ids&quot;: []}` names no ticket, so it is a malformed body, and SPEC line 67 puts 400 before 409. Today a pending or cancelled order answers it 409 `invalid_order_state`, because the empty check is in `selectTickets` after `assertOrderRefundable`. Put the empty list in the body schema check (400 `validation_error` for every order status, before the state check). A made-up or other-order ticket id on a non-refundable order stays 409 (ADR 0252; the conformance test of C-378 pins it). Update ADR 0252&#x27;s decision line and the needs reading, with a database test that failed before.
+
+## Follow-up T5 (triage, 14:30; promos.needs 3): event cancel releases promo redemptions of pending orders
+- The promos lane sees `cancel.ts` turn pending orders `cancelled` or `expired` without releasing their promo claims, so `redemptions` stays counted (ambiguities: released when a pending order dies, event cancel included). Your Twist 2 note already sends pending orders through `releaseHolds` (`src/modules/orders/inventory.ts`), which calls `releaseRedemptions` and `releaseOrderSeats` after the type locks. Make sure the landed cancel does that, and add a database test: a pending order with a code, the event cancelled, the promo&#x27;s `redemptions` back to 0.
+- Also (orders.needs, Twist 2): `releaseHolds` offers each freed unit to the waitlist while the event row still reads `published`. In `cancelEventInTx`, delete the event&#x27;s `waitlist_entries` (or set the event `cancelled`) before calling `releaseHolds`, or a pending order freed by the cancel promotes someone on a cancelled event. Same database test, plus one person on the waitlist who must not be promoted.
+
+## Follow-up T4 (lead, 16:15): the holdout reports C-402 red at fe10598
+- Reread C-402 and the ledger clauses around it (C-392 to C-402) in docs/spec/SPEC.md: the ledger and summary must be exact after concurrent buying and refunding. Write a database or race test that buys and refunds concurrently on one event (paid orders, partial and full refunds, an event cancel racing a refund) and then checks every ledger entry and the summary against the orders and tickets. Fix whatever it finds, with the test failing first. Do not look for the holdout suite.
+
+## Follow-up T6 (triage, 16:20): flaky `balance.test.ts` race failed a land gate
+- &quot;an event cancelled while refunds and payments race still balances ...&quot; failed triage&#x27;s land at 16:18 (load average high) on `assert.ok(summary.fees_cents &gt; 0, &quot;fees of tickets refunded before the cancel stay charged (D1)&quot;)`. That assertion needs at least one refund to commit before the cancel, which the race does not guarantee: when the cancel wins every race, it refunds every fee and `fees_cents` is 0, which is correct by D1. The balance assertions before it passed. Make the D1 part deterministic: refund one ticket and await it before the race starts (then assert `fees_cents` is at least that ticket&#x27;s fee), and keep the race itself for the balance and no-live-orders checks. Run it 20 times in a loop under load before you land.
+
+- Done by the lead (16:35): the test refunds one ticket before the race (main at 352e917). Nothing left here.
+
+## Follow-up T5 (lead, 17:55): C-402 is still red in the holdout at 36860b8, after T4
+- Reread C-400, C-402 and C-778 to C-781 in docs/spec/SPEC.md, together with the original Ledger paragraph. Then write one black-box check over HTTP only, the way an outside grader would. Concurrently: many buyers create and pay orders across two ticket types with a fee and a tax rate; the owner refunds single tickets and whole orders while purchases are still landing, including two refunds of the same order at once with different keys; one order is cancelled while pending. Then read the ledger with `?limit=1` and with the default limit, and check, from the orders and tickets the API returns: `gross_cents` = Σ `total_cents` of orders ever paid, `refunded_cents` = Σ `refunded_cents` of void tickets, `net_cents`, `fees_cents`, `tax_cents`, and that the summary is identical on every page. Also read it while the race is still running: every summary read mid-race must hold `net = gross - refunded`.
+- Fix whatever it finds, with the test failing first. If it finds nothing, write in tasks/money.needs.md exactly what you checked, so the lead can compare it with the holdout&#x27;s expectation. Do not look for the holdout suite. Land by 18:15.
+docs/spec:
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md
+
+tasks:
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.done.md
+promos.md
+promos.needs.md
+seats.done.md
+seats.md
+seats.needs.md
+testwriter.done.md
+testwriter.md
+testwriter.needs.md
+testwriteredge.md
+testwriteredge.needs.md
+testwritersec.done.md
+testwritersec.md
+testwritersec.needs.md
+transfers.done.md
+transfers.md
+transfers.needs.md
+triage.log.md
+twist.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+d702753 Money tasks: T5, an HTTP-only recheck of C-402 that is still red in the holdout
+0e7c1f6 Orders: an order takes up to 10,000 lines, so 150 one-unit lines of one type are one order of 150 (follow-up T6, C-317 C-336)
+c1edaac Lint: skip tests/holdout, the outside holdout suite copied in at freeze with its own runner
+36860b8 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+5c1f6b2 Conformance edge: expired holds free units, seats and redemptions together; replay, declined card, cancel and waitlist after expiry
+0b7a8c3 Triage: orders T6 items cap; F1 and transfers T1 done
+c1b12d0 Money: done file, full conformance run for follow-up T4
+cdeb606 Money: done file for follow-up T4 (C-402)
+382bce3 testwritersec done: follow-up T2 edge sweep
+345e5e6 Tenancy: the org&#x27;s own staff naming another org&#x27;s ids under their org&#x27;s path get the unknown-id 404 on every nested route, never 403 (follow-up T2); needs: assumptions A8 to A11
+91e073f testwriter needs and done: follow-up T2 tests, run on main at 227adbc, C-092 app finding, suite env request
+ff68dc0 Traceability: regenerated for spec v3 from the run on main at 227adbc (852 of 852 tested, C-092 failing)
+30b88ad Conformance: moving a cancelled event off its team (follow-up T2): owner moves to a team and to none, emptied teams delete, team_id with another field or unchanged is 409 event_cancelled, same move rules for leads (C-259, C-643 to C-647, C-663)
+5ba531d Docs: transfer code reading and holder name in DECISIONS; ARCHITECTURE notes lint enforces the module map
+6604658 Docs: list order and created_at at insert time (migration 004) in DECISIONS and ARCHITECTURE
+7052ec3 Docs: ADR index row 0254; ADR 0351 credits Pierre&#x27;s 12:11 PM answer
+ec384d2 Docs: the unauthenticated OpenAPI document recorded as a choice in DECISIONS and SECURITY; HARNESS names tests/holdout
+38d84f1 Docs: ADRs 0151 and 0201 cut to decision, context and consequences; the ADR index names five records to read first</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-18-384Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-18-384Z" class="timestamp-link"><time datetime="2026-12-05T22:57:18.384Z" data-timestamp="2026-12-05T22:57:18.384Z">2026-12-05T22:57:18.384Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-19-430Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-19-430Z" class="timestamp-link"><time datetime="2026-12-05T22:57:19.430Z" data-timestamp="2026-12-05T22:57:19.430Z">2026-12-05T22:57:19.430Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RF7y11iTD8KvGDQq4TQiMa">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git status | head; git fetch -q origin main; git log --oneline HEAD..origin/main | head; git log --oneline origin/main..HEAD | head; cat tasks/money.done.md; echo ----; tail -80 tasks/money.needs.md; date</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-20-287Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-20-287Z" class="timestamp-link"><time datetime="2026-12-05T22:57:20.287Z" data-timestamp="2026-12-05T22:57:20.287Z">2026-12-05T22:57:20.287Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>On branch lane-money
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+# money: done
+
+Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 0250, needs), `3982b68` (balance and waitlist tests through the real order and payment routes).
+
+## Acceptance
+- Conformance: all 89 tests naming a Refunds, Ledger, refund idempotency, event-cancel or refund/ledger/cancel permission clause pass against this worktree&#x27;s stack (`npm run test:conformance:fast`, started with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal` so the webhook cases run instead of skipping), at main `3982b68`.
+- `make verify` green on every land.
+- `tests/db/money/balance.test.ts`: concurrent payments (real `POST /orders` + `/pay`) and refunds on one org end with `gross - refunded = net`, gross equal to every order ever paid, refunded equal to every ticket voided by a refund, each refund&#x27;s amount equal to its tickets, and `issued` equal to the live tickets; a cancellation racing refunds and payments leaves net 0 and no live orders.
+
+## Stubbed or local
+- `tests/db/money/fixtures.ts` has `buildPaidOrder` / `buildPendingOrder` (no shared builder exists; asked in `tasks/money.needs.md`).
+- `idempotencyKey()` is local to `src/modules/money/rules.ts` (a shared one is asked for).
+
+## Seen while running the full suite, not in this lane
+- C-555 (events PATCH accepts a non-object body), C-557 (check-in with a 100 kB code answers 400, test wants 404), C-536/C-546 (order creation p95 over 500 ms), C-047 (a 1.1 MB JSON body resets the connection on some route; the money routes answer 413 to the same request).
+
+## Follow-up T1 (owner-only precedence), landed `3306e5c`
+- `refunds.ts` and `cancel.ts` now check membership (404), then role (403, whether or not the order or event exists), then the order or event in this org (404), then the body (400). `tests/db/money/refunds.test.ts` and `cancel.test.ts` each have a staff + made-up id case, and a staff + another org&#x27;s id case. Both failed before the change.
+- Checked with curl on the stack: staff cancel or refund of a made-up id is 403; the owner gets 404; the owner&#x27;s bad body on a made-up order is 404; staff on the ledger is 403; anonymous is 401. No server errors in the app log.
+- Full conformance run on main `3306e5c` + this lane: 625 of 628 pass. Failing: **C-052** &quot;404 comes before 403&quot; (sends staff + made-up event to `/cancel`, expects 404). It fails because of T1, which this lane was asked to build. It is disputed in `docs/spec-disputes/money.md` and raised in `tasks/money.needs.md` item 5. The other two are not in this lane: C-132 (webhooks, same T1 cause) and C-530 (webhooks, already disputed).
+
+## Follow-up T2 (undo T1: 404 before 403 again)
+- T1 was reverted on main in `8d4e61e`: `refunds.ts` and `cancel.ts` look the order or event up in the org (404, staff included) before `requireOwner` (403), as SPEC &quot;401, 404, 403, 400, then 409&quot; and C-052 require. The tests that pin this are in `tests/db/money/refunds.test.ts` and `cancel.test.ts`: staff with a made-up id, and staff with an id from another org, get 404; staff on an id of their own org get 403.
+- Dispute `docs/spec-disputes/money.md` (C-052) and needs item 5 are marked resolved.
+
+## Twist 1 (Addendum A, teams)
+- Landed `b3a0694`: `refunds.ts`, `ledger.ts` and `cancel.ts` decide through `src/shared/access.ts` (`orgAccess`, `seesEvent`, `requireRefundRight`, `requireOwnerOrLead`, `ledEventsSql`, `requireVisibleEvent`, `requireOrgOwner`); they no longer call `requireMember` or `requireOwner`. ADR `docs/adr/0251-money-lead-scope.md`.
+  - Refunds: membership 404, order of the org whose event the caller sees 404, owner or lead of the event 403, then body and key 400. The event&#x27;s team is checked again after the order lock.
+  - Ledger: an owner keeps the v1 query (no join, p95 path unchanged); a lead&#x27;s items and summary carry the same filter through the entry&#x27;s order to its event&#x27;s current team (B5), so a moved event&#x27;s entries move with it.
+  - Cancel: an uncovered event is 404 before the owner-only 403.
+- Landed `0b7f7d5`: concurrent refunds by two leads and the owner racing payments; each scoped ledger&#x27;s summary equals its items on every page, and Music + Sports = Toronto, Toronto + no-team = owner.
+- `tests/db/money/teams.test.ts` (10 tests) failed before the change, apart from the concurrency test added after it.
+- Checked with curl on the stack (teams, lead, member, three events): a lead&#x27;s refund of a led event is 201; an uncovered event is 404, a covered but not led one 403, a team member 403; bad body and missing key 400 after access; the lead ledger is scoped, with the same summary on every page; a member&#x27;s ledger is 403; a lead&#x27;s cancel is 404 (uncovered) or 403 (led). No warnings or errors in the app log.
+- Conformance at main `a5adcb7` + this lane: team-access, team-leads, team-webhooks, ledger, refunds and event-cancel have 172 tests, all passing. The full suite (`npm run test:conformance`) has 0 failures.
+
+## Follow-up T3 (C-378 against the refund order of checks), landed `97047c7`
+- A `refunded` order is now 409 `invalid_order_state`, like every status other than `paid` and `partially_refunded`, whatever `ticket_ids` names. The holdout fails only C-378, and the Gemini audit (item 7) reads it this way. ADR `docs/adr/0252-money-refunded-order-state.md`; ADR 0250 points to it.
+- A key that already answered the same request is replayed after the order lock and before the state check, so the request that refunded the last ticket still replays 201. A different body under that key on a refunded order is 409 `invalid_order_state`.
+- Body checks that need the order&#x27;s tickets (an empty list, a ticket of another order, a made-up id) stay after the state check. Conformance C-378 sends a made-up ticket id to a cancelled order and expects 409, so audit item 4 (400 first) is not followed. Schema 400s (body shape, missing or malformed key) still come first.
+- `tests/db/money/refunds.test.ts`: the new C-378 test and the changed `state:` assertion failed before the change; the replay assertions guard the reorder. Checked with curl on the stack (full refund 201, replay 201, new key / empty list / foreign ticket / same key with a different body 409 `invalid_order_state`, missing key and bad body 400). No server errors in the app log. The refunds, event-cancel, ledger and load refunds-ledger conformance files pass (76 of 76).
+- Trade-off: when several requests race to refund the only ticket of a one-ticket order, the losers now get `invalid_order_state`, not `already_refunded`. The conformance concurrency test (C-389) uses a two-ticket order.
+
+## Twist 2 (Addendum B: fees and tax in refunds, event cancel and the ledger), landed `95ac94e`
+- Refund: each ticket&#x27;s `refunded_cents = refundCents(ticket, &quot;refund&quot;)` (price paid + tax), set in the UPDATE that voids it; the refund amount and its ledger entry are the sum; fees are never refunded. Seats of voided tickets are freed (`releaseTicketSeats`) before `releaseUnits`.
+- Event cancel: the waitlist is cleared and the event set `cancelled` **before** anything is released, because `releaseHolds` offers freed units to the waitlist of any still-published event. Pending orders go through `releaseHolds` (reserved units, held seats, promo redemptions). Each still-live ticket is voided with `refundCents(ticket, &quot;event_cancelled&quot;)`, or 0 for a comp; its seat is freed; one refund and one ledger entry per paid order (D1: tickets refunded earlier are not paid again).
+- Ledger summary: `fees_cents` and `tax_cents` are what ever-paid orders charged minus what refunds paid back (a fee only by an event cancel, tax by any refund). It is one statement over the same scope as gross (owner: whole org; lead: led events). ADR `docs/adr/0253-money-fees-tax-refunds.md`.
+- Performance: my first version (a lateral read per payment entry) took about 300 ms on the C-539 dataset and failed C-545. It was replaced before landing by the set-based query (6 to 15 ms under load average 40). With it, `load/latency.test.ts` passes every route.
+- Tests: `tests/db/money/identity.test.ts` (5 tests, all failing before the change). It checks the ADR 0006 identity in SQL after payments, refunds and a cancel; exact owner and lead summaries; transferred-ticket refunds (C-864, C-865); seat release on refund and cancel; promo redemption release; and no waitlist promotion on cancel. `balance.test.ts` now runs its concurrent payments, refunds and cancel with fees and tax and checks the v3 identity. Unit tests in `tests/unit/money/rules.test.ts`.
+- Checked with curl on the stack, through the real routes, with a 300 fee and a 13% tax: order 6,328; one-ticket refund 2,864 (fee kept); a ticket&#x27;s `refunded_cents` 2,864; after a partial refund then a cancel, the order&#x27;s tickets are 2,864 and 3,164; a second cancel is 409; the pending order is cancelled; the summary gross 12,656, refunded 8,892, net 3,764, fees 900, tax 364 all match by hand. No server errors in the app log.
+
+## Follow-up T4 (empty `ticket_ids`), landed `95ac94e`
+- `ticket_ids` has `minItems: 1` in the body schema, so an empty list is 400 `validation_error` for every order status, before the state check. A made-up or other-order id on a non-refundable order stays 409 (ADR 0252, updated). The database tests in `refunds.test.ts` failed before the change. Curl: empty list on a pending order 400, made-up id 409.
+
+## Follow-up T5 (event cancel releases promo redemptions; no waitlist promotion)
+- Already in `95ac94e`. `cancelEventInTx` deletes the event&#x27;s waitlist and sets the event `cancelled` before calling `releaseHolds`, which releases redemptions, held seats and reserved units. `tests/db/money/identity.test.ts`, &quot;an event cancel releases a pending order&#x27;s promo redemption and never promotes the waitlist&quot;, has a pending order with a code (redeemed 1, then 0) and one person on the waitlist who gets no order. It failed before the Twist 2 change.
+
+## Conformance
+- At `40f9a7e`, the money files (money-refunds, load/money, transfers, load/transfers, event-cancel, ledger, refunds, load/refunds-ledger) ran 125 tests: 121 pass, 0 fail, 4 skipped. The testwriter&#x27;s Twist 2 commit retagged C-396 to C-778, which resolved the ledger part of my dispute.
+- Full suite (`npm run test:conformance`), 1,161 tests: 45 failed, all outside this lane&#x27;s code. The run used a stale image (built before the seats lane landed). After rebuilding on `f085f2f`, the files with failures leave 15:
+  - CSV export with the seat column: C-827, C-434.
+  - The attendee list has no `seat`: C-825, C-826. C-819 &quot;a seat bought, refunded and bought again&quot; fails only on this: the refund and the rebuy both succeed.
+  - Seat races and CSV import of seated rows: C-819 to C-821, C-823.
+  - 401 on the new routes: C-039, C-040.
+  - Promo injection strings: C-556, C-693.
+  - `tenancy/isolation.test.ts` &quot;C-368 C-679 the ledger and its summary count only the org&#x27;s own money&quot;: the last test that still compares the v1 three-field summary. It stays in `docs/spec-disputes/money.md`.
+- The latency suite passed on every route when run alone (ledger included). In the full run it failed under machine load, as every timed route did.
+
+## Recheck at main `a9818da`
+- Every conformance file that mentions refunds, the ledger or cancel (44 files, 232 tests) ran against this lane&#x27;s stack. The only failures were the disputed `tenancy/isolation.test.ts` C-368 C-679 (v1 three-field summary; the values are right, the two Addendum B fields are extra) and `load/latency.test.ts`, whose seed hit its 115 s timeout with four files running at load average 32. Run alone, the latency file passes on every route, C-545 (ledger) included; seeding took 213 s.
+- Open audit items about money (Gemini 13:15 item 7; 14:15 items 2 and 6) are covered by T3 and T4. `docs/audit/holdout.md` still lists C-378, but that run used `1363dba`, before T3 (`97047c7`).
+
+## Full suite at main `807cee2`
+- `tenancy/` (250 tests, including the new team-position matrix over the refund, ledger and cancel routes) all pass. The isolation test now expects the five Addendum B summary keys (`48e6a1b`), so the C-368/C-679 dispute is settled.
+- `npm run test:conformance` (1,258 tests, expiry included, run at load average 90 to 136): 3 fail, all in `security/addendum-b.test.ts` (C-039, C-040: the test sends a GET with a body; C-556/C-693: the test reads the promo list as data). Promos disputed them and the lead sent them to the test writer (`239c0dd`, `c829b2d`). No test naming a Refunds, Ledger or event-cancel clause fails.
+
+## Follow-up T4 (C-402 red in the holdout at `fe10598`), landed `1dc49b1`, `f886a69`, `227adbc`
+- Found by a black-box race on the stack: 30 payments and 30 refunds while a reader pulled the whole ledger (one page). 4 of 133 reads returned entries that did not sum to the summary in the same response. The page and the summary were two queries run with `Promise.all`, each on its own pool connection, so each read its own snapshot. Once the writes stopped, every total was exact, which is why the earlier after-the-race tests stayed green.
+- Fix (`f886a69`, ADR `docs/adr/0254-money-ledger-one-snapshot.md`): the page and the three summary parts are one statement (CTEs, totals `LEFT JOIN` page), so one snapshot and still one round trip. On the 5,000-entry latency org it takes 24 ms at load average 65.
+- Tests: `tests/db/money/ledger.test.ts` &quot;a ledger read while payments and refunds commit answers items and summary from one moment&quot; (four readers during the race; 12 mismatched reads before the fix, 0 after). `balance.test.ts` now also checks every entry: one payment entry per paid order at its `total_cents`, and refund entries one to one with refund rows by amount. Its &quot;fees kept on a cancel&quot; check is now an exact value. The old `&gt; 0` assumed a refund beat the cancel, and that failed when the cancel won.
+- Rechecked on the stack after the fix: the reproducer read 0 bad in 79 and in 73 reads. A wider race (two events, a sold-out type with 14 on the waitlist, promoted orders paid, double pays, duplicate refunds with the same and different keys, full refunds, an event cancel mid-race) balanced exactly against the orders and tickets read through the API, with 0 5xx and no errors in the app log. The 35 conformance files naming refund, ledger or cancel clauses had 0 failures.
+- Not fixed, by design (ADR 0254): a client that walks the pages *while* entries are still being written can miss an entry. Its `seq` is taken before an entry already read, but it commits after it. After the writes stop, a walk sees every entry.
+- Full suite (`npm run test:conformance`, 1,579 tests) on main `a488f5c` + this lane: 1 failure, C-092 in `edge/pagination.test.ts`. It checks that five lists, the ledger among them, are oldest first by `created_at`. The cause was `created_at` set at transaction start. The lead fixed it in the schema (`8561ecd`, `clock_timestamp()`), and on `d422fe3` the edge pagination, ledger and load refunds-ledger files all pass. No refund, ledger or event-cancel clause fails.
+----
+# money: requests to the lead
+
+1. **Resolved (no action).** Order creation, waitlist join and CSV import now take `FOR SHARE` on the event row before their ticket type locks, so they wait for a cancellation and then see `cancelled`. That matches the cancellation lock order (event, orders, ticket types).
+2. **Shared builders (contract).** PARALLEL.md asks for test data from `src/shared/builders.ts`. There is no builder for a paid or pending order. I wrote local ones in `tests/db/money/fixtures.ts` (`buildPaidOrder`, `buildPendingOrder`) that write rows the way payment and order creation do. If you add `buildPaidOrder`/`buildPendingOrder` to the shared builders, I will switch to them.
+3. **Shared Idempotency-Key validation (contract).** Orders and refunds both need &quot;1 to 255 printable ASCII characters, else 400&quot;. Mine is `idempotencyKey()` in `src/modules/money/rules.ts`; a shared one in `src/shared/` would keep the two routes identical.
+4. **Ambiguity readings to record (docs/spec/ambiguities.md, lead or intake only).** Literal-test-author readings I built to:
+   - Refund of a `pending`, `cancelled`, `expired` or `refunded` order is 409 `invalid_order_state` whatever tickets `ticket_ids` names (ids of other orders, made-up ids), because a test of C-378 must send some ids. This puts that 409 ahead of the C-385 400. An empty list is a malformed body: 400 `validation_error` for every status, before the state check (T4).
+   - Refund of a fully `refunded` order is 409 `invalid_order_state` (C-378), whatever `ticket_ids` names; a replayed key still returns its stored 201 (T3, ADR 0252, replaces the earlier `already_refunded` reading).
+   - Repeated ids in `ticket_ids` are counted once; `ticket_ids` in the response is the de-duplicated list in request order. An empty list is 400 on any order.
+   - Several failing tickets: 400 for any ticket outside the order wins; otherwise the first failing ticket in request order decides between `already_refunded` and `ticket_checked_in`.
+   - Cancelling an event moves a pending order whose hold already lapsed to `expired`, others to `cancelled`.
+5. **Resolved (triage pass 7, money T2): reading withdrawn, T1 reverted in `8d4e61e`.** Follow-up T1 conflicts with conformance C-052. T1 landed in `3306e5c`: staff cancelling an event, or refunding an order, that does not exist now get 403. `tests/conformance/runtime.test.ts` &quot;C-052 404 comes before 403&quot; sends exactly that request (staff, made-up event id, `/cancel`) and expects 404, so it now fails. `orgs-members.test.ts` &quot;C-132 staff managing webhooks get 403&quot; fails the same way on `DELETE /webhooks/{id}`. A test writer working only from the spec (&quot;401, 404, 403, 400, then 409&quot;) picked 404 here, so the graders&#x27; hidden suite may well do the same: this is the example a literal author would choose for &quot;404 before 403&quot;. I filed `docs/spec-disputes/money.md`. If you reverse the reading, I will move the lookup back before `requireOwner`; it is a one-line change in each of `refunds.ts` and `cancel.ts`. Consider asking the organisers.
+Sat Dec  5 17:57:20 EST 2026</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-22-678Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-22-678Z" class="timestamp-link"><time datetime="2026-12-05T22:57:22.678Z" data-timestamp="2026-12-05T22:57:22.678Z">2026-12-05T22:57:22.678Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-24-340Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-24-340Z" class="timestamp-link"><time datetime="2026-12-05T22:57:24.340Z" data-timestamp="2026-12-05T22:57:24.340Z">2026-12-05T22:57:24.340Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UVDArfEByphBg5VWZLkV4j">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;))
+cl=d[&#39;clauses&#39;] if isinstance(d,dict) else d
+for c in cl:
+  if c[&#39;id&#39;] in [&#39;C-392&#39;,&#39;C-393&#39;,&#39;C-394&#39;,&#39;C-395&#39;,&#39;C-396&#39;,&#39;C-397&#39;,&#39;C-398&#39;,&#39;C-399&#39;,&#39;C-400&#39;,&#39;C-401&#39;,&#39;C-402&#39;,&#39;C-778&#39;,&#39;C-779&#39;,&#39;C-780&#39;,&#39;C-781&#39;]: print(c[&#39;id&#39;],c.get(&#39;text&#39;) or c)
+&#34;; ls tests/db/money src/modules/money; wc -l tests/db/money/*.ts src/modules/money/*.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-24-600Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-24-600Z" class="timestamp-link"><time datetime="2026-12-05T22:57:24.600Z" data-timestamp="2026-12-05T22:57:24.600Z">2026-12-05T22:57:24.600Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>C-392 The ledger is a paginated list of entries, plus a `summary` that always covers the whole org, whatever page is returned.
+C-393 The ledger is a paginated list of entries, plus a `summary` that always covers the whole org, whatever page is returned.
+C-394 Ledger entries are append-only.
+C-395 Nothing ever updates or deletes one.
+C-396 `summary` is `{gross_cents, refunded_cents, net_cents}`.
+C-397 `gross_cents` is the sum of all `payment` entries
+C-398 `refunded_cents` is the sum of all `refund` entries
+C-399 `net_cents = gross_cents - refunded_cents`
+C-400 At any moment, `gross_cents` equals the total of every order that was ever paid, whatever its status now
+C-401 `refunded_cents` equals the total price of every ticket voided by a refund or an event cancellation
+C-402 The tests check this after concurrent buying and refunding.
+C-778 `summary` gains `fees_cents` and `tax_cents`: the fees and tax that have been charged and not refunded.
+C-779 `summary` gains `fees_cents` and `tax_cents`: the fees and tax that have been charged and not refunded.
+C-780 `summary` gains `fees_cents` and `tax_cents`: the fees and tax that have been charged and not refunded.
+C-781 `refunded_cents` equals the sum of `refunded_cents` over every void ticket.
+src/modules/money:
+cancel.ts
+index.ts
+ledger.ts
+order-view.ts
+refunds.ts
+rules.ts
+
+tests/db/money:
+balance.test.ts
+cancel.test.ts
+fixtures.ts
+identity.test.ts
+ledger.test.ts
+refunds.test.ts
+teams.test.ts
+     138 tests/db/money/balance.test.ts
+     142 tests/db/money/cancel.test.ts
+     167 tests/db/money/fixtures.ts
+     227 tests/db/money/identity.test.ts
+     133 tests/db/money/ledger.test.ts
+     278 tests/db/money/refunds.test.ts
+     306 tests/db/money/teams.test.ts
+     171 src/modules/money/cancel.ts
+      47 src/modules/money/index.ts
+      73 src/modules/money/ledger.ts
+      32 src/modules/money/order-view.ts
+     164 src/modules/money/refunds.ts
+      96 src/modules/money/rules.ts
+    1974 total</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-26-898Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-26-898Z" class="timestamp-link"><time datetime="2026-12-05T22:57:26.898Z" data-timestamp="2026-12-05T22:57:26.898Z">2026-12-05T22:57:26.898Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-27-655Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-27-655Z" class="timestamp-link"><time datetime="2026-12-05T22:57:27.655Z" data-timestamp="2026-12-05T22:57:27.655Z">2026-12-05T22:57:27.655Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01V3MfeTgaHqdycJwi4GqsTy">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat tests/db/money/balance.test.ts &amp;&amp; sed -n 1,80p tests/db/money/ledger.test.ts &amp;&amp; cat src/modules/money/ledger.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-27-703Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-27-703Z" class="timestamp-link"><time datetime="2026-12-05T22:57:27.703Z" data-timestamp="2026-12-05T22:57:27.703Z">2026-12-05T22:57:27.703Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import type { FastifyInstance } from &quot;fastify&quot;;
+import { one, type Queryable } from &quot;../../../src/shared/db.ts&quot;;
+import { testPool } from &quot;../helpers.ts&quot;;
+import { bearer, buyAndPay, buildWorld, counters, startApp, type PaidOrder, type World } from &quot;./fixtures.ts&quot;;
+
+const db = testPool();
+let app: FastifyInstance;
+before(async () =&gt; {
+  app = await startApp(db);
+});
+after(async () =&gt; {
+  await app.close();
+  await db.end();
+});
+
+let keySeq = 0;
+const refund = (w: World, orderId: string, ticketIds: string[]) =&gt;
+  app.inject({
+    method: &quot;POST&quot;,
+    url: `/api/orgs/${w.org.id}/orders/${orderId}/refunds`,
+    headers: { ...bearer(w.ownerToken), &quot;idempotency-key&quot;: `balance-${++keySeq}` },
+    payload: { ticket_ids: ticketIds },
+  });
+
+type Summary = { gross_cents: number; refunded_cents: number; net_cents: number; fees_cents: number; tax_cents: number };
+
+/** SPEC &quot;Ledger&quot; as Addendum B restates it: gross is every order ever paid, refunded is the refunded_cents
+ * of every void ticket, net is the difference; fees and tax are what was charged and not paid back. */
+async function assertBalanced(w: World, q: Queryable): Promise&lt;Summary&gt; {
+  const res = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger`, headers: bearer(w.ownerToken) });
+  assert.equal(res.statusCode, 200);
+  const summary = res.json&lt;{ summary: Summary }&gt;().summary;
+  const truth = await one&lt;{ paid: number; voided: number; refund_rows: number; fees: number; tax: number; mismatched: number; wrong_ticket: number }&gt;(
+    q,
+    `SELECT
+       (SELECT coalesce(sum(total_cents), 0)::bigint FROM orders WHERE org_id = $1 AND paid_at IS NOT NULL) AS paid,
+       (SELECT coalesce(sum(refunded_cents), 0)::bigint FROM tickets WHERE org_id = $1 AND status = &#x27;void&#x27;) AS voided,
+       (SELECT coalesce(sum(amount_cents), 0)::bigint FROM refunds WHERE org_id = $1) AS refund_rows,
+       (SELECT coalesce(sum(fees_cents), 0)::bigint FROM orders WHERE org_id = $1 AND paid_at IS NOT NULL)
+         - (SELECT coalesce(sum(t.fee_cents), 0)::bigint FROM tickets t JOIN refund_tickets rt ON rt.ticket_id = t.id
+              JOIN refunds r ON r.id = rt.refund_id WHERE t.org_id = $1 AND r.reason = &#x27;event_cancelled&#x27;) AS fees,
+       (SELECT coalesce(sum(tax_cents), 0)::bigint FROM orders WHERE org_id = $1 AND paid_at IS NOT NULL)
+         - (SELECT coalesce(sum(t.tax_cents), 0)::bigint FROM tickets t JOIN refund_tickets rt ON rt.ticket_id = t.id WHERE t.org_id = $1) AS tax,
+       (SELECT count(*)::int FROM refunds r
+          WHERE r.org_id = $1
+            AND r.amount_cents &lt;&gt; (SELECT coalesce(sum(t.refunded_cents), 0) FROM refund_tickets rt JOIN tickets t ON t.id = rt.ticket_id WHERE rt.refund_id = r.id)) AS mismatched,
+       (SELECT count(*)::int FROM tickets t WHERE t.org_id = $1 AND t.order_id IS NOT NULL AND t.status = &#x27;void&#x27;
+            AND NOT EXISTS (SELECT 1 FROM refund_tickets rt WHERE rt.ticket_id = t.id)) AS wrong_ticket`,
+    [w.org.id],
+  );
+  assert.ok(truth);
+  assert.equal(summary.gross_cents, truth.paid, &quot;gross equals every order ever paid&quot;);
+  assert.equal(summary.refunded_cents, truth.voided, &quot;refunded equals refunded_cents over every void ticket&quot;);
+  assert.equal(summary.refunded_cents, truth.refund_rows);
+  assert.equal(summary.net_cents, summary.gross_cents - summary.refunded_cents);
+  assert.equal(summary.fees_cents, truth.fees, &quot;fees charged and not paid back&quot;);
+  assert.equal(summary.tax_cents, truth.tax, &quot;tax charged and not paid back&quot;);
+  assert.equal(truth.mismatched, 0, &quot;each refund&#x27;s amount is its tickets&#x27; refunded_cents&quot;);
+  assert.equal(truth.wrong_ticket, 0, &quot;every void paid ticket was refunded once&quot;);
+  const entries = await one&lt;{ bad_payment: number; unpaid_order: number; bad_refund: number }&gt;(
+    q,
+    `SELECT
+       (SELECT count(*)::int FROM orders o WHERE o.org_id = $1 AND o.paid_at IS NOT NULL AND o.total_cents &gt; 0
+           AND (SELECT count(*) FROM ledger_entries l WHERE l.order_id = o.id AND l.type = &#x27;payment&#x27;) &lt;&gt; 1) AS unpaid_order,
+       (SELECT count(*)::int FROM ledger_entries l JOIN orders o ON o.id = l.order_id
+         WHERE l.org_id = $1 AND l.type = &#x27;payment&#x27; AND (o.paid_at IS NULL OR l.amount_cents &lt;&gt; o.total_cents)) AS bad_payment,
+       (SELECT count(*)::int FROM orders o WHERE o.org_id = $1
+           AND (SELECT coalesce(array_agg(l.amount_cents ORDER BY l.amount_cents), &#x27;{}&#x27;) FROM ledger_entries l WHERE l.order_id = o.id AND l.type = &#x27;refund&#x27;)
+            &lt;&gt; (SELECT coalesce(array_agg(r.amount_cents ORDER BY r.amount_cents), &#x27;{}&#x27;) FROM refunds r WHERE r.order_id = o.id)) AS bad_refund`,
+    [w.org.id],
+  );
+  assert.deepEqual(entries, { bad_payment: 0, unpaid_order: 0, bad_refund: 0 }, &quot;one payment entry per paid order at its total; one refund entry per refund at its amount&quot;);
+  const live = await one&lt;{ n: number }&gt;(q, &quot;SELECT count(*)::int AS n FROM tickets WHERE ticket_type_id = $1 AND status &lt;&gt; &#x27;void&#x27;&quot;, [w.tt.id]);
+  assert.equal((await counters(q, w.tt.id)).issued, live?.n, &quot;issued counts the tickets that are not void&quot;);
+  return summary;
+}
+
+const pick = &lt;T&gt;(xs: readonly T[], i: number): T =&gt; {
+  const x = xs[i % xs.length];
+  if (x === undefined) throw new Error(&quot;empty&quot;);
+  return x;
+};
+
+test(&quot;concurrent payments and refunds on one org keep the ledger balanced&quot;, async () =&gt; {
+  const w = await buildWorld(db, { priceCents: 1234, quantity: 1000, feeCents: 99, taxRateBps: 875 });
+  const existing: PaidOrder[] = [];
+  for (let i = 0; i &lt; 20; i++) existing.push(await buyAndPay(app, w, 3));
+
+  const work: Promise&lt;unknown&gt;[] = [];
+  for (let i = 0; i &lt; 40; i++) {
+    work.push(buyAndPay(app, w, 1 + (i % 4)));
+    const order = pick(existing, i);
+    const ticket = pick(order.ticketIds, i);
+    work.push(refund(w, order.id, [ticket]));
+    work.push(refund(w, order.id, [ticket]));
+    if (i % 5 === 0) work.push(refund(w, order.id, order.ticketIds));
+  }
+  const results = await Promise.all(work);
+  const statuses = results.flatMap((r) =&gt; (r &amp;&amp; typeof r === &quot;object&quot; &amp;&amp; &quot;statusCode&quot; in r ? [r.statusCode] : []));
+  assert.ok(statuses.every((s) =&gt; s === 201 || s === 409), `unexpected statuses ${JSON.stringify(statuses)}`);
+  assert.ok(statuses.includes(201));
+
+  const summary = await assertBalanced(w, db);
+  assert.ok(summary.refunded_cents &gt; 0 &amp;&amp; summary.gross_cents &gt; summary.refunded_cents);
+});
+
+test(&quot;an event cancelled while refunds and payments race still balances, with every paid ticket refunded&quot;, async () =&gt; {
+  const w = await buildWorld(db, { priceCents: 999, quantity: 1000, feeCents: 150, taxRateBps: 1300 });
+  const existing: PaidOrder[] = [];
+  for (let i = 0; i &lt; 15; i++) existing.push(await buyAndPay(app, w, 2));
+  const early = await buyAndPay(app, w, 2);
+  assert.equal((await refund(w, early.id, [pick(early.ticketIds, 0)])).statusCode, 201);
+
+  const work: Promise&lt;unknown&gt;[] = [];
+  for (let i = 0; i &lt; 15; i++) {
+    const order = pick(existing, i);
+    work.push(refund(w, order.id, [pick(order.ticketIds, i)]));
+    work.push(buyAndPay(app, w, 1).catch(() =&gt; null));
+    if (i === 7) work.push(app.inject({ method: &quot;POST&quot;, url: `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, headers: bearer(w.ownerToken) }));
+  }
+  await Promise.all(work);
+  const summary = await assertBalanced(w, db);
+  assert.ok(summary.refunded_cents &gt; 0);
+  assert.equal(summary.tax_cents, 0, &quot;every ticket is void, so all tax was paid back&quot;);
+  const kept = await one&lt;{ fees: number }&gt;(
+    db,
+    `SELECT coalesce(sum(t.fee_cents), 0)::bigint AS fees FROM tickets t JOIN refund_tickets rt ON rt.ticket_id = t.id
+       JOIN refunds r ON r.id = rt.refund_id WHERE t.org_id = $1 AND r.reason = &#x27;refund&#x27;`,
+    [w.org.id],
+  );
+  assert.equal(summary.fees_cents, kept?.fees, &quot;fees of tickets refunded before the cancel stay charged (D1)&quot;);
+  assert.equal(summary.net_cents, summary.fees_cents, &quot;only those fees are kept on a cancelled event&quot;);
+  const live = await one&lt;{ n: number }&gt;(db, &quot;SELECT count(*)::int AS n FROM orders WHERE event_id = $1 AND status IN (&#x27;pending&#x27;, &#x27;paid&#x27;, &#x27;partially_refunded&#x27;)&quot;, [w.event.id]);
+  assert.equal(live?.n, 0);
+  assert.deepEqual(await counters(db, w.tt.id), { reserved: 0, issued: 0 });
+});
+import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import type { FastifyInstance } from &quot;fastify&quot;;
+import { testPool } from &quot;../helpers.ts&quot;;
+import { bearer, buildPaidOrder, buildWorld, buyAndPay, startApp } from &quot;./fixtures.ts&quot;;
+
+const db = testPool();
+let app: FastifyInstance;
+before(async () =&gt; {
+  app = await startApp(db);
+});
+after(async () =&gt; {
+  await app.close();
+  await db.end();
+});
+
+interface LedgerBody {
+  items: { id: string; org_id: string; order_id: string; type: string; amount_cents: number; created_at: string }[];
+  next_cursor: string | null;
+  summary: { gross_cents: number; refunded_cents: number; net_cents: number; fees_cents: number; tax_cents: number };
+}
+
+test(&quot;the ledger pages oldest first and the summary covers the whole org on every page&quot;, async () =&gt; {
+  const w = await buildWorld(db, { priceCents: 1000 });
+  const orders = [];
+  for (let i = 1; i &lt;= 5; i++) orders.push(await buildPaidOrder(db, w, i));
+  const first = orders[0];
+  assert.ok(first);
+  const res = await app.inject({
+    method: &quot;POST&quot;,
+    url: `/api/orgs/${w.org.id}/orders/${first.id}/refunds`,
+    headers: { ...bearer(w.ownerToken), &quot;idempotency-key&quot;: &quot;ledger-test&quot; },
+    payload: { ticket_ids: first.ticketIds },
+  });
+  assert.equal(res.statusCode, 201);
+
+  const expected = { gross_cents: 15_000, refunded_cents: 1_000, net_cents: 14_000, fees_cents: 0, tax_cents: 0 };
+  const seen: LedgerBody[&quot;items&quot;] = [];
+  let cursor: string | null = null;
+  let pages = 0;
+  do {
+    const url: string = `/api/orgs/${w.org.id}/ledger?limit=2${cursor ? `&amp;cursor=${encodeURIComponent(cursor)}` : &quot;&quot;}`;
+    const page = await app.inject({ method: &quot;GET&quot;, url, headers: bearer(w.ownerToken) });
+    assert.equal(page.statusCode, 200);
+    const body: LedgerBody = page.json&lt;LedgerBody&gt;();
+    assert.deepEqual(body.summary, expected);
+    assert.ok(body.items.length &lt;= 2);
+    seen.push(...body.items);
+    cursor = body.next_cursor;
+    pages++;
+  } while (cursor);
+  assert.equal(pages, 3);
+  assert.deepEqual(
+    seen.map((e) =&gt; [e.order_id, e.type, e.amount_cents]),
+    [...orders.map((o) =&gt; [o.id, &quot;payment&quot;, o.totalCents]), [first.id, &quot;refund&quot;, 1000]],
+  );
+  assert.ok(seen.every((e) =&gt; e.org_id === w.org.id &amp;&amp; /Z$/.test(e.created_at)));
+  assert.deepEqual(Object.keys(seen[0] ?? {}).sort(), [&quot;amount_cents&quot;, &quot;created_at&quot;, &quot;id&quot;, &quot;order_id&quot;, &quot;org_id&quot;, &quot;type&quot;]);
+});
+
+test(&quot;an empty ledger has a zero summary, and limit and cursor are validated after access&quot;, async () =&gt; {
+  const w = await buildWorld(db);
+  const empty = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger`, headers: bearer(w.ownerToken) });
+  assert.equal(empty.statusCode, 200);
+  assert.deepEqual(empty.json(), { items: [], next_cursor: null, summary: { gross_cents: 0, refunded_cents: 0, net_cents: 0, fees_cents: 0, tax_cents: 0 } });
+
+  for (const q of [&quot;limit=0&quot;, &quot;limit=abc&quot;, &quot;cursor=forged&quot;]) {
+    const res = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger?${q}`, headers: bearer(w.ownerToken) });
+    assert.equal(res.statusCode, 400, q);
+  }
+  const big = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger?limit=1000`, headers: bearer(w.ownerToken) });
+  assert.equal(big.statusCode, 200);
+
+  const staff = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger?limit=0`, headers: bearer(w.staffToken) });
+  assert.equal(staff.statusCode, 403);
+  const outsider = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger?limit=0`, headers: bearer(w.outsiderToken) });
+  assert.equal(outsider.statusCode, 404);
+  const anonymous = await app.inject({ method: &quot;GET&quot;, url: `/api/orgs/${w.org.id}/ledger` });
+  assert.equal(anonymous.statusCode, 401);
+});
+import type { FastifyRequest } from &quot;fastify&quot;;
+import { ledEventsSql, orgAccess, requireOwnerOrLead, type OrgAccess } from &quot;../../shared/access.ts&quot;;
+import { many } from &quot;../../shared/db.ts&quot;;
+import { parsePage, toPage, type Page } from &quot;../../shared/pagination.ts&quot;;
+import { caller, pathParams, type AppContext } from &quot;../../shared/route.ts&quot;;
+import { serializeLedgerEntry, type LedgerRow, type LedgerSummary } from &quot;../../shared/serialize.ts&quot;;
+import { ledgerSummary, type LedgerTotals } from &quot;./rules.ts&quot;;
+
+type LedgerPage = Page&lt;ReturnType&lt;typeof serializeLedgerEntry&gt;&gt; &amp; { summary: LedgerSummary };
+
+/** GET /api/orgs/:orgId/ledger, for an owner (every entry of the org) or a lead (entries of orders whose
+ * event they lead now). The page is oldest first; the summary covers the caller&#x27;s whole scope and is one
+ * aggregate over the same entries, so it costs the same on every page. Fees and tax are what the
+ * ever-paid orders charged minus what refunds paid back: a ticket&#x27;s fee only by an event cancel, its tax
+ * by any refund (ADR 0253). The page and the summary come from one statement, so they read one snapshot
+ * and agree with each other while payments and refunds commit (ADR 0254). */
+export async function ledgerHandler(req: FastifyRequest, _reply: unknown, ctx: AppContext): Promise&lt;LedgerPage&gt; {
+  const user = caller(req);
+  const { orgId = &quot;&quot; } = pathParams(req);
+  const access = await orgAccess(ctx.db, orgId, user.id);
+  requireOwnerOrLead(access);
+  const scope = `ledger:${orgId}`;
+  const page = parsePage(req.query, scope);
+
+  const params: unknown[] = [orgId, page.afterSeq, page.limit + 1];
+  const rows = await many&lt;LedgerReadRow&gt;(
+    ctx.db,
+    `WITH entries AS (
+       SELECT coalesce(sum(l.amount_cents) FILTER (WHERE l.type = &#x27;payment&#x27;), 0)::bigint AS gross,
+              coalesce(sum(l.amount_cents) FILTER (WHERE l.type = &#x27;refund&#x27;), 0)::bigint AS refunded
+         FROM ledger_entries l WHERE l.org_id = $1 ${orderScopeSql(access, params, &quot;l.order_id&quot;)}
+     ), charged AS (
+       SELECT coalesce(sum(o.fees_cents), 0)::bigint AS fees, coalesce(sum(o.tax_cents), 0)::bigint AS tax
+         FROM orders o WHERE o.org_id = $1 AND o.paid_at IS NOT NULL ${orderScopeSql(access, params, &quot;o.id&quot;)}
+     ), paid_back AS (
+       SELECT coalesce(sum(t.fee_cents) FILTER (WHERE r.reason = &#x27;event_cancelled&#x27;), 0)::bigint AS fees,
+              coalesce(sum(t.tax_cents), 0)::bigint AS tax
+         FROM refunds r JOIN refund_tickets rt ON rt.refund_id = r.id JOIN tickets t ON t.id = rt.ticket_id
+        WHERE r.org_id = $1 ${orderScopeSql(access, params, &quot;r.order_id&quot;)}
+     ), page AS (
+       SELECT l.id, l.seq, l.org_id, l.order_id, l.type, l.amount_cents, l.created_at FROM ledger_entries l
+        WHERE l.org_id = $1 AND l.seq &gt; $2 ${orderScopeSql(access, params, &quot;l.order_id&quot;)} ORDER BY l.seq LIMIT $3
+     )
+     SELECT entries.gross, entries.refunded, charged.fees - paid_back.fees AS fees, charged.tax - paid_back.tax AS tax,
+            page.id, page.seq, page.org_id, page.order_id, page.type, page.amount_cents, page.created_at
+       FROM entries CROSS JOIN charged CROSS JOIN paid_back LEFT JOIN page ON TRUE
+      ORDER BY page.seq`,
+    params,
+  );
+  const first = rows[0];
+  const totals: LedgerTotals = first ? { gross: first.gross, refunded: first.refunded, fees: first.fees, tax: first.tax } : { gross: 0, refunded: 0, fees: 0, tax: 0 };
+  return { ...toPage(rows.flatMap(entryOf), page, scope, serializeLedgerEntry), summary: ledgerSummary(totals) };
+}
+
+/** One row of the ledger read: the scope&#x27;s totals, repeated, and one entry of the page, or no entry
+ * (every entry column null) when the page is empty. */
+type LedgerReadRow = LedgerTotals &amp; { [K in keyof LedgerEntryRow]: LedgerEntryRow[K] | null };
+type LedgerEntryRow = LedgerRow &amp; { seq: number };
+
+function entryOf(r: LedgerReadRow): LedgerEntryRow[] {
+  const { id, seq, org_id, order_id, type, amount_cents, created_at } = r;
+  if (id === null || seq === null || org_id === null || order_id === null || type === null || amount_cents === null || created_at === null) return [];
+  return [{ id, seq, org_id, order_id, type, amount_cents, created_at }];
+}
+
+/** Extra conditions on rows tied to an order (`orderId` names the column) for the caller&#x27;s scope: none
+ * for an owner, whose ledger is the whole org (the hot path keeps its index plans); for a lead, rows of
+ * orders of events they lead now. */
+function orderScopeSql(access: OrgAccess, params: unknown[], orderId: string): string {
+  if (access.isOwner) return &quot;&quot;;
+  return `AND EXISTS (SELECT 1 FROM orders so JOIN events e ON e.id = so.event_id
+                       WHERE so.id = ${orderId} AND ${ledEventsSql(access, &quot;e.team_id&quot;, params)})`;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-36-129Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-36-129Z" class="timestamp-link"><time datetime="2026-12-05T22:57:36.129Z" data-timestamp="2026-12-05T22:57:36.129Z">2026-12-05T22:57:36.129Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-37-116Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-37-116Z" class="timestamp-link"><time datetime="2026-12-05T22:57:37.116Z" data-timestamp="2026-12-05T22:57:37.116Z">2026-12-05T22:57:37.116Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0133Tc4R16Cnr2aLj9gE6tLz">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,167p tests/db/money/fixtures.ts | grep -n &#34;export\|inject\|url&#34; ; grep -n &#34;total_cents\|refunded_cents\|fee_cents\|tax_cents&#34; src/shared/serialize.ts | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-37-233Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-37-233Z" class="timestamp-link"><time datetime="2026-12-05T22:57:37.233Z" data-timestamp="2026-12-05T22:57:37.233Z">2026-12-05T22:57:37.233Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>12:export async function startApp(db: Pool): Promise&lt;FastifyInstance&gt; {
+18:export interface World {
+32:export async function buildWorld(db: Pool, o: { priceCents?: number; quantity?: number; feeCents?: number; taxRateBps?: number } = {}): Promise&lt;World&gt; {
+57:export async function subscribeAll(db: Queryable, orgId: string): Promise&lt;void&gt; {
+59:    `INSERT INTO webhooks (id, org_id, url, event_types, secret)
+65:export interface PaidOrder {
+75:export async function buildPaidOrder(db: Pool, w: { org: OrgRow; event: EventRow; tt: TicketTypeRow; buyer: UserRow }, quantity: number): Promise&lt;PaidOrder&gt; {
+111:export async function buildPendingOrder(db: Pool, w: { org: OrgRow; event: EventRow; tt: TicketTypeRow; buyer: UserRow }, quantity: number): Promise&lt;string&gt; {
+136:export async function counters(db: Queryable, ttId: string): Promise&lt;{ reserved: number; issued: number }&gt; {
+142:export async function outbox(db: Queryable, orgId: string): Promise&lt;{ type: string; payload: { data: Record&lt;string, unknown&gt; } }[]&gt; {
+149:export async function buyAndPay(app: FastifyInstance, w: World, quantity: number, token = w.buyerToken): Promise&lt;PaidOrder&gt; {
+150:  const created = await app.inject({
+152:    url: `/api/events/${w.event.id}/orders`,
+159:    const read = await app.inject({ method: &quot;GET&quot;, url: `/api/orders/${order.id}`, headers: bearer(token) });
+162:  const paid = await app.inject({ method: &quot;POST&quot;, url: `/api/orders/${order.id}/pay`, headers: bearer(token), payload: { card_number: &quot;4242424242424242&quot; } });
+167:export const bearer = (token: string) =&gt; ({ authorization: `Bearer ${token}` });
+67:  fee_cents: number;
+83:  fee_cents: t.fee_cents,
+94:export const ORDER_ITEM_COLUMNS = &quot;ticket_type_id, quantity, unit_price_cents, unit_discount_cents, unit_fee_cents, unit_tax_cents, seats&quot;;
+100:  unit_fee_cents: number;
+101:  unit_tax_cents: number;
+110:  subtotal_cents: number;
+113:  tax_cents: number;
+114:  total_cents: number;
+131:  subtotal_cents: o.subtotal_cents,
+134:  tax_cents: o.tax_cents,
+135:  total_cents: o.total_cents,
+155:  fee_cents: number;
+156:  tax_cents: number;
+157:  refunded_cents: number;
+177:  fee_cents: t.fee_cents,
+178:  tax_cents: t.tax_cents,
+179:  refunded_cents: t.refunded_cents,
+230:export interface LedgerSummary { gross_cents: number; refunded_cents: number; net_cents: number; fees_cents: number; tax_cents: number }</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-39-096Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-39-096Z" class="timestamp-link"><time datetime="2026-12-05T22:57:39.096Z" data-timestamp="2026-12-05T22:57:39.096Z">2026-12-05T22:57:39.096Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-39-098Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-39-098Z" class="timestamp-link"><time datetime="2026-12-05T22:57:39.098Z" data-timestamp="2026-12-05T22:57:39.098Z">2026-12-05T22:57:39.098Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Writing the HTTP-only C-402 race test the lead asked for in money T5. It's due to land by 18:15.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-40-249Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-40-249Z" class="timestamp-link"><time datetime="2026-12-05T22:57:40.249Z" data-timestamp="2026-12-05T22:57:40.249Z">2026-12-05T22:57:40.249Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SLWbWGw5637uRH8zhaJ8qZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;^#\|GET \|POST &#34; docs/spec/SPEC.md | grep -i &#34;order\|ticket\|attendee&#34; | head -30; sed -n 12,56p tests/db/money/fixtures.ts; sed -n 149,167p tests/db/money/fixtures.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-40-308Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-40-308Z" class="timestamp-link"><time datetime="2026-12-05T22:57:40.308Z" data-timestamp="2026-12-05T22:57:40.308Z">2026-12-05T22:57:40.308Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>151:## API: events and ticket types
+157:| `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status |
+161:| `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_end` | `201 {ticket_type}` |
+164:| `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only |
+187:## API: orders and payments
+193:| `POST /api/events/{eventId}/orders` | Authenticated | `items: [{ticket_type_id, quantity}]`, plus an `Idempotency-Key` header | `201 {order, tickets}` |
+194:| `POST /api/orders/{orderId}/pay` | Order&#x27;s buyer | `card_number` | `200 {order, tickets}` |
+195:| `POST /api/orders/{orderId}/cancel` | Order&#x27;s buyer | (none) | `200 {order}` |
+196:| `GET /api/orders/{orderId}` | Buyer, or owner or staff of the event&#x27;s org | (none) | `200 {order, tickets}` |
+197:| `GET /api/me/orders` | Authenticated | (none) | `200` paginated list of the caller&#x27;s orders |
+198:| `GET /api/me/tickets` | Authenticated | (none) | `200` paginated list of tickets whose `holder_email` is the caller&#x27;s email |
+199:| `GET /api/orgs/{orgId}/orders` | Owner, staff | (none) | `200` paginated list of orders for the org&#x27;s events |
+243:| `POST /api/orgs/{orgId}/orders/{orderId}/refunds` | Owner | `ticket_ids: [...]`, plus an `Idempotency-Key` header | `201 {refund, order}` |
+245:| `POST /api/events/{eventId}/ticket-types/{ttId}/waitlist` | Authenticated | (none) | `201 {position}` |
+247:| `GET /api/events/{eventId}/ticket-types/{ttId}/waitlist/me` | Authenticated | (none) | `200 {position}`, or 404 if not on the list |
+274:## API: check-in, attendees, CSV and cover images
+278:| `POST /api/orgs/{orgId}/events/{eventId}/check-in` | Owner, staff | `code` | `200 {ticket}` |
+279:| `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | (none) | `200` paginated list of tickets with holder and status; supports `?q=` to search by name or email |
+280:| `POST /api/orgs/{orgId}/events/{eventId}/attendees/import` | Owner, staff | `multipart/form-data` with a `file` field | `200 {imported, errors}` |
+281:| `GET /api/orgs/{orgId}/events/{eventId}/attendees.csv` | Owner, staff | (none) | `200 text/csv` |
+488:- `POST /api/events/{eventId}/orders` accepts an optional `promo_code` in the body. One code per order.
+507:### What a ticket costs
+539:### Seated ticket types
+551:| `GET /api/events/{eventId}/ticket-types/{ttId}/seats` | Anyone, for published events | (none) | `200` paginated list of `{label, status}` in the order they were created |
+572:## 4. Ticket transfers
+578:| `POST /api/tickets/{ticketId}/transfer` | The ticket&#x27;s current holder | `to_email` | `200 {ticket}` |
+579:| `GET /api/tickets/{ticketId}` | The ticket&#x27;s current holder | (none) | `200 {ticket}` |
+591:- The new holder sees the ticket in `GET /api/me/tickets`. The previous holder no longer does.
+597:- `GET /api/orders/{orderId}` and `GET /api/me/orders` still show the buyer every ticket of their order, but without `code` for tickets someone else now holds. Their `holder_email` is shown.
+608:### Refunds of transferred tickets
+export async function startApp(db: Pool): Promise&lt;FastifyInstance&gt; {
+  const key = await one&lt;{ value: string }&gt;(db, &quot;SELECT value FROM app_config WHERE key = &#x27;cursor_key&#x27;&quot;);
+  setCursorKey(key?.value ?? &quot;&quot;);
+  return buildApp({ db, config: { ...loadConfig(), logLevel: &quot;silent&quot; } }, await loadModules());
+}
+
+export interface World {
+  owner: UserRow;
+  ownerToken: string;
+  staffToken: string;
+  buyer: UserRow;
+  buyerToken: string;
+  outsiderToken: string;
+  org: OrgRow;
+  event: EventRow;
+  tt: TicketTypeRow;
+}
+
+/** An org with an owner, a staff member, a buyer and an outsider, one published event and one ticket type,
+ * with an optional per-ticket fee and event tax rate (Addendum B). */
+export async function buildWorld(db: Pool, o: { priceCents?: number; quantity?: number; feeCents?: number; taxRateBps?: number } = {}): Promise&lt;World&gt; {
+  const owner = await buildUser(db, { name: &quot;Owner&quot; });
+  const staff = await buildUser(db, { name: &quot;Staff&quot; });
+  const buyer = await buildUser(db, { name: &quot;Buyer&quot; });
+  const outsider = await buildUser(db, { name: &quot;Outsider&quot; });
+  const org = await buildOrg(db, owner);
+  await addMember(db, org.id, staff.id, &quot;staff&quot;);
+  const built = await buildEvent(db, org.id);
+  const event = (await one&lt;EventRow&gt;(db, &quot;UPDATE events SET tax_rate_bps = $2 WHERE id = $1 RETURNING *&quot;, [built.id, o.taxRateBps ?? 0])) ?? built;
+  const plain = await buildTicketType(db, event.id, { priceCents: o.priceCents ?? 2500, quantity: o.quantity ?? 100 });
+  const tt = (await one&lt;TicketTypeRow&gt;(db, &quot;UPDATE ticket_types SET fee_cents = $2 WHERE id = $1 RETURNING *&quot;, [plain.id, o.feeCents ?? 0])) ?? plain;
+  return {
+    owner,
+    ownerToken: await issueToken(db, owner.id),
+    staffToken: await issueToken(db, staff.id),
+    buyer,
+    buyerToken: await issueToken(db, buyer.id),
+    outsiderToken: await issueToken(db, outsider.id),
+    org,
+    event,
+    tt,
+  };
+}
+
+/** A webhook row subscribed to every event type, so tests can read what the outbox received. */
+export async function buyAndPay(app: FastifyInstance, w: World, quantity: number, token = w.buyerToken): Promise&lt;PaidOrder&gt; {
+  const created = await app.inject({
+    method: &quot;POST&quot;,
+    url: `/api/events/${w.event.id}/orders`,
+    headers: { ...bearer(token), &quot;idempotency-key&quot;: `buy-${Date.now()}-${++purchaseSeq}` },
+    payload: { items: [{ ticket_type_id: w.tt.id, quantity }] },
+  });
+  if (created.statusCode !== 201) throw new Error(`order creation failed: ${created.statusCode} ${created.body}`);
+  const order = created.json&lt;{ order: { id: string; status: string; total_cents: number } }&gt;().order;
+  if (order.status === &quot;paid&quot;) {
+    const read = await app.inject({ method: &quot;GET&quot;, url: `/api/orders/${order.id}`, headers: bearer(token) });
+    return { id: order.id, ticketIds: read.json&lt;{ tickets: { id: string }[] }&gt;().tickets.map((t) =&gt; t.id), totalCents: order.total_cents };
+  }
+  const paid = await app.inject({ method: &quot;POST&quot;, url: `/api/orders/${order.id}/pay`, headers: bearer(token), payload: { card_number: &quot;4242424242424242&quot; } });
+  if (paid.statusCode !== 200) throw new Error(`payment failed: ${paid.statusCode} ${paid.body}`);
+  return { id: order.id, ticketIds: paid.json&lt;{ tickets: { id: string }[] }&gt;().tickets.map((t) =&gt; t.id), totalCents: order.total_cents };
+}
+
+export const bearer = (token: string) =&gt; ({ authorization: `Bearer ${token}` });</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-47-871Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-47-871Z" class="timestamp-link"><time datetime="2026-12-05T22:57:47.871Z" data-timestamp="2026-12-05T22:57:47.871Z">2026-12-05T22:57:47.871Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-48-520Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-48-520Z" class="timestamp-link"><time datetime="2026-12-05T22:57:48.520Z" data-timestamp="2026-12-05T22:57:48.520Z">2026-12-05T22:57:48.520Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01A8xCBa8xEbQHFXuXqsJuzR">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 104,190p src/shared/serialize.ts; grep -n &#34;export function build\|export async function build&#34; src/shared/builders.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-48-646Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-48-646Z" class="timestamp-link"><time datetime="2026-12-05T22:57:48.646Z" data-timestamp="2026-12-05T22:57:48.646Z">2026-12-05T22:57:48.646Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>export interface OrderRow {
+  id: string;
+  user_id: string;
+  event_id: string;
+  org_id: string;
+  status: OrderStatus;
+  subtotal_cents: number;
+  discount_cents: number;
+  fees_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  promo_code_id: string | null;
+  promo_code: string | null;
+  expires_at: Date | null;
+  card_last4: string | null;
+  created_at: Date;
+  updated_at: Date;
+  paid_at: Date | null;
+}
+/** status must already be the effective status (a pending order past expires_at reads as expired). */
+export const serializeOrder = (o: OrderRow, items: OrderItemRow[]) =&gt; ({
+  id: o.id,
+  user_id: o.user_id,
+  event_id: o.event_id,
+  org_id: o.org_id,
+  status: o.status,
+  items: items.map((i) =&gt; ({ ticket_type_id: i.ticket_type_id, quantity: i.quantity, unit_price_cents: i.unit_price_cents, seats: i.seats })),
+  subtotal_cents: o.subtotal_cents,
+  discount_cents: o.discount_cents,
+  fees_cents: o.fees_cents,
+  tax_cents: o.tax_cents,
+  total_cents: o.total_cents,
+  promo_code: o.promo_code,
+  expires_at: iso(o.expires_at),
+  card_last4: o.card_last4,
+  paid_at: iso(o.paid_at),
+  created_at: isoRequired(o.created_at),
+  updated_at: isoRequired(o.updated_at),
+});
+
+export interface TicketRow {
+  id: string;
+  order_id: string | null;
+  ticket_type_id: string;
+  event_id: string;
+  holder_email: string;
+  holder_name: string;
+  code: string;
+  status: TicketStatus;
+  price_cents: number;
+  price_paid_cents: number;
+  fee_cents: number;
+  tax_cents: number;
+  refunded_cents: number;
+  seat: string | null;
+  transfer_count: number;
+  checked_in_at: Date | null;
+  created_at: Date;
+}
+/** With the code: only for the current holder (email equal ignoring case) and the check-in response. */
+export const serializeTicket = (t: TicketRow) =&gt; ({ ...serializeTicketNoCode(t), code: t.code });
+/** Without the code: attendee lists, CSV, webhooks and any response to someone other than the current holder. */
+export const serializeTicketNoCode = (t: TicketRow) =&gt; ({
+  id: t.id,
+  order_id: t.order_id,
+  ticket_type_id: t.ticket_type_id,
+  event_id: t.event_id,
+  holder_email: t.holder_email,
+  holder_name: t.holder_name,
+  status: t.status,
+  seat: t.seat,
+  price_cents: t.price_cents,
+  price_paid_cents: t.price_paid_cents,
+  fee_cents: t.fee_cents,
+  tax_cents: t.tax_cents,
+  refunded_cents: t.refunded_cents,
+  transfer_count: t.transfer_count,
+  checked_in_at: iso(t.checked_in_at),
+  created_at: isoRequired(t.created_at),
+});
+
+export const holdsTicket = (callerEmail: string, t: Pick&lt;TicketRow, &quot;holder_email&quot;&gt;): boolean =&gt;
+  callerEmail.toLowerCase() === t.holder_email.toLowerCase();
+/** Order views: every ticket of the order, with `code` only on the ones the caller holds. */
+export const serializeTicketFor = (callerEmail: string, t: TicketRow) =&gt;
+  holdsTicket(callerEmail, t) ? serializeTicket(t) : serializeTicketNoCode(t);
+
+11:export async function buildUser(db: Queryable, o: Partial&lt;{ email: string; name: string; passwordHash: string }&gt; = {}): Promise&lt;UserRow&gt; {
+21:export async function buildOrg(db: Queryable, owner: { id: string }, o: Partial&lt;{ name: string; slug: string }&gt; = {}): Promise&lt;OrgRow&gt; {
+36:export async function buildEvent(
+54:export async function buildTicketType(
+68:export async function buildCompTicket(db: Queryable, tt: TicketTypeRow, orgId: string, o: Partial&lt;{ email: string; name: string }&gt; = {}): Promise&lt;TicketRow&gt; {
+80:export async function buildWebhook(
+94:export async function buildTeam(db: Queryable, orgId: string, parent: TeamRow | null = null, name = &quot;Team&quot;): Promise&lt;TeamRow&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

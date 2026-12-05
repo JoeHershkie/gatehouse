@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - Index</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <h1>Claude Code transcript</h1>
+            <div id="search-box">
+                <input type="text" id="search-input" placeholder="Search..." aria-label="Search transcripts">
+                <button id="search-btn" type="button" aria-label="Search">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                </button>
+            </div>
+        </div>
+        
+
+<div class="pagination">
+<span class="current">Index</span>
+<span class="disabled">&larr; Prev</span>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-001.html">Next &rarr;</a>
+</div>
+
+        <p style="color: var(--text-muted); margin-bottom: 24px;">10 prompts · 288 messages · 84 tool calls · 0 commits · 2 pages</p>
+        
+<div class="index-item"><a href="page-001.html#msg-2026-12-05T16-26-53-495Z"><div class="index-item-header"><span class="index-item-number">#1</span><time datetime="2026-12-05T16:26:53.495Z" data-timestamp="2026-12-05T16:26:53.495Z">2026-12-05T16:26:53.495Z</time></div><div class="index-item-content"><p>You are the test writer, in your worktree (~/Developer/projects/gatehouse-wt/testwriter, branch lane-testwriter). Your session runs with SPEC_ROLE=testwriter. Use the conformance-tests skill (.claude/skills/conformance-tests/SKILL.md) and follow it exactly. Read docs/spec/ (SPEC.md, clauses.json, contract.md, ambiguities.md) and, only to run the suite, the Makefile, the compose file, the package manifest and the lint and type config. Never open src/, db/, tasks/<lane>.md files of builder lanes or any builder notes.
+Use the test runner and conformance script the contract set up; add no dependency (ask in tasks/testwriter.needs.md). The base URL comes from CONFORMANCE_BASE_URL, then BASE_URL, then the spec's address. A secret the spec names (a token, an admin password) is read from the environment first, then the committed default the contract gives it. Every test title starts with the clause ids it proves. Tests that wait for a real expiry go in tests/conformance/expiry/ and wait out the real duration.
+Land through scripts/land.sh small and often, so builders get tests early: first a batch covering every clause at least once, then boundaries, errors, combinations, then the load and security folders. As coverage grows, lower uncovered_at_most in docs/spec/clauses.json to the real uncovered count (scripts/trace_check.py tells you), in the same commit as the tests. Builders land in parallel on origin/main: fetch and rebase periodically, boot your stack (source scripts/wt-env.sh, then docker compose up -d --build --wait), run the suite, and finish each round with python3 scripts/trace_check.py --junit test-results/junit.xml --write docs/TRACEABILITY.md, committing TRACEABILITY.md. Before the app exists every test must fail; show that once. On every fetch read docs/spec-disputes/ and tasks/<em>.needs.md and settle what is addressed to you. Keep going until every active clause has stated, error and boundary tests and the load and security folders exist, then report clause pass counts.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/testwriter.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-</em> or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/testwriter). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></a><div class="index-item-stats"><span>21 bash · 7 agent · 6 write · 2 read</span>
+</div></div>
+<div class="index-item"><a href="page-001.html#msg-2026-12-05T16-38-13-553Z"><div class="index-item-header"><span class="index-item-number">#2</span><time datetime="2026-12-05T16:38:13.553Z" data-timestamp="2026-12-05T16:38:13.553Z">2026-12-05T16:38:13.553Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>a83eb247996f9581b</task-id>
+<tool-use-id>toolu_01VYekyf7Zs8wsk1YMDVV2nb</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/a83eb247996f9581b.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Auth/orgs/members tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Done: wrote the auth, orgs and members slice of the conformance suite. Nothing is committed.</p>
+<p><strong>Files written</strong>
+- <code>tests/conformance/auth.test.ts</code>
+- <code>tests/conformance/orgs-members.test.ts</code>
+- <code>tests/conformance/expiry/auth-window.test.ts</code>
+- <code>tests/conformance/expiry/token.test.ts</code>
+- <code>tests/conformance/load/members.test.ts</code></p>
+<p><strong>Clauses covered</strong>
+- Every id in C-100..C-105, C-116..C-118, C-131..C-133 and C-149..C-209 appears in at least one test title.
+- These also show up as extras: C-041, C-053, C-065, C-066, C-067, C-068, C-083, C-096.
+- C-180 dumps the database through <code>lib/docker.ts</code> and checks three things: the plaintext password is absent, the user's row has a bcrypt, scrypt or argon2 marker, and two users with the same password don't share a stored hash. It skips with <code>DOCKER_SKIP</code> when no stack is found.</p>
+<p><strong>Verification</strong>
+- eslint and <code>tsc</code> are clean for these files.
+- Against the app shell, all 93 tests fail, and every failure is an HTTP assertion (register, login and the rest return 404 <code>not_found</code>). None came from a bug in the test code.
+- I ran <code>expiry/auth-window.test.ts</code> once. It fails on register before any wait.</p>
+<p><strong>Ambiguities, with the reading I took</strong>
+1. <strong>C-207, two owners demoting each other at once.</strong> The spec says one of them gets 409 <code>last_owner</code>. But if the server handles the two requests one after the other, the loser is already staff by the time its request runs, so 403 <code>forbidden</code> is also defensible (403 comes before 409). The test asserts three things: exactly one success, the loser gets 409 <code>last_owner</code> or 403 <code>forbidden</code>, and exactly one owner is left. For mutual DELETE it also accepts 404, because the loser may already have been removed. A literal reader would expect 409 every time, so this is worth asking the organisers.
+2. <strong>C-041, C-187, C-188, 24-hour token expiry.</strong> You can't see this from outside without waiting a day. If the token is a decodable JWT with <code>exp</code> and <code>iat</code>, the test asserts <code>exp - iat == 86400</code> (within 60 s) and that a token with a tampered <code>exp</code> gets 401. With an opaque token the test skips and says why. This is an assumption to record.
+3. <strong>C-178, C-179, password length.</strong> I read it as counting characters, not bytes, so 10 or 1,024 copies of <code>é</code> are accepted. A long password must also be compared in full: a different tail after 80 characters gets 401, which catches bcrypt's 72-byte truncation.
+4. <strong>C-190, C-193, rate limit.</strong> Failed logins for an unknown email are rate-limited too (the contract's A1 reading), so the limit doesn't reveal whether an account exists. Upper and lower case of the same email count together. A rate-limited email doesn't invalidate that user's existing tokens.
+5. <strong>C-191.</strong> After 9 failures, the right password still returns 200. I don't assert whether a successful login resets the counter; the spec doesn't say.
+6. <strong>C-132.</strong> For staff deleting a webhook that doesn't exist, the test expects 404, because the precedence rule puts 404 before 403.</result>
+<usage><subagent_tokens>162323</subagent_tokens><tool_uses>12</tool_uses><duration_ms>242080</duration_ms></usage>
+</task-notification></p></div></a><div class="index-item-stats"><span>3 bash</span>
+</div></div>
+<div class="index-item"><a href="page-001.html#msg-2026-12-05T16-39-26-686Z"><div class="index-item-header"><span class="index-item-number">#3</span><time datetime="2026-12-05T16:39:26.686Z" data-timestamp="2026-12-05T16:39:26.686Z">2026-12-05T16:39:26.686Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>a1930563e24c47719</task-id>
+<tool-use-id>toolu_016pneR12vvVwPPwrwjBdRcu</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/a1930563e24c47719.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Webhooks tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I wrote the webhooks slice of the conformance suite (routes, delivery, URL rules, retry and restart expiry tests, load). Nothing is committed. Against the app shell, 61 tests fail and 2 are skipped. All 61 fail at the first register call, which returns 404 <code>not_found</code>, so none of the failures come from the test code itself. The 2 skipped tests are the restart pair; they only run with <code>CONFORMANCE_RESTART=1</code> because they restart the app container. Lint and <code>tsc</code> are clean.</p>
+<p><strong>Files written</strong>
+- <code>tests/conformance/lib/hooks.ts</code>: shared helpers.
+  - <code>EVENT_TYPES</code> and <code>RETRY_BASE_S</code>, which comes from <code>WEBHOOK_RETRY_BASE_SECONDS</code> and defaults to 2.
+  - Webhook setup: <code>hookReq</code> and <code>createHook</code> register a webhook. <code>hooked</code> builds a world with a receiver and a registered webhook.
+  - Waiting: <code>at</code> and <code>waitAt</code> read the deliveries a receiver got. <code>deliveries</code> and <code>waitDeliveries</code> read the deliveries list.
+  - Triggers and checks: <code>paidFor</code> pays an order. <code>quiet</code> waits. <code>noCodes</code> asserts no ticket code appears in a body.
+- <code>tests/conformance/webhooks.test.ts</code>: create, list, delete and deliveries routes; body validation; owner, staff, non-member and no-token permissions; cross-org ids.
+- <code>tests/conformance/webhook-delivery.test.ts</code>:
+  - Event types and payloads: all five event types with the payload envelope; no ticket codes in any payload, including free orders.
+  - Signing: the timestamp and HMAC headers, with one secret per webhook.
+  - Retries: a retry keeps the same payload id; non-2xx responses, a 302 redirect and a 5-second timeout all count as failures.
+  - Deliveries list: <code>status_code</code> is null when there was no response.
+  - Exactly once and routing: one delivery per action, even when an order is paid twice; only subscribed webhooks and only the same org are called.
+  - Asynchronous: a hanging or failing receiver doesn't slow or fail the request.
+- <code>tests/conformance/webhook-urls.test.ts</code>:
+  - Blocked at registration: non-http(s) schemes, and loopback, private, link-local and metadata addresses. Hostnames that resolve to loopback (localtest.me, nip.io) and hosts that don't resolve are blocked too.
+  - Range boundaries: public addresses just outside the private ranges are accepted.
+  - Allowed hosts: exempt from the block, matched ignoring case, and matched exactly (not by prefix, suffix or substring).
+- <code>tests/conformance/expiry/webhook-retries.test.ts</code>: exactly 5 attempts with waits of base × 2^(n−1) between them, then a wait to prove there is no 6th. A receiver that recovers stops the retries at its first success.
+- <code>tests/conformance/expiry/restart.test.ts</code>: data persists across a restart and health returns within 60 s. A delivery pending across the restart is delivered exactly once afterwards.
+- <code>tests/conformance/load/webhooks.test.ts</code>: 20 concurrent double-payments and 20 concurrent double check-ins give exactly 20 + 20 deliveries per subscribed webhook, no duplicate payload ids, and nothing to an unsubscribed webhook.</p>
+<p><strong>Clauses covered:</strong> C-016, C-017, C-030, C-031, C-032, C-034, C-115, C-131, C-132, C-133, and C-484 to C-534.</p>
+<p><strong>Ambiguities and gaps</strong> (readings a literal test author would pick)
+- <strong>C-531 (blocking at delivery time):</strong> this can't be tested black-box because the suite can't change DNS between registration and delivery. The test tagged C-531 only proves that a rebinding-style host is refused at registration while delivery to an allowed host works. Redirects to internal addresses are covered by C-518. This should be reported as a gap.
+- <strong>C-505 ("<code>id</code> is unique per event"):</strong> I read this as one id per triggering action, kept across retries. I don't assert whether two webhooks receiving the same action share an id.
+- <strong>Status code of a redirect attempt:</strong> the deliveries list must record 302 for that attempt. A 302 is a response, so it isn't null.
+- <strong>100.100.100.200</strong> (Alibaba Cloud's metadata address) was in my plan but is not in the tests. The metadata test checks 169.254.169.254, <code>[fd00:ec2::254]</code> and metadata.google.internal.
+- <strong>0.0.0.0</strong> is not asserted, since the spec doesn't call it loopback.
+- <strong>Timing tolerances:</strong>
+  - Retry waits must fall within −0.2 s to +3 s of the expected value.
+  - After a timed-out first attempt, the retry must come between 4.5 s and 5 + base + 6 s later.
+  - A paid request must complete in under 2 s while the receiver hangs.
+- <strong>Public addresses in tests:</strong> some tests register webhooks at public IPs (93.184.215.14, 172.32.0.1 and others) but never trigger events on those orgs, so nothing is sent to them.
+- <strong>Restart test risk:</strong> it needs the app to come back within the ~30 s retry window (with base 2), or the delivery will have used up all its attempts.
+- <strong>Gate setting:</strong> <code>gates/gate.sh</code> runs conformance with an empty environment, so every receiver-dependent test skips there through <code>WEBHOOKS_SKIP</code>. Its conformance step needs <code>WEBHOOK_ALLOWED_HOSTS=host.docker.internal</code> in both the stack and the suite for these tests to count.</result>
+<usage><subagent_tokens>176046</subagent_tokens><tool_uses>15</tool_uses><duration_ms>315889</duration_ms></usage>
+</task-notification></p></div></a></div>
+<div class="index-item"><a href="page-001.html#msg-2026-12-05T16-39-34-260Z"><div class="index-item-header"><span class="index-item-number">#4</span><time datetime="2026-12-05T16:39:34.260Z" data-timestamp="2026-12-05T16:39:34.260Z">2026-12-05T16:39:34.260Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>a44ea32ef674ad153</task-id>
+<tool-use-id>toolu_01VhtdbMo8j3Z2oferj2xWkK</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/a44ea32ef674ad153.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Check-in/CSV/cover tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I wrote the check-in, attendees, CSV import/export and cover-image tests: 81 tests in 7 files. All 81 fail against the shell app, and they all fail the same way: <code>POST /api/auth/register</code> returns 404 at fixture setup. So nothing past registration has actually run yet, and a mistake in a test's later steps would not show until the auth routes exist. Lint and typecheck are clean for these files. Nothing is committed.</p>
+<p><strong>Files</strong>
+- <code>tests/conformance/lib/files.ts</code>: helpers. It builds PNG and JPEG files in code, including a PNG padded to an exact byte size; macOS <code>sips</code> opens the generated PNGs as valid 1x1 images. It also builds a GIF, a multipart <code>file</code> form, an upload/fetch helper for covers, a CSV builder and an RFC 4180 CSV parser.
+- <code>tests/conformance/checkin.test.ts</code>
+- <code>tests/conformance/attendees.test.ts</code>
+- <code>tests/conformance/csv-import.test.ts</code>
+- <code>tests/conformance/csv-export.test.ts</code>
+- <code>tests/conformance/covers.test.ts</code>
+- <code>tests/conformance/load/checkin.test.ts</code></p>
+<p><strong>Clauses covered:</strong> C-125, C-126, C-127 and C-424 to C-483, every one at least once. Each limit is tested at, below and above where the spec gives one:
+- 1,000 and 1,001 data rows in a CSV import.
+- 1,048,576 and 1,048,577 bytes for the import file.
+- 5,242,880 and 5,242,881 bytes for a cover.
+- Importing exactly <code>remaining</code> tickets, and one more.</p>
+<p>A few titles also name clauses from other sections where a test exercises them together: C-060, C-072, C-080, C-081, C-082, C-273, C-275 and C-387.</p>
+<p><strong>Load tests</strong>
+- C-445: 10 scanners check in the same code at once, repeated for 5 tickets; exactly one gets 200 and the rest get 409 <code>already_checked_in</code>.
+- C-467 and C-468: 6 imports of 4 rows run at once against a quantity of 10; exactly 2 succeed and <code>remaining</code> ends at 2.
+- Imports racing paid orders on a quantity of 6: exactly 6 units are granted and none oversold.</p>
+<p><strong>Readings I chose where the spec is unclear</strong>
+- <strong>Empty check-in <code>code</code>:</strong> I accept either 400 or 404, as long as it is a spec error.
+- <strong>CSV row with a missing column:</strong> reported as an invalid row (<code>errors[{row:1}]</code>), not a whole-file 400. This follows the contract's row-validation rule.
+- <strong>Header-only CSV:</strong> 200 with <code>imported: 0</code> and <code>errors: []</code>.
+- <strong>Import file of exactly 1,048,576 bytes:</strong> I only assert that it is not rejected as too large (200, with <code>imported</code> plus the number of errors equal to the row count). Its padded names might fail some other name-length check in the app.
+- <strong>Ticket voided by cancelling the event:</strong> checking it in gives 409 <code>ticket_void</code>, not <code>event_cancelled</code>.
+- <strong>Cover route for a published event that has no cover:</strong> 404 <code>not_found</code>.
+- <strong>Formula safety in the export:</strong> no exported cell, after CSV unquoting, may start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> or a tab. I dropped carriage-return and newline names from the dangerous-name test, because registration might reject them and the test would then fail for the wrong reason.
+- <strong>Cover URL:</strong> if <code>cover_url</code> is an absolute URL, the tests fetch its path against the base URL.
+- <strong>Importing the same file twice:</strong> issues tickets twice, since each valid row issues one ticket.
+- <strong>Imports into draft events:</strong> the spec says nothing, so I removed that test.</result>
+<usage><subagent_tokens>172364</subagent_tokens><tool_uses>17</tool_uses><duration_ms>323152</duration_ms></usage>
+</task-notification></p></div></a></div>
+<div class="index-item"><a href="page-001.html#msg-2026-12-05T16-39-36-747Z"><div class="index-item-header"><span class="index-item-number">#5</span><time datetime="2026-12-05T16:39:36.747Z" data-timestamp="2026-12-05T16:39:36.747Z">2026-12-05T16:39:36.747Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>a4bcbf62d43c09209</task-id>
+<tool-use-id>toolu_01FVPbrYm7kktN34Af6QYVAx</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/a4bcbf62d43c09209.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Orders/payments/idempotency tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I wrote the orders, payments, idempotency and tickets slice. It passes lint and type checks. Nothing is committed. Against the app shell, all 93 tests fail, and every failure is an HTTP assertion; no test code crashed. 92 stop at <code>POST /api/auth/register</code> returning 404, and one gets 404 where it expects 401 on <code>/api/me/orders</code>.</p>
+<p><strong>Files written</strong> (I edited no other file):
+- <code>tests/conformance/lib/orders.ts</code>: helpers for posting and cancelling orders, reading orders and the ledger, <code>remaining</code>, a no-5xx check and an estimate of ticket-code bits.
+- <code>tests/conformance/orders.test.ts</code>
+- <code>tests/conformance/idempotency.test.ts</code>
+- <code>tests/conformance/payments.test.ts</code>
+- <code>tests/conformance/order-access.test.ts</code>
+- <code>tests/conformance/expiry/orders.test.ts</code>: tests run concurrently. Each reads the hold from <code>expires_at - created_at</code> and skips with a message when it is over 30 s.
+- <code>tests/conformance/load/orders.test.ts</code>: 50 buyers on 10 units, multi-line orders, cancels racing new orders, 20 requests with one key (paid and free orders), 10 concurrent payments, pay racing cancel, and buy-then-pay by 40 buyers.</p>
+<p><strong>Clauses covered:</strong>
+- C-109, C-110, C-111
+- C-137 to C-142, C-145, C-146, C-147
+- C-286 to C-363 (every id), and C-569, C-570</p>
+<p>Some tests also name neighbouring ids: C-038, C-042, C-045, C-053, C-054, C-058, C-059, C-062, C-072 to C-075, C-557.</p>
+<p><strong>Readings I chose:</strong>
+- <strong>Pending orders:</strong> they return <code>tickets: []</code>, as in <code>contract.md</code>. A free order has <code>expires_at</code> null.
+- <strong>Non-ASCII keys:</strong> an <code>Idempotency-Key</code> containing <code>é</code> (sent as a latin-1 byte), a tab, <code>\u007f</code> or <code>\u0001</code> is 400. If fetch refuses to send a value, that value is skipped, but at least one must reach the server.
+- <strong>Card values:</strong> a string that is not one of the two test cards is 400 <code>invalid_card</code>, including <code>"4242 4242 4242 4242"</code> with spaces. A missing, null, numeric or array <code>card_number</code> must be 400 with any code.
+- <strong>Precedence:</strong>
+  - An owner or staff member paying or cancelling a buyer's order that is already paid gets 403, not 409.
+  - An owner paying with an invalid card gets 403, not 400.
+  - A stranger gets 404, never 409.
+- <strong>Same key on another event:</strong> 409 <code>idempotency_conflict</code>, following the contract's body-equality reading.
+- <strong>Failed key reuse:</strong> a key whose request failed (409 <code>sold_out</code> or 400 <code>max_per_order_exceeded</code>) works afterwards with the same or a different body.
+- <strong>C-331 (keys remembered 24 h):</strong> this can't be waited out. The test only checks that a replay after 3 s still returns the original and that a different body still gets 409.
+- <strong>C-360 (128 bits per code):</strong> this can't be measured from outside. The test estimates the upper bound from code length and alphabet: hex counts 4 bits per character, so a UUID-shaped code (about 122 bits) fails.
+- <strong>C-347 and C-348 (card numbers stored or logged):</strong> checked by grepping a <code>pg_dump --data-only</code> of the database and the app's logs for <code>4242424242424242</code>, <code>4000000000000002</code> and <code>4111111111111111</code>. The test skips when it can't find the docker stack.
+- <strong>Started events:</strong> C-321 creates an event whose <code>starts_at_local</code> is in the past (UTC zone) and publishes it. If the app refuses to create or publish a past event, that test fails, even though the spec doesn't forbid it.</result>
+<usage><subagent_tokens>178751</subagent_tokens><tool_uses>13</tool_uses><duration_ms>324669</duration_ms></usage>
+</task-notification></p></div></a></div>
+<div class="index-item"><a href="page-002.html#msg-2026-12-05T16-40-05-047Z"><div class="index-item-header"><span class="index-item-number">#6</span><time datetime="2026-12-05T16:40:05.047Z" data-timestamp="2026-12-05T16:40:05.047Z">2026-12-05T16:40:05.047Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>aabad36c3f438acaf</task-id>
+<tool-use-id>toolu_013gC4fB7PTz8p39zTrgU4pn</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/aabad36c3f438acaf.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Events/ticket types tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Events and ticket-types slice is written: 6 files, 120 tests. They lint and type-check clean. Run against the app shell, 119 fail on HTTP assertions and none on a bug in test code: 118 stop at <code>POST /api/auth/register -&amp;gt; 404</code>, and 1 gets 404 from <code>GET /api/events?org=...</code>. The one that passes is the unknown-event-id → 404 check, which the shell already answers correctly. Nothing is committed.</p>
+<p><strong>Files</strong>
+- <code>tests/conformance/lib/events.ts</code>: helpers for request paths, POST and PATCH of events and ticket types, publish, cancel, adding a webhook, and checks for field lists and UTC instants.
+- <code>tests/conformance/events.test.ts</code>: create, list, get and edit events; publishing; public routes; what each role can do.
+- <code>tests/conformance/ticket-types.test.ts</code>: limits at, below and above each bound; sales window; <code>remaining</code>; <code>quantity_below_sold</code>; PATCH.
+- <code>tests/conformance/timezones.test.ts</code>: IANA zones, exact UTC conversion, the skipped and repeated DST hours with their edge minutes, <code>ends_at</code> order.
+- <code>tests/conformance/event-cancel.test.ts</code>: who may cancel, a cancelled event is frozen, effects on tickets, orders, ledger and waitlist, and the cancellation webhooks. The webhook tests skip when <code>WEBHOOKS_SKIP</code> is set.
+- <code>tests/conformance/load/events.test.ts</code>: lowering quantity while orders race, concurrent publishes, concurrent cancels, orders and payments racing a cancel.</p>
+<p><strong>Clause ids covered:</strong> C-054, C-057, C-063, C-069, C-070, C-071, C-106, C-107, C-108, C-116–C-124, C-134, C-135, C-136, C-148, C-210–C-285, C-311, C-383, C-401, C-499, C-502, C-565–C-568. C-279 and C-282 (the cancellation webhooks) only run when the suite has <code>WEBHOOK_ALLOWED_HOSTS</code> set.</p>
+<p><strong>Readings I chose where the spec is open (worth adding to the needs file):</strong>
+1. <code>sales_start</code> or <code>sales_end</code> sent as <code>null</code> is accepted and means no bound, the same as leaving it out.
+2. Changing an event's <code>timezone</code> keeps the wall-clock local times and recomputes <code>starts_at</code> and <code>ends_at</code>. So a zone change that makes a stored local time nonexistent returns 400 <code>invalid_local_time</code>.
+3. A missing <code>description</code> is not asserted. The tests only treat a missing <code>title</code>, <code>timezone</code>, <code>starts_at_local</code> or <code>ends_at_local</code> as 400, plus a missing <code>name</code>, <code>price_cents</code> or <code>quantity</code> on a ticket type.
+4. Events in the past can be created and published. The <code>sales_closed</code> and "already started" tests depend on that.
+5. <code>GET /api/events/{id}</code> for a draft returns 404 even with the owner's token, since it is a public route that ignores the token.
+6. <code>event.cancelled</code> comes after the <code>order.refunded</code> deliveries. This is checked by comparing the payloads' <code>created_at</code>, not arrival order.
+7. A <code>DELETE</code> on an event must return some 4xx; the tests don't name a status or code.
+8. A cancelled free order: only the ledger summary is asserted (gross and refunded both 0), not whether a zero-amount refund entry is written.
+9. The waitlist-cleared check (C-281) relies on <code>waitlist/me</code> returning 404 after the cancel. That could pass just because the event is cancelled, so it is weak evidence. The test also checks that nobody on the waitlist got promoted.</result>
+<usage><subagent_tokens>178292</subagent_tokens><tool_uses>12</tool_uses><duration_ms>354080</duration_ms></usage>
+</task-notification></p></div></a></div>
+<div class="index-item"><a href="page-002.html#msg-2026-12-05T16-40-08-058Z"><div class="index-item-header"><span class="index-item-number">#7</span><time datetime="2026-12-05T16:40:08.058Z" data-timestamp="2026-12-05T16:40:08.058Z">2026-12-05T16:40:08.058Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>aa5dc43e5d2b72e7e</task-id>
+<tool-use-id>toolu_01DDkNPYP7sKdkgHCBE7pyYG</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/aa5dc43e5d2b72e7e.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Refunds/ledger/waitlist tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I wrote the refunds, ledger and waitlist slice: 89 tests across 6 test files plus one helper file. Lint and typecheck are clean for these files. Against the current shell app all 89 fail, every one at the first <code>POST /api/auth/register</code>, which returns 404. None fails because of a bug in the test code. Nothing is committed.</p>
+<p><strong>Files (all new, under <code>tests/conformance/</code>):</strong>
+- <code>lib/money.ts</code>: waitlist join/leave/position, <code>getOrder</code>, <code>myOrders</code>/<code>myTickets</code>, <code>checkIn</code>, <code>cancelOrder</code>, <code>boughtWorld</code>, <code>soldOutWorld</code>, <code>ordersFor</code>
+- <code>refunds.test.ts</code>
+- <code>ledger.test.ts</code>
+- <code>waitlist.test.ts</code>
+- <code>expiry/waitlist.test.ts</code>: works out the hold as <code>expires_at - created_at</code> and skips with a message when it is over 30 s; otherwise it waits out the real hold.
+- <code>load/refunds-ledger.test.ts</code>
+- <code>load/waitlist.test.ts</code></p>
+<p><strong>Clause ids in test titles:</strong> C-073 to C-079, C-112 to C-114, C-128 to C-130, C-143, C-281, C-364 to C-423 (all of them), C-499, C-501 and C-559 to C-564. C-571 is also covered, in the test where a free ticket type promotes a waiter.</p>
+<p><strong>Ambiguities, with the reading I tested:</strong>
+1. <strong>Refunding a pending or cancelled order (C-377/C-378 against C-385).</strong> Such an order has no tickets, so any <code>ticket_ids</code> is literally "a ticket from another order" (400). By the 400-before-409 rule, 400 would come first. A literal author writing "Others return 409 <code>invalid_order_state</code>" expects 409, so I send an unknown ticket id and assert 409 <code>invalid_order_state</code>.
+2. <strong>Refunding an order already <code>refunded</code>, with its own void tickets.</strong> Both <code>invalid_order_state</code> and <code>already_refunded</code> fit. I assert 409 and accept either code.
+3. <strong>The same ticket listed twice in one refund.</strong> The spec is silent. I assert only that it is never refunded twice: either a 4xx, or 201 with one ticket's amount.
+4. <strong>Concurrent requests with the same refund key.</strong> The spec gives no status for the losers. I assert no 5xx, every 201 carries the same refund id, and the ledger has exactly one refund entry.
+5. <strong>Joining the waitlist after the event has started.</strong> Both <code>sales_closed</code> and <code>not_sold_out</code> can apply. I sell out first, then PATCH the start into the past, and expect 409 <code>sales_closed</code>. This assumes PATCHing a published event's start time to the past is allowed.
+6. <strong>Promotion can be asynchronous.</strong> Promotion checks poll for up to 10 s.
+7. <strong>Free-order refund (reading A5).</strong> It writes a refund entry of 0, and the summary stays all zeros.</p>
+<p>Other slices' clause ids also appear in some titles: C-281 (the event cancellation clears the waitlist) and C-499/C-501 (the webhook tests, skipped when <code>WEBHOOKS_SKIP</code> is set).</result>
+<usage><subagent_tokens>176171</subagent_tokens><tool_uses>15</tool_uses><duration_ms>357162</duration_ms></usage>
+</task-notification></p></div></a></div>
+<div class="index-item"><a href="page-002.html#msg-2026-12-05T16-40-43-311Z"><div class="index-item-header"><span class="index-item-number">#8</span><time datetime="2026-12-05T16:40:43.311Z" data-timestamp="2026-12-05T16:40:43.311Z">2026-12-05T16:40:43.311Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>a7ebddd3b93a9d029</task-id>
+<tool-use-id>toolu_01SX9RudvNQzYpeD5LpGVeuc</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/a7ebddd3b93a9d029.output</output-file>
+<status>completed</status></p>
+<summary>Agent "Security/ops/latency tests" finished</summary>
+<p><note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Fork task: ops checks, the security folder and the latency test. The files lint and typecheck clean. Nothing is committed.</p>
+<p><strong>Files written:</strong>
+- <code>tests/conformance/lib/routes.ts</code>: a table of every route in SPEC.md, plus helpers <code>tenant()</code> (a world with a pending order and a webhook if allowed), <code>call()</code>, <code>fill()</code> and <code>stillHealthy()</code>. It contains no clause ids.
+- <code>tests/conformance/ops.test.ts</code>
+- <code>tests/conformance/security/routes.test.ts</code>, <code>injection.test.ts</code>, <code>malformed.test.ts</code>, <code>secrets.test.ts</code>
+- <code>tests/conformance/load/latency.test.ts</code>: seeds one org through the API with 100 published events and 5,000 paid 2-ticket orders, which gives 10,000 tickets and 5,000 ledger entries. Then 50 clients hit all 7 routes for 20 s (<code>CONFORMANCE_LOAD_SECONDS</code> overrides that). The file timeout is 900 s, and a failing seed stops all workers at once.</p>
+<p><strong>Clauses covered:</strong>
+- <strong>Ops:</strong> C-001 C-002 C-003 C-004 C-005 C-006 C-007 C-008 C-009 C-010 C-011 C-015 C-018 C-027 C-028 C-029 C-031 C-033 C-322 C-553 C-554
+- <strong>Security:</strong> C-025 C-039 C-040 C-047 C-049 C-050 C-082 C-118 C-129 C-132 C-143 C-144 C-147 C-151 C-154 C-185 C-196 C-200 C-208 C-209 C-242 C-316 C-343 C-348 C-349 C-447 C-452 C-453 C-486 C-489 C-525 C-548 C-549 C-550 C-551 C-552 C-555 C-556 C-557 C-558 C-569, plus every route-level "caller:" id listed in the brief
+- <strong>Latency:</strong> C-535 to C-547</p>
+<p><strong>Run against the app shell:</strong> 52 tests, 7 pass. All the HTTP tests fail on status assertions; no test failed on a bug in test code. These pass:
+- the static compose checks (C-002/003/015, C-011, C-018, C-027/029/031/033, C-554)
+- C-001/C-010 (DECISIONS.md)
+- C-004 to C-006 (README.md)
+- C-553 (no hardcoded credentials)</p>
+<p>One check fails on repo content rather than the app: HARNESS.md names <code>docs/audit</code>, <code>docs/audit/holdout.md</code> and <code>tests/holdout</code>, which are not in the repo yet. Those only appear at the freeze, so C-007 to C-009 stay red until then. That is a docs finding, not a bug in the test.</p>
+<p><strong>Readings and departures from the brief:</strong>
+- <strong>No healthcheck assertion.</strong> I left out the "every long-running service has a healthcheck" check because SPEC.md doesn't state it. C-015 is covered by "no env_file", "every variable has a <code>:-</code> default" and health returning 200.
+- <strong>C-553 skips <code>gates/</code></strong> as well as <code>tests/</code> and <code>docs/</code>. <code>gates/auth.sh</code> and <code>gates/auth.sh.example</code> hold passwords for users the gate creates for itself (<code>gate-%s-Pw</code>, <code>gate-Passw0rd!</code>). Those are test-user fixtures, not credentials, but an outside secret scanner may still flag them. That is worth telling the gates lane.
+- <strong>HARNESS paths:</strong> a bare filename counts as present if any tracked file ends with that name, so <code>land.sh</code> matches <code>scripts/land.sh</code>. This is the lenient reading of "Include those files".
+- <strong>Non-JSON content type</strong> (text/plain, form-urlencoded) on a JSON route must be 400 <code>validation_error</code>, as contract.md says. A framework default of 415 would fail; the spec only says "4xx".
+- <strong>A numeric <code>card_number</code>:</strong> I assert only 400 with any code, because "Any other value returns 400 <code>invalid_card</code>" could also mean <code>validation_error</code> for a wrong type. I do assert the order stays <code>pending</code>.
+- <strong>Public routes ignore a garbage Authorization header</strong>, as ambiguities.md A2 reads it.
+- <strong>Path ids that aren't valid ids</strong> must get a 4xx (400 or 404) with an error body.
+- <strong>Huge or injected names and titles:</strong> either stored back exactly or rejected with 400. Strings with a NUL byte are exempt from the exact round-trip, since Postgres text can't store NUL.
+- <strong>Webhook-dependent parts</strong> skip when <code>WEBHOOK_ALLOWED_HOSTS</code> is unset (the secrets test and the webhook id in <code>tenant()</code>). The log test (C-552) skips when no docker stack publishes the base URL's port. Under <code>gates/gate.sh</code>'s <code>env -i</code>, the stack lookup by published port should still work as long as docker is on PATH.</result>
+<usage><subagent_tokens>185088</subagent_tokens><tool_uses>15</tool_uses><duration_ms>392429</duration_ms></usage>
+</task-notification></p></div></a><div class="index-item-stats"><span>11 bash · 2 write</span>
+</div></div>
+<div class="index-item"><a href="page-002.html#msg-2026-12-05T16-51-47-499Z"><div class="index-item-header"><span class="index-item-number">#9</span><time datetime="2026-12-05T16:51:47.499Z" data-timestamp="2026-12-05T16:51:47.499Z">2026-12-05T16:51:47.499Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>baetd3v8c</task-id>
+<tool-use-id>toolu_01HUZu8ij2gBKyr4gg8Ms7tG</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/baetd3v8c.output</output-file>
+<status>completed</status></p>
+<summary>Background command "Run fast conformance suite against stack" completed (exit code 0)</summary>
+<p></task-notification></p></div></a><div class="index-item-stats"><span>22 bash · 1 write</span>
+</div></div>
+<div class="index-item"><a href="page-002.html#msg-2026-12-05T17-07-34-900Z"><div class="index-item-header"><span class="index-item-number">#10</span><time datetime="2026-12-05T17:07:34.900Z" data-timestamp="2026-12-05T17:07:34.900Z">2026-12-05T17:07:34.900Z</time></div><div class="index-item-content"><p><task-notification>
+<task-id>b26u9eheb</task-id>
+<tool-use-id>toolu_015KeiR1KDpQaE1Vn9TVzGpr</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/1679075e-e86a-4ad1-ba9f-402af69d1d0a/tasks/b26u9eheb.output</output-file>
+<status>completed</status></p>
+<summary>Background command "Rebuild default stack and run fast suite" completed (exit code 0)</summary>
+<p></task-notification></p></div></a><div class="index-item-stats"><span>8 bash · 1 edit</span>
+<div class="index-item-long-text"><div class="truncatable"><div class="truncatable-content"><div class="index-item-long-text-content"><p>Acceptance holds. All 571 active clauses have tests, <code>uncovered_at_most</code> is 0, the load and security folders exist, and <code>make verify</code> is green on every land. In the latest full run 561 clauses pass, 7 fail and 3 are skipped. My stack is down.</p>
+<p><strong>What landed on main</strong>
+- <code>bb59f93</code>: suite v1. 621 tests covering every clause, plus the shared client, load, security and expiry folders. <code>uncovered_at_most</code> went from 571 to 0.
+- <code>06bdfd9</code>: one-line failure reporter, and three security tests I had written too strictly.
+- <code>881fd6f</code>: pagination checks on every list route (bad limit, bad cursor, limit over 100, oldest first, page-by-page walk).
+- <code>d886b8e</code>: HARNESS path check no longer treats <code>origin/main</code> as a path; reporter shows the root cause of connection errors; <code>docs/TRACEABILITY.md</code> regenerated from the full run.</p>
+<p><strong>Latest results</strong> (main at <code>881fd6f</code>)
+- Fast suite: 608 of 611 pass.
+- Expiry folder, run on a stack with a 5 s order hold: 14 pass, 3 skipped by design.
+- Restart tests, run on their own: 2 of 2 pass.
+- With no app running: 609 of 621 tests fail and 5 skip. The 7 that pass only read repo files (README, DECISIONS, compose), so they can't fail without the app.</p>
+<p><strong>Still failing</strong>
+- <strong>C-047, C-082:</strong> a JSON body over 1 MB gets its 413, but the server closes the connection before reading the upload. About 1 in 4 clients sees a socket reset instead of the 413. This is in <code>src/app.ts</code>, which the lead owns; the events lane reported it independently.
+- <strong>C-536, C-546:</strong> order creation p95 is 1.7 s with 50 clients, against a 500 ms limit (it was 4.6 s earlier). I measured this on a laptop running several stacks.
+- <strong>C-007 to C-009:</strong> HARNESS.md names <code>docs/audit</code>, <code>docs/audit/holdout.md</code> and <code>tests/holdout</code>, which don't exist until the freeze.
+- <strong>C-041, C-187, C-188 (skipped):</strong> the 24-hour token lifetime can't be observed without waiting a day. The test only asserts it if the token is a decodable JWT.
+- <strong>C-207 race:</strong> the identity lane's own database test once returned 403 <code>forbidden</code> instead of 409 <code>last_owner</code> for two owners demoting each other. That failure blocked one of my lands until I retried it. The conformance test asserts 409 <code>last_owner</code>, as the spec states.</p>
+<p>The suite's readings of ambiguous clauses and my requests to the lead are in <code>tasks/testwriter.needs.md</code>.</p>
+<p><strong>Where the harness was wrong, unclear or missing</strong>
+1. <code>gates/gate.sh</code> runs the conformance step with <code>env -i</code> against a default boot. In the gate, the suite never sees <code>WEBHOOK_ALLOWED_HOSTS</code> and the order hold stays at 600 s. Every webhook-delivery and expiry test therefore skips in the gate, so the gate never proves them.
+2. Nothing starts the short-hold stack the expiry tests need: there is no make target or script for it. I started it by hand.
+3. The skill asks for one console line per failure, but <code>package.json</code> uses the dot reporter, which prints full stacks. I wrote <code>tests/conformance/lib/reporter.ts</code> and asked the lead to switch to it.
+4. <code>test:conformance:fast</code> only excludes <code>expiry/</code>, so it also runs <code>load/</code>. That includes the latency seed of 5,000 paid orders, so the "fast" run takes minutes.
+5. "Before the app exists every test must fail" can't hold for the file checks the ledger requires (README, HARNESS.md, DECISIONS.md, compose).
+6. Some ledger clauses can't be tested from outside as written: 24-hour token expiry, keys remembered for 24 hours (C-331), and the address block at delivery time (C-531). Each has a recorded reading.
+7. <code>scripts/land.sh</code> refuses to land while the tree has untracked files. Parallel helpers writing into the same worktree therefore block every land until all of them finish.
+8. The no-hardcoded-credentials test (C-553) has to skip <code>gates/</code>, because <code>gates/auth.sh</code> and <code>gates/auth.sh.example</code> commit literal passwords for the gate's own test users. An outside secret scanner may flag them.
+9. <code>scripts/trace_check.py</code> counts a clause id anywhere in a test file, so it can't enforce the skill's rule that ids appear only in test titles.</p></div></div><button class="expand-btn">Show more</button></div></div>
+</div></div>
+        
+
+<div class="pagination">
+<span class="current">Index</span>
+<span class="disabled">&larr; Prev</span>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-001.html">Next &rarr;</a>
+</div>
+
+
+        <dialog id="search-modal">
+            <div class="search-modal-header">
+                <input type="text" id="modal-search-input" placeholder="Search..." aria-label="Search transcripts">
+                <button id="modal-search-btn" type="button" aria-label="Search">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                </button>
+                <button id="modal-close-btn" type="button" aria-label="Close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                </button>
+            </div>
+            <div id="search-status"></div>
+            <div id="search-results"></div>
+        </dialog>
+        <script>
+(function() {
+    var totalPages = 2;
+    var searchBox = document.getElementById('search-box');
+    var searchInput = document.getElementById('search-input');
+    var searchBtn = document.getElementById('search-btn');
+    var modal = document.getElementById('search-modal');
+    var modalInput = document.getElementById('modal-search-input');
+    var modalSearchBtn = document.getElementById('modal-search-btn');
+    var modalCloseBtn = document.getElementById('modal-close-btn');
+    var searchStatus = document.getElementById('search-status');
+    var searchResults = document.getElementById('search-results');
+
+    if (!searchBox || !modal) return;
+
+    // Hide search on file:// protocol (doesn't work due to CORS restrictions)
+    if (window.location.protocol === 'file:') return;
+
+    // Show search box (progressive enhancement)
+    searchBox.style.display = 'flex';
+
+    // Gist preview support - detect if we're on gisthost.github.io or gistpreview.github.io
+    var hostname = window.location.hostname;
+    var isGistPreview = hostname === 'gisthost.github.io' || hostname === 'gistpreview.github.io';
+    var gistId = null;
+    var gistOwner = null;
+    var gistInfoLoaded = false;
+
+    if (isGistPreview) {
+        // Extract gist ID from URL query string like ?78a436a8a9e7a2e603738b8193b95410/index.html
+        var queryMatch = window.location.search.match(/^\?([a-f0-9]+)/i);
+        if (queryMatch) {
+            gistId = queryMatch[1];
+        }
+    }
+
+    async function loadGistInfo() {
+        if (!isGistPreview || !gistId || gistInfoLoaded) return;
+        try {
+            var response = await fetch('https://api.github.com/gists/' + gistId);
+            if (response.ok) {
+                var info = await response.json();
+                gistOwner = info.owner.login;
+                gistInfoLoaded = true;
+            }
+        } catch (e) {
+            console.error('Failed to load gist info:', e);
+        }
+    }
+
+    function getPageFetchUrl(pageFile) {
+        if (isGistPreview && gistOwner && gistId) {
+            // Use raw gist URL for fetching content
+            return 'https://gist.githubusercontent.com/' + gistOwner + '/' + gistId + '/raw/' + pageFile;
+        }
+        return pageFile;
+    }
+
+    function getPageLinkUrl(pageFile) {
+        if (isGistPreview && gistId) {
+            // Use gistpreview URL format for navigation links
+            return '?' + gistId + '/' + pageFile;
+        }
+        return pageFile;
+    }
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function escapeRegex(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function openModal(query) {
+        modalInput.value = query || '';
+        searchResults.innerHTML = '';
+        searchStatus.textContent = '';
+        modal.showModal();
+        modalInput.focus();
+        if (query) {
+            performSearch(query);
+        }
+    }
+
+    function closeModal() {
+        modal.close();
+        // Update URL to remove search fragment, preserving path and query string
+        if (window.location.hash.startsWith('#search=')) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    }
+
+    function updateUrlHash(query) {
+        if (query) {
+            // Preserve path and query string when adding hash
+            history.replaceState(null, '', window.location.pathname + window.location.search + '#search=' + encodeURIComponent(query));
+        }
+    }
+
+    function highlightTextNodes(element, searchTerm) {
+        var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
+        var nodesToReplace = [];
+
+        while (walker.nextNode()) {
+            var node = walker.currentNode;
+            if (node.nodeValue.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1) {
+                nodesToReplace.push(node);
+            }
+        }
+
+        nodesToReplace.forEach(function(node) {
+            var text = node.nodeValue;
+            var regex = new RegExp('(' + escapeRegex(searchTerm) + ')', 'gi');
+            var parts = text.split(regex);
+            if (parts.length > 1) {
+                var span = document.createElement('span');
+                parts.forEach(function(part) {
+                    if (part.toLowerCase() === searchTerm.toLowerCase()) {
+                        var mark = document.createElement('mark');
+                        mark.textContent = part;
+                        span.appendChild(mark);
+                    } else {
+                        span.appendChild(document.createTextNode(part));
+                    }
+                });
+                node.parentNode.replaceChild(span, node);
+            }
+        });
+    }
+
+    function fixInternalLinks(element, pageFile) {
+        // Update all internal anchor links to include the page file
+        var links = element.querySelectorAll('a[href^="#"]');
+        links.forEach(function(link) {
+            var href = link.getAttribute('href');
+            link.setAttribute('href', pageFile + href);
+        });
+    }
+
+    function processPage(pageFile, html, query) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var resultsFromPage = 0;
+
+        // Find all message blocks
+        var messages = doc.querySelectorAll('.message');
+        messages.forEach(function(msg) {
+            var text = msg.textContent || '';
+            if (text.toLowerCase().indexOf(query.toLowerCase()) !== -1) {
+                resultsFromPage++;
+
+                // Get the message ID for linking
+                var msgId = msg.id || '';
+                var pageLinkUrl = getPageLinkUrl(pageFile);
+                var link = pageLinkUrl + (msgId ? '#' + msgId : '');
+
+                // Clone the message HTML and highlight matches
+                var clone = msg.cloneNode(true);
+                // Fix internal links to include the page file
+                fixInternalLinks(clone, pageLinkUrl);
+                highlightTextNodes(clone, query);
+
+                var resultDiv = document.createElement('div');
+                resultDiv.className = 'search-result';
+                resultDiv.innerHTML = '<a href="' + link + '">' +
+                    '<div class="search-result-page">' + escapeHtml(pageFile) + '</div>' +
+                    '<div class="search-result-content">' + clone.innerHTML + '</div>' +
+                    '</a>';
+                searchResults.appendChild(resultDiv);
+            }
+        });
+
+        return resultsFromPage;
+    }
+
+    async function performSearch(query) {
+        if (!query.trim()) {
+            searchStatus.textContent = 'Enter a search term';
+            return;
+        }
+
+        updateUrlHash(query);
+        searchResults.innerHTML = '';
+        searchStatus.textContent = 'Searching...';
+
+        // Load gist info if on gistpreview (needed for constructing URLs)
+        if (isGistPreview && !gistInfoLoaded) {
+            searchStatus.textContent = 'Loading gist info...';
+            await loadGistInfo();
+            if (!gistOwner) {
+                searchStatus.textContent = 'Failed to load gist info. Search unavailable.';
+                return;
+            }
+        }
+
+        var resultsFound = 0;
+        var pagesSearched = 0;
+
+        // Build list of pages to fetch
+        var pagesToFetch = [];
+        for (var i = 1; i <= totalPages; i++) {
+            pagesToFetch.push('page-' + String(i).padStart(3, '0') + '.html');
+        }
+
+        searchStatus.textContent = 'Searching...';
+
+        // Process pages in batches of 3, but show results immediately as each completes
+        var batchSize = 3;
+        for (var i = 0; i < pagesToFetch.length; i += batchSize) {
+            var batch = pagesToFetch.slice(i, i + batchSize);
+
+            // Create promises that process results immediately when each fetch completes
+            var promises = batch.map(function(pageFile) {
+                return fetch(getPageFetchUrl(pageFile))
+                    .then(function(response) {
+                        if (!response.ok) throw new Error('Failed to fetch');
+                        return response.text();
+                    })
+                    .then(function(html) {
+                        // Process and display results immediately
+                        var count = processPage(pageFile, html, query);
+                        resultsFound += count;
+                        pagesSearched++;
+                        searchStatus.textContent = 'Found ' + resultsFound + ' result(s) in ' + pagesSearched + '/' + totalPages + ' pages...';
+                    })
+                    .catch(function() {
+                        pagesSearched++;
+                        searchStatus.textContent = 'Found ' + resultsFound + ' result(s) in ' + pagesSearched + '/' + totalPages + ' pages...';
+                    });
+            });
+
+            // Wait for this batch to complete before starting the next
+            await Promise.all(promises);
+        }
+
+        searchStatus.textContent = 'Found ' + resultsFound + ' result(s) in ' + totalPages + ' pages';
+    }
+
+    // Event listeners
+    searchBtn.addEventListener('click', function() {
+        openModal(searchInput.value);
+    });
+
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            openModal(searchInput.value);
+        }
+    });
+
+    modalSearchBtn.addEventListener('click', function() {
+        performSearch(modalInput.value);
+    });
+
+    modalInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            performSearch(modalInput.value);
+        }
+    });
+
+    modalCloseBtn.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Check for #search= in URL on page load
+    if (window.location.hash.startsWith('#search=')) {
+        var query = decodeURIComponent(window.location.hash.substring(8));
+        if (query) {
+            searchInput.value = query;
+            openModal(query);
+        }
+    }
+})();
+        </script>
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

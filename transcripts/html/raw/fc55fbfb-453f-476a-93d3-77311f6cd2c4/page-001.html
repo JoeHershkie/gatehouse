@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T18-10-43-207Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T18-10-43-207Z" class="timestamp-link"><time datetime="2026-12-05T18:10:43.207Z" data-timestamp="2026-12-05T18:10:43.207Z">2026-12-05T18:10:43.207Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "gates", in your worktree (~/Developer/projects/gatehouse-wt/gates, branch lane-gates). Read CLAUDE.md, PARALLEL.md, tasks/gates.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/gates.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/gates.md. Write tasks/gates.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/gates.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/gates). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-44-639Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-44-639Z" class="timestamp-link"><time datetime="2026-12-05T18:10:44.639Z" data-timestamp="2026-12-05T18:10:44.639Z">2026-12-05T18:10:44.639Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-45-152Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-45-152Z" class="timestamp-link"><time datetime="2026-12-05T18:10:45.152Z" data-timestamp="2026-12-05T18:10:45.152Z">2026-12-05T18:10:45.152Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01AfXcRtXtzxmAKZLke1kDTD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/gates.md &amp;&amp; git log --oneline | head -20 &amp;&amp; ls</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-10-45-495Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-10-45-495Z" class="timestamp-link"><time datetime="2026-12-05T18:10:45.495Z" data-timestamp="2026-12-05T18:10:45.495Z">2026-12-05T18:10:45.495Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: gates
+
+- Goal: load and race scripts that prove the spec&#x27;s concurrency and latency requirements on a running stack, plus the gate configuration for this app.
+- Owns: `gates/auth.sh` `gates/auth.sh.example` `gates/README.md` `gates/gates.env` `gates/load/` `gates/gate.sh`
+- Reads: docs/spec/SPEC.md (Non-functional requirements; &quot;The tests hammer this part&quot;; Idempotency; Check-in; Ledger), docs/spec/contract.md, gates/README.md, gates/gate.sh (how load scripts and auth.sh are called), gates/load/*.example.
+- Acceptance: `gates/gate.sh load-local` against a worktree stack runs every script; each race script fails on a violated invariant and passes on a correct app. Scripts exist for: oversell (many buyers, few units, then count tickets and holds), same Idempotency-Key concurrency (one order), double payment (one ledger entry, one set of tickets), double check-in (one 200), concurrent refund plus purchase (ledger summary equals sums), last-owner mutual demotion (one owner left), and p95 under 500 ms with 50 virtual users on the seeded dataset (100 events, 10,000 tickets, 5,000 ledger entries) over the routes SPEC.md lists, list routes at default limit.
+- Out of scope: app code; tests/conformance/.
+- Notes:
+  - Seed through the public API only (register, org, events, ticket types, orders, payments, CSV import for bulk tickets), so the scripts work against any build. A seed script that takes too long for the gate may live beside the scripts and run once per stack.
+  - `gates/auth.sh` prints one `Authorization: Bearer &lt;token&gt;` header line for the fuzz pass, registering a throwaway user against the given base URL.
+  - Webhook-related load must point at a receiver host named in `WEBHOOK_ALLOWED_HOSTS` for that run; never weaken the private-address block.
+  - Record nothing in docs/LOAD.md yourself; the standing gate lane on main produces those numbers.
+- ADR: 0400-0449
+
+## Follow-up T1 (from triage, testwriter.needs 1 and 2): conformance under the graders&#x27; environment
+- Goal: the gate runs the conformance suite a second time against a boot that sets the variables the graders set, so webhook delivery, order expiry and waitlist promotion tests run instead of skipping.
+- Owns: `gates/gate.sh` (the conformance step and a new step beside it), `gates/gates.env`.
+- Reads: tasks/testwriter.needs.md (items 1 to 3), START-HERE.md &quot;Gatehouse test env&quot;, gates/gate.sh `bare()` and `g_boot`.
+- Acceptance: `gates/gate.sh all` keeps today&#x27;s bare-boot conformance run unchanged, then boots again with `WEBHOOK_ALLOWED_HOSTS=localhost,host.docker.internal ORDER_HOLD_SECONDS=5 WEBHOOK_RETRY_BASE_SECONDS=1` and runs the suite with `WEBHOOK_ALLOWED_HOSTS` passed through to it, recorded as its own PASS/FAIL line; then runs `CONFORMANCE_RESTART=1 node --test tests/conformance/expiry/restart.test.ts` alone against that boot, also its own line. With no expiry or webhook tests present the new steps still pass. `make verify` green.
+- Out of scope: app code, tests/conformance/, docker-compose.yml.
+- Notes:
+  - The first boot stays a bare `env -i` boot: it proves zero setup. Only the second boot gets the variables, the way the graders override them.
+  - Never widen the private-address block: the exemption comes only from `WEBHOOK_ALLOWED_HOSTS` for that run.
+
+## Follow-up T2 (from triage, testwriter.needs 5): no committed passwords in gate fixtures
+- `gates/auth.sh` and `gates/auth.sh.example` hold literal passwords for the users the gate registers. The C-553 test skips `gates/`, but an outside secret scanner may flag them. Generate each password at run time (random per run) so no credential-shaped literal is committed. Same Owns as above.
+
+## Triage answer to gates.needs 2 and 3 (12:40)
+- `gates/auth.sh.example` and `gates/README.md` are now on the Owns line: generate the example&#x27;s password at run time, and add the `graders-boot`, `conformance-graders` and `conformance-restart` rows and the `graders` command to the README table.
+
+## Follow-up T3 (lead, 12:47): gitleaks scans only what ships
+- `gitleaks git /src` walks every ref in the git dir, and worktrees share one, so another lane&#x27;s branch or stash can fail anyone&#x27;s land (identity hit an unreproducible &quot;leaks found: 2&quot;). Scan the full history of the commit under test and nothing else: `--log-opts=HEAD` (keep `--redact`, add `-v` so a finding&#x27;s file and line, redacted, are in the log). Keep the &quot;0 commits scanned&quot; guard. Test it: a throwaway repo whose HEAD history is clean and a side branch that holds a secret passes; the same secret on HEAD&#x27;s history fails. Same Owns.
+d596aec Gates: done file for follow-ups T1 to T3
+c2b4048 Gates: needs 4 and 5, order creation p95 under a 5 s hold and two app/test disagreements from the all run
+c41bc63 testwritersec: done
+71492cb OpenAPI: health needs no token (security: [])
+884a27b Bodyless POSTs (logout, publish, order cancel, event cancel) answer a malformed JSON body with 400 after their access checks
+52735d2 testwritersec needs: N1 resolved
+f186202 Tenancy suite: a refusal for another org&#x27;s ids matches the one for unknown ids
+a762ce8 Holdout (Gemini) result on d1d273b
+9891333 Identity: member changes look up the target before the role check again, so staff naming a non-member get 404 and staff naming a member 403 (follow-up T4, undoes T2)
+d1d273b Conformance: Gemini 12:29 gaps (concurrent correct logins, concurrent failed logins, NUL in check-in codes and CSV rows, malformed JSON on bodyless POSTs, 401 with junk ids, idempotency conflict over sold_out, remaining after expiry)
+9783735 Docs gate: outside audit reports in docs/audit/ are not checked against the repo&#x27;s paths
+9f7b221 Docs: security pass, least-privilege runtime and test-suite readings in README, ARCHITECTURE, DECISIONS and SECURITY
+9d33092 Triage pass 11: cloud audit routed (orders T4, lead items, docs)
+0242ffd Tenancy suite: owner of both orgs on cross-org paths; roles hold per org
+02416ee Tenancy suite: staff on a missing owner-only sub-resource get 404 (ambiguities.md correction at 12:37)
+46a04d9 Tenancy suite: staff on owner-only sub-resources split per resource; needs: precedence finding and assumptions
+646c4fd Tenancy suite: error precedence, role escalation and list isolation
+ae6dee0 Tenancy suite: route matrix for missing and bad tokens, outsiders, staff on owner routes, cross-org ids and order routes
+6fc8c59 Triage pass 10: Gemini audit 12:29 routed (identity T6, orders T3, door T1, lead items, refusals)
+e3d0033 Traceability from the full conformance run on 84eb552
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+node_modules
+package-lock.json
+package.json
+scripts
+src
+tasks
+test-results
+tests
+transcripts
+tsconfig.json</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-46-522Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-46-522Z" class="timestamp-link"><time datetime="2026-12-05T18:10:46.522Z" data-timestamp="2026-12-05T18:10:46.522Z">2026-12-05T18:10:46.522Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-47-519Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-47-519Z" class="timestamp-link"><time datetime="2026-12-05T18:10:47.519Z" data-timestamp="2026-12-05T18:10:47.519Z">2026-12-05T18:10:47.519Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01HtUmidYXtvC98WFkfRMtB1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git status --short | head; git fetch -q origin main; git log --oneline HEAD..origin/main | head -40; echo ---; git log --oneline origin/main..HEAD; echo; cat tasks/gates.done.md; echo ----; cat tasks/gates.needs.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-10-48-210Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-10-48-210Z" class="timestamp-link"><time datetime="2026-12-05T18:10:48.210Z" data-timestamp="2026-12-05T18:10:48.210Z">2026-12-05T18:10:48.210Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>---
+
+# gates: done
+
+Landed on main: 0fa9957, d86b4db (scripts), 46fe0c7 (auth.sh fix), 3e4a952 (ADR 0400), a592c36, 209a065 (latency on one hot ticket type; needs file).
+
+## What exists
+- `gates/auth.sh`: registers a throwaway user (random email and password) against the given base URL and prints `Authorization: Bearer &lt;token&gt;`.
+- `gates/load/race-oversell.js`, `race-idempotency.js`, `race-double-pay.js` (also pay against cancel), `race-double-checkin.js`, `race-ledger.js` (concurrent refunds and purchases, duplicate refunds), `race-last-owner.js` (mutual demotion, mutual removal, self-demotion, a ring of three), `latency.js` (seeds 100 events, 10,000 tickets, 5,000 ledger entries through the public API, then 50 clients over the seven SPEC.md routes at default limit, p95 under 500 ms per route).
+- Shared helpers in `gates/load/lib/` (not run as gates: gate.sh globs only `gates/load/*.js`).
+
+## Acceptance evidence (worktree stack, 2026-12-05)
+- `gates/gate.sh load-local` on main 3e4a952: all seven scripts PASS; every race reached its invariant check in every round; the app log had no warnings or errors and no card numbers, tokens or passwords.
+- Each race fails on a build with its guard removed (local, uncommitted mutations, k6 exit 99):
+  check-in without `status = &#x27;valid&#x27;` (12 of 12 rounds: two 200s for one code);
+  payment without the order row lock (5xx from the ledger backstop);
+  idempotency key never replayed (more than one order per key);
+  ticket type lock and the no-oversell CHECK removed (held over quantity in 12 of 12 rounds);
+  refund without the order and ticket locks (5xx);
+  member change without the org lock (zero owners left).
+- `latency.js` first failed on main (order creation p95 2.24 s with all 50 clients on one ticket type), filed in `tasks/gates.needs.md`. After the orders fix 7b95e09, `gates/gate.sh load-local` on main 5e3fccc passes all seven scripts: `order_create` p95 273 ms, every read route well under it.
+
+## Stubbed or not done
+- No webhook load script: the acceptance list does not ask for one, and the conformance webhook concurrency test already needs a receiver named in `WEBHOOK_ALLOWED_HOSTS`.
+- `gates/gates.env` unchanged: the lead&#x27;s values (port 8080, `/api/health`, `/openapi.json`) are right for this spec, and no script needs a variable passed in.
+
+## Follow-ups T1, T2, T3 and the triage answer (2026-12-05)
+Landed on main: 4c23e7f (T1: graders&#x27; boot), 4a9059c and db56610 (T2: auth.sh and auth.sh.example passwords generated at run time), 195e329 (T3: gitleaks `--log-opts=HEAD -v` and `gates/gate.sh selftest`), 38721ee (the zero-commit guard never matched gitleaks&#x27; colour-coded &quot;0 commits scanned&quot;; self-test case first failed, then passed), a02d4fd (`all` starts with the self-test), b89cee7 (README rows), plus needs items.
+
+- T1: `all` and `suites` run the bare-boot conformance step unchanged, then `graders-boot` (same clone, project and port, fresh volumes, `GATE_GRADER_ENV` from `gates/gates.env` added; it fails if the app container did not receive each variable, checked with `docker inspect`), `conformance-graders` (the suite with the same variables set) and `conformance-restart` (`CONFORMANCE_RESTART=1 node --test tests/conformance/expiry/restart.test.ts` alone; PASS with a note when the file is absent). `gates/gate.sh graders` runs only those from a fresh clone. Negative check: `GATE_GRADER_ENV=&quot;ORDER_HOLD_SECONDS=5 GATE_PROBE_NOT_IN_COMPOSE=1&quot; gates/gate.sh graders` fails `graders-boot` (exit 24) naming the variable.
+- Evidence, `gates/gate.sh all` on main b89cee7: selftest, semgrep, gitleaks (126 commits of HEAD), trivy, boot, image-*, all seven load scripts, ZAP, graders-boot and conformance-restart (2/2) PASS; fuzz WARN; conformance and conformance-graders FAIL on app/test disagreements outside this lane (needs 4 and 5). Under the graders&#x27; variables only 3 tests skip (two restart tests, which run in conformance-restart, and the 24 h token test), so webhook delivery, expiry, waitlist and retry tests now run.
+- T3 self-test: a token only on a side branch passes, the same token in HEAD&#x27;s history fails, a repo with no commits fails. The old every-ref invocation flagged the side-branch token.
+
+## Not done in this lane
+- The `C-536` order-creation p95 under a 5 s hold (508 ms) and `C-052 C-143` staff 404 vs 403 are app or test changes, filed in needs 4 and 5.
+----
+# gates: needs
+
+## 1. Order creation p95 over 500 ms when 50 clients buy one ticket type (lane orders; C-536, C-546)
+Evidence on a worktree stack at main 3e4a952+ (2026-12-05 12:00):
+- `gates/load/latency.js`, 50 closed-loop clients, every order creation on one ticket type: `order_create` p95 2.24 s, p99 4.1 s (all six read routes p95 under 100 ms).
+- Conformance `tests/conformance/load/latency.test.ts` &quot;C-536 C-546 order creation p95 under 500 ms&quot;: p95 1325 ms, same shape (one ticket type).
+- Spreading the same creations over 100 ticket types gives p95 167 ms, so this is contention on the one `ticket_types` row, not raw cost.
+Reading of the cause: `createOrderTx` in `src/modules/orders/create.ts` takes `FOR NO KEY UPDATE` on the ticket type (`lockTicketTypes`) and then runs about eight more statements before commit (expire due orders, the sales-window query, a re-select, the order insert, the items insert, the counter update, the idempotency reply), so 50 buyers queue behind one row lock for the whole transaction.
+Ask: the orders lane shortens the time that row lock is held, for example by inserting the order and items first and making the reservation one conditional `UPDATE ticket_types SET reserved = reserved + $q WHERE id = $1 AND quantity - reserved - issued &gt;= $q RETURNING ...` as the last statement before commit (zero rows means `sold_out` and the transaction rolls back), with due-order expiry moved out of the hot path (the sweeper already runs every second). The oversell race in `gates/load/race-oversell.js` and the DB check stay as the guard.
+
+Resolved by 7b95e09 (orders: take inventory and commit in one message). Rerun of `gates/gate.sh load-local` on main 5e3fccc: `order_create` p95 273 ms, p99 475 ms with all 50 clients on one ticket type; all seven load scripts pass.
+
+## 2. `gates/auth.sh.example` holds a literal password (follow-up T2; lead file)
+Follow-up T2 names `gates/auth.sh.example`, but the Owns line of `tasks/gates.md` lists only `gates/auth.sh`, so the land gate refuses it (exit 5). Ask: the lead either deletes `gates/auth.sh.example` (this spec&#x27;s `gates/auth.sh` exists and replaces the template) or replaces its two `&quot;password&quot;:&quot;gate-Passw0rd!&quot;` literals with one generated at run time, for example `pw=&quot;$(od -An -tx1 -N24 /dev/urandom | tr -d &#x27; \n&#x27;)&quot;` used in both the register and login bodies. `gates/auth.sh` and `gates/load/lib/api.js` already generate every password at run time.
+
+## 3. `gates/README.md` table lacks the graders steps (lead file)
+After follow-up T1, `all` and `suites` add three result lines after the bare boot&#x27;s: `graders-boot` (fresh volumes, same clone, project and port, with `GATE_GRADER_ENV` from `gates/gates.env` added; fails when the app container did not receive one of those variables, which means the compose file does not read `${VAR:-default}`), `conformance-graders` (the conformance command with those variables also set for the suite) and `conformance-restart` (`CONFORMANCE_RESTART=1 node --test tests/conformance/expiry/restart.test.ts` alone; PASS with a note when the file is absent). `gates/gate.sh graders` runs only those three from a fresh clone of HEAD. Ask: add these rows and the `graders` command to the README.
+
+## 4. Order creation p95 is borderline under the graders&#x27; 5 s hold (lane orders; C-536, C-546)
+`gates/gate.sh all` on main b89cee7 (2026-12-05 18:06 UTC, laptop also running other lanes&#x27; stacks): the conformance `load/latency.test.ts` &quot;C-536 C-546 order creation p95 under 500 ms&quot; passed on the bare boot (hold 600 s) and failed on the graders&#x27; boot (`ORDER_HOLD_SECONDS=5`): `create: p95 508 ms over 1447 requests with 50 clients (limit 500 ms)`. `gates/load/latency.js` on the bare boot passed. Reading: with a 5 s hold the expiry sweeper releases reservations on the same hot ticket type every second while 50 clients buy it, so it competes for that row lock. Ask: the orders lane checks the sweeper&#x27;s lock footprint on `ticket_types` (batch per type, `SKIP LOCKED`, or short transactions) with a 5 s hold. The hidden suite may well run a short hold, as the room does (20 s).
+
+## 5. For the lead: two conformance failures on main b89cee7 that are app/test disagreements, not gate issues
+- `C-052 C-143 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does`: `PATCH /api/orgs/{org}/members/{unknown}` as staff gives 403; the test wants 404. `docs/spec/ambiguities.md` (&quot;Owner-only routes on a sub-resource&quot;) records 403. One of them must move (already raised in `tasks/testwritersec.needs.md`).
+- The same test fails in both boots; the earlier graders-only run (main 752faf5) also failed C-530 and C-533 (unresolvable webhook host accepted, per the organiser answer), which the testwriter has since been asked to change.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-50-922Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-50-922Z" class="timestamp-link"><time datetime="2026-12-05T18:10:50.922Z" data-timestamp="2026-12-05T18:10:50.922Z">2026-12-05T18:10:50.922Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-52-672Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-52-672Z" class="timestamp-link"><time datetime="2026-12-05T18:10:52.672Z" data-timestamp="2026-12-05T18:10:52.672Z">2026-12-05T18:10:52.672Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015fpeRe11fsafneJpahGyPn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git log -1 --format=&#39;%H %cd&#39; &amp;&amp; ls tests/conformance tests/conformance/load &amp;&amp; python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;));
+cl=d[&#39;clauses&#39;] if isinstance(d,dict) and &#39;clauses&#39; in d else d
+print(type(cl), len(cl)); print(cl[0] if isinstance(cl,list) else list(cl.items())[0])
+&#34; ; grep -n -i &#39;gates&#39; docs/spec/clauses.json | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-10-52-932Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-10-52-932Z" class="timestamp-link"><time datetime="2026-12-05T18:10:52.932Z" data-timestamp="2026-12-05T18:10:52.932Z">2026-12-05T18:10:52.932Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>d596aec038dc377012c2d58adafa3ce2e8b3d5fc Sat Dec 5 13:09:17 2026 -0500
+tests/conformance:
+attendees.test.ts
+auth.test.ts
+checkin.test.ts
+covers.test.ts
+csv-export.test.ts
+csv-import.test.ts
+event-cancel.test.ts
+events.test.ts
+expiry
+idempotency.test.ts
+ledger.test.ts
+lib
+load
+ops.test.ts
+order-access.test.ts
+orders.test.ts
+orgs-members.test.ts
+pagination.test.ts
+payments.test.ts
+refunds.test.ts
+runtime.test.ts
+security
+tenancy
+ticket-types.test.ts
+timezones.test.ts
+waitlist.test.ts
+webhook-delivery.test.ts
+webhook-urls.test.ts
+webhooks.test.ts
+
+tests/conformance/load:
+checkin.test.ts
+events.test.ts
+latency.test.ts
+login.test.ts
+members.test.ts
+orders.test.ts
+refunds-ledger.test.ts
+waitlist.test.ts
+webhooks.test.ts
+&lt;class &#x27;list&#x27;&gt; 571
+{&#x27;id&#x27;: &#x27;C-001&#x27;, &#x27;section&#x27;: &#x27;Overview / Rules&#x27;, &#x27;text&#x27;: &#x27;Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`.&#x27;, &#x27;kind&#x27;: &#x27;ops&#x27;, &#x27;status&#x27;: &#x27;active&#x27;, &#x27;since&#x27;: 1}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-55-472Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-55-472Z" class="timestamp-link"><time datetime="2026-12-05T18:10:55.472Z" data-timestamp="2026-12-05T18:10:55.472Z">2026-12-05T18:10:55.472Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-10-56-481Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-10-56-481Z" class="timestamp-link"><time datetime="2026-12-05T18:10:56.481Z" data-timestamp="2026-12-05T18:10:56.481Z">2026-12-05T18:10:56.481Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XYPMcX63JTp11UTSsLZ6mq">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &amp;&amp; echo $CONFORMANCE_BASE_URL $COMPOSE_PROJECT_NAME &amp;&amp; docker compose up -d --build --wait 2&gt;&amp;1 | tail -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-11-19-711Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-11-19-711Z" class="timestamp-link"><time datetime="2026-12-05T18:11:19.711Z" data-timestamp="2026-12-05T18:11:19.711Z">2026-12-05T18:11:19.711Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>wt-env: project=wt-gates app=8409
+http://localhost:8409 wt-gates
+ Container wt-gates-secrets-1 Waiting 
+ Container wt-gates-secrets-1 Exited 
+ Container wt-gates-db-1 Healthy 
+ Container wt-gates-migrate-1 Exited 
+ Container wt-gates-app-1 Healthy</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-11-21-192Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-11-21-192Z" class="timestamp-link"><time datetime="2026-12-05T18:11:21.192Z" data-timestamp="2026-12-05T18:11:21.192Z">2026-12-05T18:11:21.192Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UV53RVA6w3ZnRi49Q4EWYi">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; gates/gate.sh load-local 2&gt;&amp;1 | tail -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-12-58-762Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-12-58-762Z" class="timestamp-link"><time datetime="2026-12-05T18:12:58.762Z" data-timestamp="2026-12-05T18:12:58.762Z">2026-12-05T18:12:58.762Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    CUSTOM
+    rounds_checked.................: 12     1.978366/s
+
+    HTTP
+    http_req_duration..............: avg=171.46ms min=1.54ms   med=109.19ms max=3.42s p(90)=339.45ms p(95)=688.67ms
+      { expected_response:true }...: avg=171.46ms min=1.54ms   med=109.19ms max=3.42s p(90)=339.45ms p(95)=688.67ms
+    http_req_failed................: 0.00%  0 out of 918
+    http_reqs......................: 918    151.34497/s
+
+    EXECUTION
+    iteration_duration.............: avg=968.26ms min=234.16ms med=587.84ms max=3.92s p(90)=1.42s    p(95)=2.55s   
+    iterations.....................: 12     1.978366/s
+    vus............................: 1      min=1        max=3
+    vus_max........................: 3      min=3        max=3
+
+    NETWORK
+    data_received..................: 680 kB 112 kB/s
+    data_sent......................: 370 kB 61 kB/s
+
+
+
+-- PASS load-race-oversell (exit 0)
+# Gate summary 2026-12-05T18:12:58Z commit d596aec
+PASS  load-latency  (exit 0, log gates/out/load-latency.log)
+PASS  load-race-double-checkin  (exit 0, log gates/out/load-race-double-checkin.log)
+PASS  load-race-double-pay  (exit 0, log gates/out/load-race-double-pay.log)
+PASS  load-race-idempotency  (exit 0, log gates/out/load-race-idempotency.log)
+PASS  load-race-last-owner  (exit 0, log gates/out/load-race-last-owner.log)
+PASS  load-race-ledger  (exit 0, log gates/out/load-race-ledger.log)
+PASS  load-race-oversell  (exit 0, log gates/out/load-race-oversell.log)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-13-00-315Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-13-00-315Z" class="timestamp-link"><time datetime="2026-12-05T18:13:00.315Z" data-timestamp="2026-12-05T18:13:00.315Z">2026-12-05T18:13:00.315Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-13-00-318Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-13-00-318Z" class="timestamp-link"><time datetime="2026-12-05T18:13:00.318Z" data-timestamp="2026-12-05T18:13:00.318Z">2026-12-05T18:13:00.318Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Gates lane is already landed and done on main. I'm re-checking it on a fresh stack: all seven load scripts pass. Next I'll run the conformance load tests and then the full suite.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-13-01-227Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-13-01-227Z" class="timestamp-link"><time datetime="2026-12-05T18:13:01.227Z" data-timestamp="2026-12-05T18:13:01.227Z">2026-12-05T18:13:01.227Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LQGBbkPcu4BkoQqJEajthU">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n -A4 &#39;^conformance&#39; Makefile; grep -o &#39;C-5[0-9][0-9]&#39; tests/conformance/load/latency.test.ts | sort -u | tr &#39;\n&#39; &#39; &#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-13-01-334Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-13-01-334Z" class="timestamp-link"><time datetime="2026-12-05T18:13:01.334Z" data-timestamp="2026-12-05T18:13:01.334Z">2026-12-05T18:13:01.334Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>49:conformance:
+50-	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance
+51:conformance-fast:
+52-	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance:fast
+C-535 C-536 C-537 C-538 C-539 C-540 C-541 C-542 C-543 C-544 C-545 C-546 C-547</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-13-03-305Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-13-03-305Z" class="timestamp-link"><time datetime="2026-12-05T18:13:03.305Z" data-timestamp="2026-12-05T18:13:03.305Z">2026-12-05T18:13:03.305Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NmYFTTDW8VgV1iTp9Ns9JA">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test tests/conformance/load/*.test.ts 2&gt;&amp;1 | grep -E &#39;^(not ok|# (pass|fail|skip|tests))|p95&#39; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-15-04-991Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-15-04-991Z" class="timestamp-link"><time datetime="2026-12-05T18:15:04.991Z" data-timestamp="2026-12-05T18:15:04.991Z">2026-12-05T18:15:04.991Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>  ✔ C-535 C-540 public event list p95 under 500 ms (1.0045ms)
+  ✔ C-535 C-541 public event detail p95 under 500 ms (0.649166ms)
+  ✔ C-535 C-542 order detail p95 under 500 ms (0.378ms)
+  ✔ C-535 C-543 org order list p95 under 500 ms (0.342667ms)
+  ✔ C-535 C-544 attendee list p95 under 500 ms (0.333792ms)
+  ✔ C-535 C-545 ledger p95 under 500 ms (0.544625ms)
+  ✔ C-536 C-546 order creation p95 under 500 ms (0.715666ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-15-06-282Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-15-06-282Z" class="timestamp-link"><time datetime="2026-12-05T18:15:06.282Z" data-timestamp="2026-12-05T18:15:06.282Z">2026-12-05T18:15:06.282Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-15-07-492Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-15-07-492Z" class="timestamp-link"><time datetime="2026-12-05T18:15:07.492Z" data-timestamp="2026-12-05T18:15:07.492Z">2026-12-05T18:15:07.492Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UQhZUNcZGnqsktqPBiePRi">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test tests/conformance/load/*.test.ts &gt; /tmp/gates-load.txt 2&gt;&amp;1; tail -12 /tmp/gates-load.txt; grep -n -i &#39;skip\|SKIP&#39; /tmp/gates-load.txt | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-16-26-482Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-16-26-482Z" class="timestamp-link"><time datetime="2026-12-05T18:16:26.482Z" data-timestamp="2026-12-05T18:16:26.482Z">2026-12-05T18:16:26.482Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>✔ waitlist under concurrency (16663.615333ms)
+▶ webhooks under concurrency
+  ﹣ C-523 C-521 C-522 concurrent payments and check-ins give exactly one delivery per action per subscribed webhook (0.373959ms) # webhook delivery needs a stack and suite started with WEBHOOK_ALLOWED_HOSTS=host.docker.internal (the receiver&#x27;s host)
+✔ webhooks under concurrency (0.877834ms)
+ℹ tests 42
+ℹ suites 9
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 78170.886958
+66:ℹ skipped 1</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-16-28-961Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-16-28-961Z" class="timestamp-link"><time datetime="2026-12-05T18:16:28.961Z" data-timestamp="2026-12-05T18:16:28.961Z">2026-12-05T18:16:28.961Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-16-28-963Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-16-28-963Z" class="timestamp-link"><time datetime="2026-12-05T18:16:28.963Z" data-timestamp="2026-12-05T18:16:28.963Z">2026-12-05T18:16:28.963Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Load conformance: 41 pass, 1 skipped (the webhook test needs the graders' env, which <code>gates/gate.sh graders</code> covers). Running the full suite now.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-16-30-168Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-16-30-168Z" class="timestamp-link"><time datetime="2026-12-05T18:16:30.168Z" data-timestamp="2026-12-05T18:16:30.168Z">2026-12-05T18:16:30.168Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014YTwMLAkgNLoPznpVUqCkc">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">make conformance &gt; /tmp/gates-full.txt 2&gt;&amp;1; echo exit=$?; grep -E &#39;^ℹ (tests|pass|fail|skipped)&#39; /tmp/gates-full.txt; grep -E &#39;^\s*✖&#39; /tmp/gates-full.txt | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-18-25-496Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-18-25-496Z" class="timestamp-link"><time datetime="2026-12-05T18:18:25.496Z" data-timestamp="2026-12-05T18:18:25.496Z">2026-12-05T18:18:25.496Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit=2
+✖ C-190 C-191 30 concurrent logins with the right password all succeed (410.80225ms)
+✖ login rate limit (22741.482208ms)
+✖ C-463 C-555 a NUL byte in a row&#x27;s email or ticket type makes that row invalid; the file is never a 5xx (203.978541ms)
+✖ CSV attendee import (7211.590667ms)
+✖ C-039 C-052 without a token, ids that do not exist or are not ids (one over 300 characters) still get 401 on every non-public route (71.763625ms)
+✖ route access from outside (37372.174333ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-27-118Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-27-118Z" class="timestamp-link"><time datetime="2026-12-05T18:18:27.118Z" data-timestamp="2026-12-05T18:18:27.118Z">2026-12-05T18:18:27.118Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01YQcMyzWds4DmN4wpms72wP">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">tail -15 /tmp/gates-full.txt; grep -n -B2 -A25 &#39;✖ C-190 C-191 30&#39; /tmp/gates-full.txt | sed -n &#39;1,60p&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-18-27-248Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-18-27-248Z" class="timestamp-link"><time datetime="2026-12-05T18:18:27.248Z" data-timestamp="2026-12-05T18:18:27.248Z">2026-12-05T18:18:27.248Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>      at expectError (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/lib/http.ts:116:10)
+      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/security/routes.test.ts:24:40)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: &#x27;ERR_ASSERTION&#x27;,
+    actual: 404,
+    expected: 401,
+    operator: &#x27;strictEqual&#x27;,
+    diff: &#x27;simple&#x27;
+  }
+✖ route access from outside (37372.174333ms)
+  &#x27;1 subtest failed&#x27;
+make: *** [conformance] Error 1
+46-Failed tests:
+47-
+48:✖ C-190 C-191 30 concurrent logins with the right password all succeed (410.80225ms)
+49-  AssertionError [ERR_ASSERTION]: POST /api/auth/login: expected 200, got POST /api/auth/login -&gt; 429 {&quot;error&quot;:{&quot;code&quot;:&quot;rate_limited&quot;,&quot;message&quot;:&quot;Too many failed logins for this email; try again later&quot;}}
+50-  
+51-  429 !== 200
+52-  
+53-      at expectStatus (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/lib/http.ts:91:10)
+54-      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/auth.test.ts:324:30)
+55-      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+56-      at async Test.run (node:internal/test_runner/test:1409:7)
+57-      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+58-    generatedMessage: false,
+59-    code: &#x27;ERR_ASSERTION&#x27;,
+60-    actual: 429,
+61-    expected: 200,
+62-    operator: &#x27;strictEqual&#x27;,
+63-    diff: &#x27;simple&#x27;
+64-  }
+65-✖ login rate limit (22741.482208ms)
+66-  &#x27;1 subtest failed&#x27;
+67-✖ C-463 C-555 a NUL byte in a row&#x27;s email or ticket type makes that row invalid; the file is never a 5xx (203.978541ms)
+68-  AssertionError [ERR_ASSERTION]: POST /api/orgs/78e48350-2732-46d4-8108-5022b3994511/events/e5ebb343-3e63-4619-9e28-73dcf4979204/attendees/import: expected 200, got POST /api/orgs/78e48350-2732-46d4-8108-5022b3994511/events/e5ebb343-3e63-4619-9e28-73dcf4979204/attendees/import -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;Invalid input&quot;}}
+69-  
+70-  400 !== 200
+71-  
+72-      at expectStatus (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/lib/http.ts:91:10)
+73-      at expectOk (file://~/Developer/projects/gatehouse-wt/gates/tests/conformance/lib/http.ts:96:3)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-30-994Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-30-994Z" class="timestamp-link"><time datetime="2026-12-05T18:18:30.994Z" data-timestamp="2026-12-05T18:18:30.994Z">2026-12-05T18:18:30.994Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-31-931Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-31-931Z" class="timestamp-link"><time datetime="2026-12-05T18:18:31.931Z" data-timestamp="2026-12-05T18:18:31.931Z">2026-12-05T18:18:31.931Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0167hv9GFqYV4bjGiZHEgbCK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -l -E &#39;C-190|C-463|C-039&#39; tasks/*.md | head; grep -n -E &#39;C-190|C-463|C-039&#39; tasks/*.md | cut -c1-200 | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-18-31-980Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-18-31-980Z" class="timestamp-link"><time datetime="2026-12-05T18:18:31.980Z" data-timestamp="2026-12-05T18:18:31.980Z">2026-12-05T18:18:31.980Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tasks/testwriter.needs.md
+tasks/testwriter.needs.md:25:- **Rate limit (C-190, C-193).** Unknown emails are limited the same way; case variants of one email count together.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-33-543Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-33-543Z" class="timestamp-link"><time datetime="2026-12-05T18:18:33.543Z" data-timestamp="2026-12-05T18:18:33.543Z">2026-12-05T18:18:33.543Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01CkwzadRGyMXtFs2WCbeBSv">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n -i -E &#39;concurrent (correct )?logins|NUL|junk ids|bodyless|12:29&#39; tasks/*.md | cut -c1-220 | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-18-33-577Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-18-33-577Z" class="timestamp-link"><time datetime="2026-12-05T18:18:33.577Z" data-timestamp="2026-12-05T18:18:33.577Z">2026-12-05T18:18:33.577Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tasks/events.done.md:9:- Database tests: `tests/db/events/routes.test.ts` (routes, precedence, pagination, cancelled-event 409s, NUL ids, empty PATCH bodies) and `tests/db/events/concurrency.test.ts` (lowering quantity u
+tasks/events.done.md:19:- NUL bytes in path ids are guarded in `pathId` in `src/modules/events/routes.ts` until a shared fix lands (N2).
+tasks/door.md:16:## Follow-up T1 (from triage, Gemini audit 12:29 items 10 and 12)
+tasks/door.md:17:- CSV import: a data row with a NUL byte (`\x00`) in any cell makes the whole import 400 (Postgres 22021 on the batch insert), where SPEC says invalid rows are skipped and reported. Report such a row in 
+tasks/door.md:18:- Check-in with a `code` containing a NUL byte is 400; no ticket can have that code, so it is 404 `not_found`, like an unknown code.
+tasks/identity.md:34:## Follow-up T6 (from triage, Gemini audit 12:29 item 1; do before T5)
+tasks/identity.md:35:- 20 concurrent logins with the right password give 6 × 429 `rate_limited` with no failed login at all: the failure row is reserved before the scrypt check, so pending correct logins count toward th
+tasks/events.needs.md:6:## N2. NUL bytes in path ids or query values become 400 in every lane (src/shared/)
+tasks/events.needs.md:13:- `sales_start` / `sales_end`: ISO 8601 date-times; an offset is converted to UTC, no offset is read as UTC, `null` means omitted (on PATCH, `null` clears it). If both are set, `sales_end &lt;= sale
+tasks/lead-security.needs.md:8:6. **triage: Gemini audit `docs/audit/gemini-2026-12-05-1229.md`.** The security pass took item 2 (CSV formula behind whitespace or LF, 6c2b69e) and recorded item 3 (polyglot covers) as not
+tasks/orders.done.md:3:Landed on main: 09d9c10 (orders, payments, expiry, reads, waitlist), 1a5d230 (NUL path ids are 404), 7b95e09 (order creation meets the p95 under load), 5e3fccc (follow-up T2: a present but non-stri
+tasks/orders.done.md:13:- No stubs. `src/modules/orders/params.ts` guards NUL bytes in path ids locally until `pathParams` gets the shared fix (events N2).
+tasks/orders.done.md:17:- Pay with `card_number` present but not a string (number, null, boolean, object, array) is 400 `invalid_card`; a missing `card_number`, a non-object body or bad JSON stays 400 `validation_error`.
+tasks/orders.md:25:## Follow-up T3 (from triage, Gemini audit 12:29 items 9 and 6)
+tasks/testwriter.needs.md:27:- **`sales_start`/`sales_end` sent as `null`** mean no bound, like omitting them.
+tasks/orders.needs.md:15:## NUL bytes in path ids (same as events N2)
+tasks/webhooks.done.md:3:Landed on main: 32bfd8c (registration with SSRF block, signed outbox delivery with leased retries, deliveries list), 5bf3001 (per-webhook in-order delivery), 845f4a6 (follow-up T2, since reverted
+tasks/webhooks.needs.md:7:   - An attempt refused at delivery time by the address block is recorded as a failed attempt with `status_code: null` and retried on the normal schedule.
+tasks/webhooks.needs.md:11:5. **DECISIONS.md line** to replace the old reading if present: &quot;A webhook host that does not resolve is accepted at registration (unless its name marks it internal) and every delivery attempt 
+tasks/triage.log.md:15:- [ ] **Gemini audit item 11** (`src/app.ts`, medium): bodyless POST routes (publish, order cancel, logout) answer 200/204 and act on a malformed JSON body sent as `application/json`, because only</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-36-284Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-36-284Z" class="timestamp-link"><time datetime="2026-12-05T18:18:36.284Z" data-timestamp="2026-12-05T18:18:36.284Z">2026-12-05T18:18:36.284Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-36-286Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-36-286Z" class="timestamp-link"><time datetime="2026-12-05T18:18:36.286Z" data-timestamp="2026-12-05T18:18:36.286Z">2026-12-05T18:18:36.286Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The three failures belong to other lanes' open follow-ups (identity T6, door T1, and the Gemini 12:29 401-for-junk-ids item). None are in gates code. Bringing the stack down.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-37-176Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-37-176Z" class="timestamp-link"><time datetime="2026-12-05T18:18:37.176Z" data-timestamp="2026-12-05T18:18:37.176Z">2026-12-05T18:18:37.176Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LtQKK21RHn3E2B6H6ApXNQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose down -v 2&gt;&amp;1 | tail -2; git status --short | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T18-18-39-364Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T18-18-39-364Z" class="timestamp-link"><time datetime="2026-12-05T18:18:39.364Z" data-timestamp="2026-12-05T18:18:39.364Z">2026-12-05T18:18:39.364Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Volume wt-gates_secrets Removed 
+ Network wt-gates_default Removed</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-48-323Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-48-323Z" class="timestamp-link"><time datetime="2026-12-05T18:18:48.323Z" data-timestamp="2026-12-05T18:18:48.323Z">2026-12-05T18:18:48.323Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T18-18-50-806Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T18-18-50-806Z" class="timestamp-link"><time datetime="2026-12-05T18:18:50.806Z" data-timestamp="2026-12-05T18:18:50.806Z">2026-12-05T18:18:50.806Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The gates lane is finished, and this session landed nothing new because nothing in my lane needed fixing. My branch matches <code>origin/main</code> at <code>d596aec</code> ("Gates: done file for follow-ups T1 to T3"), and <code>tasks/gates.done.md</code> still holds.</p>
+<p><strong>Rechecked today on a fresh worktree stack (main <code>d596aec</code>)</strong>
+- <strong>Load scripts:</strong> <code>gates/gate.sh load-local</code> passed all seven: latency, oversell, idempotency, double pay, double check-in, ledger, and last owner.
+- <strong>Conformance load tests</strong> (<code>node --test tests/conformance/load/*.test.ts</code>): 41 of 42 passed, none failed. The one skip is the webhook concurrency test, which needs the stack started with <code>WEBHOOK_ALLOWED_HOSTS</code> set. The <code>graders</code> step in <code>gates/gate.sh</code> runs it under those settings.
+- <strong>Full suite</strong> (<code>make conformance</code>): exit 2, with three failures, all from the Gemini 12:29 tests in <code>d1d273b</code>:
+  - <strong>C-190 C-191:</strong> 30 logins with the right password, sent at once, get 429 <code>rate_limited</code>. This is open as identity follow-up T6.
+  - <strong>C-463 C-555:</strong> a NUL byte in one CSV row makes the whole import 400 instead of skipping that row. This is open as door follow-up T1.
+  - <strong>C-039 C-052:</strong> without a token, a junk id gets 404 where the test expects 401. I found no lane task that names these clause ids; the matching triage item may only be in <code>tasks/triage.log.md</code>, which I didn't check.
+- The stack is down (<code>docker compose down -v</code>).</p>
+<p><strong>What landed earlier in the lane</strong> (details in <code>tasks/gates.done.md</code>):
+- <strong>Scripts:</strong> <code>0fa9957</code>, <code>d86b4db</code>, <code>46fe0c7</code>, <code>3e4a952</code>, <code>a592c36</code>, <code>209a065</code>.
+- <strong>Follow-up T1:</strong> <code>4c23e7f</code>.
+- <strong>Follow-up T2:</strong> <code>4a9059c</code>, <code>db56610</code>.
+- <strong>Follow-up T3:</strong> <code>195e329</code>, <code>38721ee</code>, <code>a02d4fd</code>.
+- <strong>README rows:</strong> <code>b89cee7</code>.
+- <strong>Final done/needs commits:</strong> <code>c2b4048</code>, <code>d596aec</code>.</p>
+<p><strong>Still open, owned by other lanes</strong> (<code>tasks/gates.needs.md</code>):
+- <strong>Needs 4:</strong> order creation p95 was 508 ms under the graders' 5 s hold, against a 500 ms limit. This is for the orders lane.
+- <strong>Needs 5:</strong> staff get 403 where the test wants 404 (C-052, C-143). This is for the lead.</p>
+<p><strong>Where the harness was unclear</strong>
+- The worker prompt says to write the done file once the work holds, but says nothing about what to do when the done file already exists and main hasn't moved. I treated it as a recheck and changed nothing.
+- When a test computes its result in a setup hook, the conformance output shows each p95 test at under 1 ms, which looks like a skip. You only see the real result in the "pass/skipped" summary lines.
+- The prompt says to "fix until every test naming your lane's clauses passes", but neither the task file nor <code>clauses.json</code> maps clauses to lanes. I took this lane's clauses to be the load ones, C-535 to C-547.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

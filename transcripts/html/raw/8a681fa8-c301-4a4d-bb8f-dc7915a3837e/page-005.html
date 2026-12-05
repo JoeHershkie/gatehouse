@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 5</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 5/7</h1>
+        
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-004.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-003.html">3</a>
+<a href="page-004.html">4</a>
+<span class="current">5</span>
+<a href="page-006.html">6</a>
+<a href="page-007.html">7</a>
+<a href="page-006.html">Next &rarr;</a>
+</div>
+
+        
+<div class="message user" id="msg-2026-12-05T21-03-08-077Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-03-08-077Z" class="timestamp-link"><time datetime="2026-12-05T21:03:08.077Z" data-timestamp="2026-12-05T21:03:08.077Z">2026-12-05T21:03:08.077Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>b6ghlz9yd</task-id>
+<tool-use-id>toolu_017J8WRQUQyXFcMLcv8U2h5Y</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b6ghlz9yd.output</output-file>
+<status>completed</status></p>
+<summary>Background command "Commit and land attribution change" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-10-157Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-10-157Z" class="timestamp-link"><time datetime="2026-12-05T21:03:10.157Z" data-timestamp="2026-12-05T21:03:10.157Z">2026-12-05T21:03:10.157Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FrbL7SA5HgSNpfzP15Rvi8">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Confirm land and look for Pierre mapping</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; tail -4 /private/tmp/claude-501/s/436377377258/scratchpad/land.log; git fetch -q origin main; git log --oneline -5 origin/main; git status -sb | head -1; git show origin/main:docs/spec/ambiguities.md | grep -n -i &#34;pierre&#34; | cut -c1-220</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-03-11-102Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-03-11-102Z" class="timestamp-link"><time datetime="2026-12-05T21:03:11.102Z" data-timestamp="2026-12-05T21:03:11.102Z">2026-12-05T21:03:11.102Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=31784 branch=lead-gemini host=Joeys-MacBook-Pro.local since=2026-12-05 16:01:02 
+land: gate (make verify) on a14a940, try 1
+land: OK claude/project-thread-4ij3to landed on main at a14a940
+exit 0
+a14a940 Docs: Addendum B in SPEC-CHANGES, DECISIONS (D1 to D8 and the readings decided without asking), README, ARCHITECTURE (modules, regenerated data model, invariants, lock order) and SECURITY
+d1e4e2f Docs: credit every organizer answer to Pierre by name in DECISIONS and SECURITY
+f67cd1f Gemini audit: 1 report(s)
+3d0565a Money: full conformance run at 807cee2, no lane failures; v1 summary dispute settled
+cdd0962 Gates: done file for Twist 2 (race scripts, mutation evidence, full conformance run); needs 6 resolved
+## claude/project-thread-4ij3to...origin/main
+7:Answered by Pierre (organizer), 11:24 AM ET: A1 confirmed (11th attempt is rate limited; the answer read &quot;428&quot;, taken as a typo for the spec&#x27;s 429 `rate_limited`); A4 confirmed (one refund ledger entry and one `order.r
+72:- **Webhook host that does not resolve at registration** (Answered by Pierre (organizer), 12:11 PM: &quot;both are fine, you decide&quot;): accepted (201). The spec rejects hosts that resolve to a blocked address; an unresolvab
+84:**B1. May a lead read deliveries of their own webhook?** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. The addendum&#x27;s Leads section gives leads &quot;create, list and delete&quot;; rule 5 says &quot;manage w
+88:**B2. Creating an event in a team the caller would not cover.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. &quot;On create, staff in teams can set `team_id` to no team or to any team whose event
+92:**B3. A former lead (or plain staff) on the webhook routes.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. &quot;A lead whose team membership is removed keeps their webhooks.&quot; Can they still list 
+96:**B4. PATCH with the event&#x27;s current `team_id`.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. Does sending the same value count as &quot;changing&quot; the team?
+100:**B5. Ledger and refund scope follow the event&#x27;s current team.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. A lead&#x27;s ledger &quot;only contains entries for events they lead&quot;. Entries are not mo
+103:**B6. Lead webhook fan-out is decided when the event fires.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. &quot;It only receives events for events the lead leads when the event fires.&quot;
+106:**B7. Deleting a team whose events are all cancelled.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. &quot;Deleting a team with child teams or events returns 409 `team_not_empty`.&quot;
+109:**B8. Both `team_cycle` and `team_too_deep` apply.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. Moving a team under its own descendant also makes the tree deeper.
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-13-389Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-13-389Z" class="timestamp-link"><time datetime="2026-12-05T21:03:13.389Z" data-timestamp="2026-12-05T21:03:13.389Z">2026-12-05T21:03:13.389Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Both pieces have landed, so the next step is waiting on lead's mapping of the 4:02 answers. I'll start a background watcher that checks ambiguities.md on main every minute via git fetch, and exits once "4:02" or "16:02" shows up, giving up after about 40 minutes.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-14-241Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-14-241Z" class="timestamp-link"><time datetime="2026-12-05T21:03:14.241Z" data-timestamp="2026-12-05T21:03:14.241Z">2026-12-05T21:03:14.241Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0174i11UeDqCNbHeVmKixYJ4">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Wait for lead&#39;s 4:02 PM answer mapping on main</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; for i in $(seq 1 60); do git fetch -q origin main 2&gt;/dev/null; if git show origin/main:docs/spec/ambiguities.md | grep -q -E &#34;4:02|16:02&#34;; then echo &#34;mapping landed at $(git rev-parse --short origin/main)&#34;; exit 0; fi; sleep 60; done; echo &#34;no mapping after 60 min&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-03-14-360Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-03-14-360Z" class="timestamp-link"><time datetime="2026-12-05T21:03:14.360Z" data-timestamp="2026-12-05T21:03:14.360Z">2026-12-05T21:03:14.360Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: b4kfp9x20. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b4kfp9x20.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.
+Session cwd remains ~/Developer/projects/gatehouse; directory changes made by the backgrounded command do not apply to subsequent commands.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-16-669Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-16-669Z" class="timestamp-link"><time datetime="2026-12-05T21:03:16.669Z" data-timestamp="2026-12-05T21:03:16.669Z">2026-12-05T21:03:16.669Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01Uvxh2Y33sy79ANEyUWH9br"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__update_progress_checklist</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;text&#34;: &#34;Docs: Pierre credit and Addendum B\n\n✓ Credit every organizer answer to Pierre in DECISIONS and SECURITY (16 rows, on main at d1e4e2f)\n✓ Ask the lead to make the same change in ambiguities.md (done on main)\n✓ Addendum B docs: SPEC-CHANGES, DECISIONS D1 to D8, README, ARCHITECTURE, SECURITY (on main at a14a940)\n✱ Record Pierre&#39;s 4:02 PM Addendum B answers once the lead&#39;s mapping is on main\n○ Final pass when called: fresh load numbers, demo rerun, strict docs check&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-03-17-325Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-03-17-325Z" class="timestamp-link"><time datetime="2026-12-05T21:03:17.325Z" data-timestamp="2026-12-05T21:03:17.325Z">2026-12-05T21:03:17.325Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Status updated.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-21-689Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-21-689Z" class="timestamp-link"><time datetime="2026-12-05T21:03:21.689Z" data-timestamp="2026-12-05T21:03:21.689Z">2026-12-05T21:03:21.689Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_016fThJq2CVwQJvQVagMp9Fj"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__claude-code-remote__send_message</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;session_id&#34;: &#34;@parent&#34;,
+  &#34;visibility&#34;: &#34;sent_to_shared_agent&#34;,
+  &#34;message&#34;: &#34;Docs: both commits are on main. d1e4e2f credits Pierre in DECISIONS and SECURITY. a14a940 brings the docs up to Addendum B: a SPEC-CHANGES row, DECISIONS D1 to D8 plus 15 readings we decided without asking, a README mention, ARCHITECTURE (the 3 new modules, pricing.ts, a regenerated ER diagram, 7 new invariants, the extended lock order, 3 trade-offs) and 5 SECURITY rows with verified test titles. I&#39;m watching main for the lead&#39;s mapping of the 4:02 PM answers, and I&#39;ll record them as \&#34;Answered by Pierre (organizer), 4:02 PM\&#34; once it lands. My reading of Joey&#39;s message: his second list maps 1 to 1 onto D1 to D8 and confirms all eight of our readings. His D5 order starts at sales_closed, so event_cancelled isn&#39;t in it; we keep it first. Ready for the final pass whenever you call it.&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-03-21-917Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-03-21-917Z" class="timestamp-link"><time datetime="2026-12-05T21:03:21.917Z" data-timestamp="2026-12-05T21:03:21.917Z">2026-12-05T21:03:21.917Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01V9DaFPzkgzBemScaYEC76J"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-03-22-220Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-03-22-220Z" class="timestamp-link"><time datetime="2026-12-05T21:03:22.220Z" data-timestamp="2026-12-05T21:03:22.220Z">2026-12-05T21:03:22.220Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;status&quot;:&quot;delivered&quot;,&quot;to&quot;:&quot;@parent&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-03-22-513Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-03-22-513Z" class="timestamp-link"><time datetime="2026-12-05T21:03:22.513Z" data-timestamp="2026-12-05T21:03:22.513Z">2026-12-05T21:03:22.513Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T21-04-14-888Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-04-14-888Z" class="timestamp-link"><time datetime="2026-12-05T21:04:14.888Z" data-timestamp="2026-12-05T21:04:14.888Z">2026-12-05T21:04:14.888Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>b4kfp9x20</task-id>
+<tool-use-id>toolu_0174i11UeDqCNbHeVmKixYJ4</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b4kfp9x20.output</output-file>
+<status>completed</status></p>
+<summary>Background command "Wait for lead's 4:02 PM answer mapping on main" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-17-362Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-17-362Z" class="timestamp-link"><time datetime="2026-12-05T21:04:17.362Z" data-timestamp="2026-12-05T21:04:17.362Z">2026-12-05T21:04:17.362Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0117Ye8GrzAtbzSYMwpnJuba">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Read the lead&#39;s answer mapping</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; cat /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b4kfp9x20.output; git rebase -q origin/main &amp;&amp; git log --oneline -8 &amp;&amp; grep -n -E &#34;4:02|16:02&#34; docs/spec/ambiguities.md | cut -c1-400</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-04-17-619Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-04-17-619Z" class="timestamp-link"><time datetime="2026-12-05T21:04:17.619Z" data-timestamp="2026-12-05T21:04:17.619Z">2026-12-05T21:04:17.619Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>mapping landed at c6e0f6f
+
+[exited with code 0]
+c6e0f6f Ambiguities: Pierre&#x27;s 4:02 PM answers confirm D1 to D8 as built
+a14a940 Docs: Addendum B in SPEC-CHANGES, DECISIONS (D1 to D8 and the readings decided without asking), README, ARCHITECTURE (modules, regenerated data model, invariants, lock order) and SECURITY
+d1e4e2f Docs: credit every organizer answer to Pierre by name in DECISIONS and SECURITY
+f67cd1f Gemini audit: 1 report(s)
+3d0565a Money: full conformance run at 807cee2, no lane failures; v1 summary dispute settled
+cdd0962 Gates: done file for Twist 2 (race scripts, mutation evidence, full conformance run); needs 6 resolved
+957eb48 Door: upload-limit test checks each upload against the server&#x27;s reply, counting a reset after a 413 sent before the body was read as its own outcome (follow-up T3)
+3106d18 Ambiguities: credit each organiser answer to Pierre by name
+149:**D1. Event cancel after a partial refund: are the fees kept on earlier refunds returned too?** Answered by Pierre (organizer), 4:02 PM: &quot;doesn&#x27;t pay back the fees, only refunded once&quot;: confirms (a). &quot;Cancelling an event refunds everything paid, fees included: `price_paid_cents + fee_cents + tax_cents` for each ticket.&quot;
+153:**D2. Shape of the `ticket.transferred` webhook `data`.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. &quot;Its `data` holds the ticket without its code, plus `from_email` and `to_email`.&quot;
+157:**D3. Seat map of an unseated ticket type.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. `GET /api/events/{eventId}/ticket-types/{ttId}/seats` on a type created with `quantity`.
+161:**D4. `refunded_cents` on tickets that are not void.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. &quot;Each void ticket records `refunded_cents`.&quot;
+165:**D5. Which 409 wins when several apply.** Answered by Pierre (organizer), 4:02 PM: &quot;400s like invalid_promo_code come before any 409. Then sales_closed, promo_code_already_used, promo_code_exhausted, then seat_unavailable or sold_out&quot;: confirms the order built. Order creation: 400 `invalid_promo_code` comes before every 409 (precedence 400 before 409). Among 409s on order creation: `event_can
+168:**D6. Who may read `GET /api/tickets/{ticketId}`.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. &quot;The ticket&#x27;s current holder ... Anyone else gets 404 on both routes.&quot;
+171:**D7. When a promo code&#x27;s time window and `active` are checked.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. Chosen: at order creation only. Paying a pending order after the code&#x27;s `ends_at`, or after it is set inactive, still succeeds at the price stored on the order (&quot;never change afterwards&quot;). Clauses C-709, C-722 to C-724, C-752.
+173:**D8. Fee and tax on a free (price 0) waitlist promotion and on comp tickets.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. Chosen: a waitlist promotion is priced like a one-ticket order with no promo code, from the type&#x27;s price and fee and the event&#x27;s tax rate at promotion time; it is `paid` at once only when that total is 0 (C-764, C-765). CSV comp tickets store 0
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-19-983Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-19-983Z" class="timestamp-link"><time datetime="2026-12-05T21:04:19.983Z" data-timestamp="2026-12-05T21:04:19.983Z">2026-12-05T21:04:19.983Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I need to check the first list of eight, the one with the yes and 403 entries, since the lead's commit message only mentions D1 through D8. I'll look at the commit diff to see whether it maps those items to anything else.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-20-007Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-20-007Z" class="timestamp-link"><time datetime="2026-12-05T21:04:20.007Z" data-timestamp="2026-12-05T21:04:20.007Z">2026-12-05T21:04:20.007Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019tcPrhzCrPHG5vz98tzj5N">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check the rest of the lead&#39;s mapping</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; git show c6e0f6f --stat | tail -5; git show c6e0f6f | grep &#34;^+&#34; | grep -v -E &#34;^\+\*\*D[1-8]&#34; | cut -c1-400</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-04-20-121Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-04-20-121Z" class="timestamp-link"><time datetime="2026-12-05T21:04:20.121Z" data-timestamp="2026-12-05T21:04:20.121Z">2026-12-05T21:04:20.121Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    Ambiguities: Pierre&#x27;s 4:02 PM answers confirm D1 to D8 as built
+
+ docs/spec/ambiguities.md | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
++++ b/docs/spec/ambiguities.md
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-22-240Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-22-240Z" class="timestamp-link"><time datetime="2026-12-05T21:04:22.240Z" data-timestamp="2026-12-05T21:04:22.240Z">2026-12-05T21:04:22.240Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Only D1-D8 have been mapped so far, and the first list is still unmapped by the lead, so I'll flag that to the coordinator. Next I'm editing the D rows in DECISIONS.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-25-476Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-25-476Z" class="timestamp-link"><time datetime="2026-12-05T21:04:25.476Z" data-timestamp="2026-12-05T21:04:25.476Z">2026-12-05T21:04:25.476Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NxAqnNphiECZrsvCuCX5eo">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Record Pierre&#39;s 4:02 PM answers on D1 to D8</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+import re
+p=&#39;DECISIONS.md&#39;; s=open(p).read()
+P=&#39;**Answered by Pierre (organizer)**, 4:02 PM&#39;
+a=&#34;Readings D1 to D8 are the ones listed to ask the organizer, most score-relevant first; until Pierre answers one, its choice is ours.&#34;
+assert s.count(a)==1
+s=s.replace(a,&#34;Readings D1 to D8 were put to the organizer; Pierre confirmed all eight at 4:02 PM ET.&#34;)
+ans={1:f&#39;{P}: &#34;doesn\&#39;t pay back the fees, only refunded once&#34;. &#39;,5:f&#39;{P}: &#34;400s like invalid_promo_code come before any 409&#34;, then the 409s in this order. &#39;}
+n=0
+lines=s.split(&#39;\n&#39;)
+for k,l in enumerate(lines):
+    m=re.match(r&#39;\| D([1-8])\. &#39;,l)
+    if m:
+        d=int(m.group(1)); cells=l.split(&#39; | &#39;)
+        cells[-1]=ans.get(d,f&#39;{P}: confirmed. &#39;)+cells[-1]
+        lines[k]=&#39; | &#39;.join(cells); n+=1
+assert n==8
+s=&#39;\n&#39;.join(lines); open(p,&#39;w&#39;).write(s)
+EOF
+grep -n &#34;^| D[1-8]&#34; DECISIONS.md | awk -F&#39; \\| &#39; &#39;{print substr($NF,1,110)}&#39;; python3 scripts/docs_check.py</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-04-25-689Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-04-25-689Z" class="timestamp-link"><time datetime="2026-12-05T21:04:25.689Z" data-timestamp="2026-12-05T21:04:25.689Z">2026-12-05T21:04:25.689Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>**Answered by Pierre (organizer)**, 4:02 PM: &quot;doesn&#x27;t pay back the fees, only refunded once&quot;. &quot;For each ticket
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. Every other event&#x27;s `data` holds the objects the API r
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. There is no seat map to show. [ADR 0650](docs/adr/0650
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. Sums never meet a null. |
+**Answered by Pierre (organizer)**, 4:02 PM: &quot;400s like invalid_promo_code come before any 409&quot;, then the 409s
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. &quot;Anyone else gets 404 on both routes.&quot; |
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. Order prices &quot;never change afterwards&quot;. |
+**Answered by Pierre (organizer)**, 4:02 PM: confirmed. A promotion is an order; a comp was never paid for. |
+docs ok
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-27-626Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-27-626Z" class="timestamp-link"><time datetime="2026-12-05T21:04:27.626Z" data-timestamp="2026-12-05T21:04:27.626Z">2026-12-05T21:04:27.626Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm also updating the DECISIONS intro sentence that currently says every row he answered says so, which looks fine as it is. After that, I'll commit and land the changes.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-28-433Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-28-433Z" class="timestamp-link"><time datetime="2026-12-05T21:04:28.433Z" data-timestamp="2026-12-05T21:04:28.433Z">2026-12-05T21:04:28.433Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01L7pFhYTbTeVGPEfcCK7obf">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Commit and land Pierre D answers</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; git commit -qam &#34;Docs: DECISIONS records Pierre&#39;s 4:02 PM answers to D1 to D8&#34; &amp;&amp; scripts/land.sh &gt; /private/tmp/claude-501/s/436377377258/scratchpad/land.log 2&gt;&amp;1; echo &#34;exit $?&#34;; tail -2 /private/tmp/claude-501/s/436377377258/scratchpad/land.log</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-04-28-589Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-04-28-589Z" class="timestamp-link"><time datetime="2026-12-05T21:04:28.589Z" data-timestamp="2026-12-05T21:04:28.589Z">2026-12-05T21:04:28.589Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: b0z6s8pie. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b0z6s8pie.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.
+Session cwd remains ~/Developer/projects/gatehouse; directory changes made by the backgrounded command do not apply to subsequent commands.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-04-29-604Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-04-29-604Z" class="timestamp-link"><time datetime="2026-12-05T21:04:29.604Z" data-timestamp="2026-12-05T21:04:29.604Z">2026-12-05T21:04:29.604Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01DCDCryYY8Gvgd1Bt8KWehk"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-04-29-928Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-04-29-928Z" class="timestamp-link"><time datetime="2026-12-05T21:04:29.928Z" data-timestamp="2026-12-05T21:04:29.928Z">2026-12-05T21:04:29.928Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T21-12-34-125Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-12-34-125Z" class="timestamp-link"><time datetime="2026-12-05T21:12:34.125Z" data-timestamp="2026-12-05T21:12:34.125Z">2026-12-05T21:12:34.125Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>b0z6s8pie</task-id>
+<tool-use-id>toolu_01L7pFhYTbTeVGPEfcCK7obf</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b0z6s8pie.output</output-file>
+<status>completed</status></p>
+<summary>Background command "Commit and land Pierre D answers" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-36-342Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-36-342Z" class="timestamp-link"><time datetime="2026-12-05T21:12:36.342Z" data-timestamp="2026-12-05T21:12:36.342Z">2026-12-05T21:12:36.342Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019K4VkZn5j6jCu5c3XwMTS2">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check land result</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/b0z6s8pie.output; cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; git fetch -q origin main &amp;&amp; git log --oneline -3 origin/main</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-37-926Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-37-926Z" class="timestamp-link"><time datetime="2026-12-05T21:12:37.926Z" data-timestamp="2026-12-05T21:12:37.926Z">2026-12-05T21:12:37.926Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit 0
+land: gate (make verify) on 71c4358, try 1
+land: OK claude/project-thread-4ij3to landed on main at 71c4358
+
+[exited with code 0]
+71c4358 Docs: DECISIONS records Pierre&#x27;s 4:02 PM answers to D1 to D8
+c6226ca Triage pass 18: Gemini audit 15:57 routed (events T3, webhooks T5, identity T7; refusals)
+d5227f1 testwritersec done: 268 of 268 pass on 0f212c7
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-40-596Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-40-596Z" class="timestamp-link"><time datetime="2026-12-05T21:12:40.596Z" data-timestamp="2026-12-05T21:12:40.596Z">2026-12-05T21:12:40.596Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01Y7btYCVWPFeSucfmX1unYf"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__update_progress_checklist</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;text&#34;: &#34;Docs: Pierre credit and Addendum B\n\n✓ Credit every organizer answer to Pierre in DECISIONS and SECURITY (16 rows, on main at d1e4e2f)\n✓ Ask the lead to make the same change in ambiguities.md (done on main)\n✓ Addendum B docs: SPEC-CHANGES, DECISIONS D1 to D8, README, ARCHITECTURE, SECURITY (on main at a14a940)\n✓ Record Pierre&#39;s 4:02 PM Addendum B answers in DECISIONS (on main at 71c4358)\n○ Final pass when called: fresh load numbers, demo rerun, strict docs check&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-41-201Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-41-201Z" class="timestamp-link"><time datetime="2026-12-05T21:12:41.201Z" data-timestamp="2026-12-05T21:12:41.201Z">2026-12-05T21:12:41.201Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Status updated.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-43-489Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-43-489Z" class="timestamp-link"><time datetime="2026-12-05T21:12:43.489Z" data-timestamp="2026-12-05T21:12:43.489Z">2026-12-05T21:12:43.489Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01B9NVa24ahniLSgeF1eGGqc"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__claude-code-remote__send_message</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;session_id&#34;: &#34;@parent&#34;,
+  &#34;visibility&#34;: &#34;sent_to_shared_agent&#34;,
+  &#34;message&#34;: &#34;Docs: Pierre&#39;s 4:02 PM answers are in DECISIONS on main at 71c4358, recorded as \&#34;Answered by Pierre (organizer), 4:02 PM\&#34; on D1 to D8. His own words are quoted for D1 and D5. One open item: Joey&#39;s message had a first list of eight answers (1 yes, 2 403, 3 no 403, 4 no, 5 yes, 6 yes, 7 yes, 8 team cycle). The lead&#39;s commit c6e0f6f maps only the second list, onto D1 to D8. The first list reads like the Teams questions (2 403 = B2, 8 team cycle = B8), but \&#34;4 no\&#34; doesn&#39;t match our B4 reading (a PATCH with the same team_id needs only edit rights). If those answers are to other questions, tell me which, and I&#39;ll record them too. Ready for the final pass.&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-43-743Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-43-743Z" class="timestamp-link"><time datetime="2026-12-05T21:12:43.743Z" data-timestamp="2026-12-05T21:12:43.743Z">2026-12-05T21:12:43.743Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01Xjc5vK52Ems8Tu6ebosCB8"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-44-005Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-44-005Z" class="timestamp-link"><time datetime="2026-12-05T21:12:44.005Z" data-timestamp="2026-12-05T21:12:44.005Z">2026-12-05T21:12:44.005Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;status&quot;:&quot;delivered&quot;,&quot;to&quot;:&quot;@parent&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-44-306Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-44-306Z" class="timestamp-link"><time datetime="2026-12-05T21:12:44.306Z" data-timestamp="2026-12-05T21:12:44.306Z">2026-12-05T21:12:44.306Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T21-13-35-332Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-13-35-332Z" class="timestamp-link"><time datetime="2026-12-05T21:13:35.332Z" data-timestamp="2026-12-05T21:13:35.332Z">2026-12-05T21:13:35.332Z</time></a></div><div class="message-content">
+<div class="user-content"><p><relay from="coordinator" session="session_01Qeed1vrvDTGr1bnWm1wpJr" current-time="2026-12-05T21:13:35Z">
+  The messages below are picked by the coordinator session and not necessarily consecutive. User messages are copied verbatim by the server.
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="cmsg_01DozuWGDaugF5WC2nCbxidC4u2SdNAJFatAWiTfcwMZWE" author="coordinator" session="session_01Qeed1vrvDTGr1bnWm1wpJr" at="2026-12-05T21:12:46Z" where="timeline">
+      One quick check on Pierre's first list of 8. It looks like his Teams answers again, but his "4: no" doesn't match our Teams B4 reading, which is that a PATCH resending the same team only needs edit rights. Was that first list the Teams questions, or a different set? If it's Teams, "no" on 4 may mean a code change.
+  </cited>
+  <cited id="cmsg_01DozuWGDaugF5WC2nCbxidCAzCmYnkFeHmZ7wExSTDPxq" author="user" name="Joey" at="2026-12-05T21:13:29Z" where="timeline" in_reply_to="cmsg_01DozuWGDaugF5WC2nCbxidC4u2SdNAJFatAWiTfcwMZWE">
+      oh i accidcentally pasted his answers for addendum a as well
+  </cited>
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Joey says the first list was Pierre's Addendum A (Teams) answers, pasted again by accident. Those are already recorded from 1:33 PM, so there's nothing new to add. Earlier, Joey confirmed that all 8 of them match our readings, so the "4: no" fits question 4 as it was worded to Pierre. The docs are fine as they are.
+  </note>
+</relay></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-36-559Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-36-559Z" class="timestamp-link"><time datetime="2026-12-05T21:13:36.559Z" data-timestamp="2026-12-05T21:13:36.559Z">2026-12-05T21:13:36.559Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01UpYLNSYpVpdnpDaRp6MA9S"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-13-36-879Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-13-36-879Z" class="timestamp-link"><time datetime="2026-12-05T21:13:36.879Z" data-timestamp="2026-12-05T21:13:36.879Z">2026-12-05T21:13:36.879Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T21-20-47-381Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-20-47-381Z" class="timestamp-link"><time datetime="2026-12-05T21:20:47.381Z" data-timestamp="2026-12-05T21:20:47.381Z">2026-12-05T21:20:47.381Z</time></a></div><div class="message-content">
+<div class="user-content"><p><project_claude_message session="session_01Qeed1vrvDTGr1bnWm1wpJr" thread_id="cmsg_01DozuWGDaugF5WC2nCbxidCHTKd6SpB9qsFf7ZcN6JdJw">
+<relay from="coordinator" session="session_01Qeed1vrvDTGr1bnWm1wpJr" current-time="2026-12-05T21:20:46Z">
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Before the final pass, please do these architecture-review fixes on main (reviewed at 3fd3c54). They're docs only.
+      1. README "Known limitations" still says modules "are being built one slice at a time", and it says 571 clauses when the ledger has 874. Fix both.
+      2. Add a one-page module map to docs/ARCHITECTURE.md: a Mermaid diagram of the real import graph from src/modules and src/shared, with no cycles and the seam files marked.
+      3. DECISIONS.md has 9 duplicated rows, so dedupe them. Add ADR 0353 to the ADR index. Remove the stray line around docs/ARCHITECTURE.md:288 that may break the ER diagram's rendering.
+      4. ADRs 0151 and 0201 read like lane work logs. Cut each to one page of decision, context and consequences, and add a "read these five first" line to the ADR index.
+      5. Add a short repo map to the README that separates product code from the harness.
+      6. Add a trade-off row noting that the idempotency claim is implemented twice, in orders and in refunds, and is deliberately left unmerged because it sits on the oversell path.
+  </note>
+</relay>
+</project_claude_message></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-20-49-658Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-20-49-658Z" class="timestamp-link"><time datetime="2026-12-05T21:20:49.658Z" data-timestamp="2026-12-05T21:20:49.658Z">2026-12-05T21:20:49.658Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>The ADR index is normally handled by lead/triage, but the coordinator has now asked me to take it on, so I'll do it. Editing ADRs 0151 and 0201 counts as documentation work, which is fine. I'm starting by rebasing and looking over the current state.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-20-51-450Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-20-51-450Z" class="timestamp-link"><time datetime="2026-12-05T21:20:51.450Z" data-timestamp="2026-12-05T21:20:51.450Z">2026-12-05T21:20:51.450Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FvpVueosHc1XGxvgMjWZRQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Find duplicates, stray line, ADR 0353</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; git fetch -q origin main &amp;&amp; git rebase -q origin/main &amp;&amp; git log --oneline -1 &amp;&amp; sed -n 280,295p docs/ARCHITECTURE.md &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+import collections
+rows=[l for l in open(&#39;DECISIONS.md&#39;) if l.startswith(&#39;| &#39;) and not l.startswith(&#39;| Question&#39;) ]
+c=collections.Counter(rows)
+for r,n in c.items():
+    if n&gt;1: print(n, r[:120])
+# near duplicates by question
+q=collections.Counter(r.split(&#39; | &#39;)[0] for r in rows)
+for k,n in q.items():
+    if n&gt;1: print(&#39;Q&#39;,n,k[:120])
+EOF
+ls docs/adr | grep 0353; grep -n &#34;0353\|0352&#34; docs/adr/README.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-20-53-482Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-20-53-482Z" class="timestamp-link"><time datetime="2026-12-05T21:20:53.482Z" data-timestamp="2026-12-05T21:20:53.482Z">2026-12-05T21:20:53.482Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>963c068 Teams: on team member DELETE the lead&#x27;s last-team 403 comes before the body 400 (follow-up T3)
+    integer max_redemptions
+    text_array ticket_type_ids
+    timestamptz starts_at
+    timestamptz ends_at
+    boolean active
+    integer redeemed
+    timestamptz created_at
+    timestamptz updated_at
+    = (discount_type
+  }
+  promo_redemptions {
+    text promo_code_id FK
+    text user_id FK
+    text order_id FK
+    timestamptz created_at
+  }
+2 | An `Authorization` header with a scheme other than Bearer, or a bare token | 401 `unauthenticated`, like a missing tok
+2 | A login with an email longer than any account can have | The same 401 as any failed login, and no failure is recorded.
+2 | Staff removing themselves from an org | 403. | Managing members is owner-only and the spec has no leave route. |
+
+2 | Order of checks on owner-only routes under an org resource (a webhook, an order to refund, an event to cancel) | Org m
+2 | Body fields that name another org, event or user (`org_id`, `user_id`, `role`, `status` on create or `PATCH`) | Ignore
+2 | Requests rejected before routing | Headers over Node&#x27;s 16 KB limit are 413 `payload_too_large`; malformed HTTP (for ex
+2 | Rate limits beyond the login lockout | None per client. | The spec asks only for the per-email lockout, and its 50-cli
+2 | Caps on webhooks per org or ticket types per event | None. Each delivery is bounded instead: 5 s timeout, 16 at once, 
+Q 2 | An `Authorization` header with a scheme other than Bearer, or a bare token
+Q 2 | A login with an email longer than any account can have
+Q 2 | Staff removing themselves from an org
+Q 2 | Order of checks on owner-only routes under an org resource (a webhook, an order to refund, an event to cancel)
+Q 2 | Body fields that name another org, event or user (`org_id`, `user_id`, `role`, `status` on create or `PATCH`)
+Q 2 | Requests rejected before routing
+Q 2 | Rate limits beyond the login lockout
+Q 2 | Caps on webhooks per org or ticket types per event
+0353-webhooks-special-use-ranges.md
+61:| [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | `tests/db/webhooks/webhooks.test.ts` |
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-20-57-641Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-20-57-641Z" class="timestamp-link"><time datetime="2026-12-05T21:20:57.641Z" data-timestamp="2026-12-05T21:20:57.641Z">2026-12-05T21:20:57.641Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>The stray "= (discount_type" line is coming from my er.py, which read a CHECK constraint's continuation line as if it were a column. I'll make it skip lines that start with "=" or whose second token isn't an identifier, then regenerate the ER output.</p>
+<p>Next I'm checking for duplicates: the count comes to eight exact repeats, which with the one already removed makes nine, so I'll drop the second occurrences. After that I want to look at the ADR index format and the sizes of 0353, 0151, and 0201.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-20-58-061Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-20-58-061Z" class="timestamp-link"><time datetime="2026-12-05T21:20:58.061Z" data-timestamp="2026-12-05T21:20:58.061Z">2026-12-05T21:20:58.061Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Fadbgk2kebbWBA5HSrRuq8">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Read ADR index and new ADR</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; sed -n 1,20p docs/adr/README.md; head -30 docs/adr/0353-webhooks-special-use-ranges.md; wc -w docs/adr/0151-*.md docs/adr/0201-*.md docs/adr/0200-*.md; ls docs/adr | head -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-20-58-183Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-20-58-183Z" class="timestamp-link"><time datetime="2026-12-05T21:20:58.183Z" data-timestamp="2026-12-05T21:20:58.183Z">2026-12-05T21:20:58.183Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Decision log
+
+One record per decision that a reviewer would otherwise have to guess at. Written at the moment the decision is made, by the session that made it.
+
+One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses the range on the `ADR:` line of its task file.
+
+## lead
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0001](0001-lead-stack.md) | TypeScript on Node 24, Fastify 5, Postgres 18, plain SQL | initial spec | `tests/db/schema.test.ts` |
+| [0002](0002-lead-inventory-counters.md) | Inventory as locked counters with a CHECK constraint | initial spec | `ticket_types_no_oversell` |
+| [0003](0003-lead-default-deny-and-precedence.md) | Default-deny routing, validation after access checks | initial spec | `tests/db/app.test.ts` |
+| [0004](0004-lead-least-privilege-runtime.md) | Restricted database role for the app; image without npm; read-only containers with no capabilities | security pass | `tests/db/privileges.test.ts`, `gates/gate.sh image` |
+| [0005](0005-lead-teams-access-policy.md) | Teams: one access policy module, stored team depth, lead webhook fan-out in the outbox query | twist 1 | `tests/db/teams-contract.test.ts` |
+| [0006](0006-lead-money-and-ledger-identity.md) | Money per ticket: one pure pricing function, values stored at order time, and the ledger identity | twist 2 | `tests/unit/pricing.test.ts`, `orders_money_identity`, `tickets_refund_bounded` |
+
+## identity
+
+| # | Decision | Trigger | Held by |
+# 0353. Webhook targets: special-use address ranges are blocked, and host names are canonicalised before the name rules
+
+## Status
+Accepted, 2026-12-05 16:20. Trigger: security review (Gemini audit 15:57, item 10; triage follow-up T5). Supersedes the &quot;Documentation ranges are not blocked&quot; sentence of [0350](0350-webhooks-delivery-and-ssrf.md).
+
+## Context
+The spec rejects &quot;URLs whose host resolves to any loopback, private, link-local or cloud metadata address ... both when registering and at delivery time.&quot; ADR 0350 let the documentation ranges through because nothing public lives there. The audit pointed out that they are not globally reachable either: on a network that routes them internally (lab or benchmarking networks, some container setups) they reach private services, so they are no safer than RFC 1918. The audit also found that `http://localhost../` skipped the internal-name check: the check stripped one trailing dot, the name then failed to resolve, and an unresolvable name is accepted at registration (ADR 0351).
+
+## Decision
+- Blocked at registration and at every delivery attempt, like a private address: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 (RFC 5737 documentation), 198.18.0.0/15 (benchmarking), 100.64.0.0/10 (shared address space), 240.0.0.0/4 (reserved), and in IPv6 2001:db8::/32 and 3fff::/20 (documentation) and 2001:2::/48 (benchmarking). An IPv4 address embedded in an IPv6 one is judged as IPv4, so `::ffff:203.0.113.10` and the 6to4 form are blocked too.
+- A URL whose host has an empty label (`localhost..`, `a..b`, `.localhost`) is not a valid host name and is 400 `validation_error`. One trailing dot (`example.com.`) is still a valid fully qualified name.
+- The name rules (internal names, allowlist lookalikes) compare the lower-cased host with every trailing dot removed.
+
+## Alternatives rejected
+- Keep the documentation ranges open as &quot;public literals&quot; for tests: no conformance test uses them, and a hidden security test is likelier to probe them than to need them.
+- Strip trailing dots and keep accepting empty labels: the stored URL would still name a host no resolver accepts, and a second parser could read it differently.
+
+## Consequences
+A test that registers a documentation literal such as `http://203.0.113.10/` as a harmless public target now gets 400; a made-up unresolvable name (`*.invalid`) is the way to register a webhook that is never delivered. If the organisers say documentation addresses must be accepted, the change is the six range lines in `src/modules/webhooks/address.ts`.
+
+## Held by
+`tests/unit/webhooks/address.test.ts`, `tests/unit/webhooks/target.test.ts`, `tests/unit/webhooks/names.test.ts`.
+    1756 docs/adr/0151-events-teams-module.md
+    1108 docs/adr/0201-orders-addendum-b.md
+     835 docs/adr/0200-orders-locking-idempotency-expiry.md
+    3699 total
+0000-template.md
+0001-lead-stack.md
+0002-lead-inventory-counters.md
+0003-lead-default-deny-and-precedence.md
+0004-lead-least-privilege-runtime.md
+0005-lead-teams-access-policy.md
+0006-lead-money-and-ledger-identity.md
+0100-identity-passwords-and-lockout.md
+0101-identity-last-owner.md
+0150-events-local-time-resolution.md
+0151-events-teams-module.md
+0152-events-seated-ticket-types.md
+0200-orders-locking-idempotency-expiry.md
+0201-orders-addendum-b.md
+0250-money-locking-and-check-order.md
+0251-money-lead-scope.md
+0252-money-refunded-order-state.md
+0253-money-fees-tax-refunds.md
+0300-door-checkin-csv-covers.md
+0350-webhooks-delivery-and-ssrf.md
+0351-webhooks-unresolvable-hosts.md
+0352-webhooks-lead-scoped-routes.md
+0353-webhooks-special-use-ranges.md
+0400-gates-race-and-latency-scripts.md
+0520-logsafety-log-capture-from-the-real-process.md
+0600-promos-redemption-claims.md
+0650-seats-seat-rows-and-lock-order.md
+0700-transfers-one-conditional-update.md
+README.md
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-20-59-208Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-20-59-208Z" class="timestamp-link"><time datetime="2026-12-05T21:20:59.208Z" data-timestamp="2026-12-05T21:20:59.208Z">2026-12-05T21:20:59.208Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Let me do the mechanical fixes first (dedupe, ER stray line, ADR 0353 row).</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-05-596Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-05-596Z" class="timestamp-link"><time datetime="2026-12-05T21:21:05.596Z" data-timestamp="2026-12-05T21:21:05.596Z">2026-12-05T21:21:05.596Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WirWWqkeuopX8HaGeQDUoB">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Dedupe DECISIONS, remove ER stray line, add ADR 0353 row</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; S=/private/tmp/claude-501/s/436377377258/scratchpad &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;DECISIONS.md&#39;; lines=open(p).read().split(&#39;\n&#39;); seen=set(); out=[]; dropped=0
+for l in lines:
+    if l.startswith(&#39;| &#39;) and not l.startswith(&#39;| Question&#39;) and not l.startswith(&#39;|---&#39;):
+        if l in seen: dropped+=1; continue
+        seen.add(l)
+    out.append(l)
+open(p,&#39;w&#39;).write(&#39;\n&#39;.join(out)); print(&#39;dropped&#39;,dropped)
+p=&#39;docs/ARCHITECTURE.md&#39;; s=open(p).read()
+assert s.count(&#34;    = (discount_type\n&#34;)==1
+s=s.replace(&#34;    = (discount_type\n&#34;,&#34;&#34;); open(p,&#39;w&#39;).write(s)
+p=&#39;docs/adr/README.md&#39;; s=open(p).read()
+a=&#34;| [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | `tests/db/webhooks/webhooks.test.ts` |\n&#34;
+assert s.count(a)==1
+s=s.replace(a,a+&#34;| [0353](0353-webhooks-special-use-ranges.md) | Special-use address ranges (documentation, benchmarking, shared, reserved) are blocked like private ones; host names are canonicalised before the name rules | security review (Gemini audit 15:57) | `tests/unit/webhooks/address.test.ts`, `tests/unit/webhooks/target.test.ts`, `tests/unit/webhooks/names.test.ts` |\n&#34;)
+open(p,&#39;w&#39;).write(s)
+EOF
+grep -n &#34;^  [a-z_]* {$&#34; docs/ARCHITECTURE.md | wc -l; awk &#39;/erDiagram/,/^```$/&#39; docs/ARCHITECTURE.md | grep -v -E &#39;^\s*(erDiagram|```|[a-z_]+ \{|\}|[a-z_]+ [a-z_0-9]+( (PK|FK|UK))?(, ?(PK|FK|UK))*|[a-z_]+ \|\|--o\{ [a-z_]+ : &#34;[a-z_]+&#34;)\s*$&#39; | head; grep -n &#34;is_internal\|unique\|lower&#34; $S/er.py | head -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-08-377Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-08-377Z" class="timestamp-link"><time datetime="2026-12-05T21:21:08.377Z" data-timestamp="2026-12-05T21:21:08.377Z">2026-12-05T21:21:08.377Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>dropped 8
+      24
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-10-353Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-10-353Z" class="timestamp-link"><time datetime="2026-12-05T21:21:10.353Z" data-timestamp="2026-12-05T21:21:10.353Z">2026-12-05T21:21:10.353Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I've confirmed that 8 dropped plus the 1 removed earlier makes 9, and the ER diagram is otherwise valid. Next I'll compute the import graph for item 2 of the module.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-15-046Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-15-046Z" class="timestamp-link"><time datetime="2026-12-05T21:21:15.046Z" data-timestamp="2026-12-05T21:21:15.046Z">2026-12-05T21:21:15.046Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Sr5a6xF1GjN45jd8ESWwEQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Compute module import graph</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+import re,os,glob,collections
+edges=collections.Counter()
+def unit(path):
+    p=os.path.normpath(path)
+    parts=p.split(os.sep)
+    if parts[:2]==[&#39;src&#39;,&#39;modules&#39;]: return &#39;mod:&#39;+parts[2]
+    if parts[:2]==[&#39;src&#39;,&#39;shared&#39;]: return &#39;shared:&#39;+parts[2].rsplit(&#39;.&#39;,1)[0]
+    return p
+for f in glob.glob(&#39;src/**/*.ts&#39;,recursive=True):
+    src=unit(f)
+    for m in re.finditer(r&#39;&#39;&#39;(?:from|import)\s*\(?\s*[&#34;&#39;](\.[^&#34;&#39;]+)[&#34;&#39;]&#39;&#39;&#39;,open(f).read()):
+        t=unit(os.path.join(os.path.dirname(f),m.group(1)))
+        if t!=src: edges[(src,t)]+=1
+mm=collections.defaultdict(set)
+for (a,b) in edges:
+    if a.startswith(&#39;mod:&#39;) and b.startswith(&#39;mod:&#39;): mm[a].add(b)
+print(&#39;module-&gt;module:&#39;); [print(&#39; &#39;,a,&#39;-&gt;&#39;,sorted(v)) for a,v in sorted(mm.items())]
+ms=collections.defaultdict(set)
+for (a,b) in edges:
+    if a.startswith(&#39;mod:&#39;) and b.startswith(&#39;shared:&#39;): ms[a].add(b[7:])
+print(&#39;module-&gt;shared:&#39;); [print(&#39; &#39;,a,sorted(v)) for a,v in sorted(ms.items())]
+ss=collections.defaultdict(set)
+for (a,b) in edges:
+    if a.startswith(&#39;shared:&#39;) and b.startswith(&#39;shared:&#39;): ss[a[7:]].add(b[7:])
+    if a.startswith(&#39;shared:&#39;) and b.startswith(&#39;mod:&#39;): print(&#39;SHARED-&gt;MOD&#39;,a,b)
+print(&#39;shared-&gt;shared:&#39;); [print(&#39; &#39;,a,sorted(v)) for a,v in sorted(ss.items())]
+other=[(a,b) for (a,b) in edges if not (a.startswith((&#39;mod:&#39;,&#39;shared:&#39;)))]
+print(&#39;other:&#39;,sorted(set(other))[:30])
+EOF</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-15-290Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-15-290Z" class="timestamp-link"><time datetime="2026-12-05T21:21:15.290Z" data-timestamp="2026-12-05T21:21:15.290Z">2026-12-05T21:21:15.290Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>module-&gt;module:
+  mod:events -&gt; [&#x27;mod:seats&#x27;, &#x27;mod:teams&#x27;]
+  mod:money -&gt; [&#x27;mod:orders&#x27;, &#x27;mod:seats&#x27;]
+  mod:orders -&gt; [&#x27;mod:promos&#x27;, &#x27;mod:seats&#x27;]
+  mod:promos -&gt; [&#x27;mod:events&#x27;]
+  mod:transfers -&gt; [&#x27;mod:identity&#x27;]
+module-&gt;shared:
+  mod:door [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;outbox&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;time&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:events [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;validate&#x27;]
+  mod:identity [&#x27;access&#x27;, &#x27;auth&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:money [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;outbox&#x27;, &#x27;pagination&#x27;, &#x27;pricing&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:orders [&#x27;access&#x27;, &#x27;config&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;outbox&#x27;, &#x27;pagination&#x27;, &#x27;pricing&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:promos [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;pagination&#x27;, &#x27;pricing&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:seats [&#x27;db&#x27;, &#x27;errors&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;]
+  mod:teams [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:transfers [&#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;outbox&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+  mod:webhooks [&#x27;access&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;pagination&#x27;, &#x27;route&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;, &#x27;validate&#x27;]
+shared-&gt;shared:
+  access [&#x27;db&#x27;, &#x27;errors&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;]
+  auth [&#x27;db&#x27;, &#x27;errors&#x27;, &#x27;ids&#x27;, &#x27;types&#x27;]
+  builders [&#x27;db&#x27;, &#x27;ids&#x27;, &#x27;serialize&#x27;, &#x27;types&#x27;]
+  outbox [&#x27;db&#x27;, &#x27;ids&#x27;, &#x27;types&#x27;]
+  pagination [&#x27;errors&#x27;]
+  pricing [&#x27;types&#x27;]
+  route [&#x27;config&#x27;, &#x27;db&#x27;, &#x27;errors&#x27;, &#x27;types&#x27;]
+  serialize [&#x27;time&#x27;, &#x27;types&#x27;]
+  validate [&#x27;errors&#x27;]
+other: [(&#x27;src/app.ts&#x27;, &#x27;shared:auth&#x27;), (&#x27;src/app.ts&#x27;, &#x27;shared:db&#x27;), (&#x27;src/app.ts&#x27;, &#x27;shared:errors&#x27;), (&#x27;src/app.ts&#x27;, &#x27;shared:public-routes&#x27;), (&#x27;src/app.ts&#x27;, &#x27;shared:route&#x27;), (&#x27;src/app.ts&#x27;, &#x27;shared:validate&#x27;), (&#x27;src/migrate.ts&#x27;, &#x27;shared:config&#x27;), (&#x27;src/migrate.ts&#x27;, &#x27;shared:db&#x27;), (&#x27;src/server.ts&#x27;, &#x27;shared:config&#x27;), (&#x27;src/server.ts&#x27;, &#x27;shared:db&#x27;), (&#x27;src/server.ts&#x27;, &#x27;shared:pagination&#x27;), (&#x27;src/server.ts&#x27;, &#x27;shared:route&#x27;), (&#x27;src/server.ts&#x27;, &#x27;src/app.ts&#x27;)]
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-18-462Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-18-462Z" class="timestamp-link"><time datetime="2026-12-05T21:21:18.462Z" data-timestamp="2026-12-05T21:21:18.462Z">2026-12-05T21:21:18.462Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking the module graph for cycles and finding none, so it's acyclic. Next I need to see which actual files the module-to-module edges go through, such as orders importing promos/redeem.ts and seats/hold.ts, since app.ts loads modules dynamically by folder.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-19-215Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-19-215Z" class="timestamp-link"><time datetime="2026-12-05T21:21:19.215Z" data-timestamp="2026-12-05T21:21:19.215Z">2026-12-05T21:21:19.215Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JKi6u9pqghan25UnxDQAUe">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Find cross-module seam files</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; grep -rnoE &#34;from \&#34;\.\./\.\./modules/[^\&#34;]+\&#34;|from \&#34;\.\./[a-z]+/[^\&#34;]+\&#34;&#34; src/modules | sed -E &#39;s/:[0-9]+:/ /&#39; | awk &#39;{split($1,a,&#34;/&#34;); print a[3], $3}&#39; | sort -u; grep -n &#34;modules&#34; src/app.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-19-478Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-19-478Z" class="timestamp-link"><time datetime="2026-12-05T21:21:19.478Z" data-timestamp="2026-12-05T21:21:19.478Z">2026-12-05T21:21:19.478Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>events &quot;../seats/hold.ts&quot;
+events &quot;../teams/store.ts&quot;
+money &quot;../orders/inventory.ts&quot;
+money &quot;../seats/hold.ts&quot;
+orders &quot;../promos/redeem.ts&quot;
+orders &quot;../seats/hold.ts&quot;
+promos &quot;../events/schemas.ts&quot;
+transfers &quot;../identity/schemas.ts&quot;
+46:const MODULES_DIR = join(import.meta.dirname, &quot;modules&quot;);
+56:    if (!mod.module) throw new Error(`src/modules/${name}/index.ts must export &quot;module&quot;`);
+127:export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise&lt;FastifyInstance&gt; {
+192:  for (const route of [...core, ...modules.flatMap((m) =&gt; m.routes)]) register(app, ctx, route);
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-25-278Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-25-278Z" class="timestamp-link"><time datetime="2026-12-05T21:21:25.278Z" data-timestamp="2026-12-05T21:21:25.278Z">2026-12-05T21:21:25.278Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm laying out a module map section for ARCHITECTURE, placed right after the Components and shared seams table. It'll be a Mermaid flowchart: the modules as nodes and the shared seams grouped in their own subgraph, with seam files marked, and a single "every module → src/shared" edge so the diagram stays on one page.</p>
+<p>I'm checking whether the module map should also carry a cycle check, maybe a note that it was generated from imports, and I'm leaning toward keeping the generation step out of the repo. Next I'll move to items 1, 5, and 6 in the README and trade-offs, and look up where idempotency keys are used, starting with the order creation and refund paths.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-25-629Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-25-629Z" class="timestamp-link"><time datetime="2026-12-05T21:21:25.629Z" data-timestamp="2026-12-05T21:21:25.629Z">2026-12-05T21:21:25.629Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016g5tJ3t45WVYxZSwEQBw6C">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Find idempotency implementations and repo layout</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; grep -rln &#34;idempotency_keys&#34; src; grep -c &#34;&#34; docs/spec/clauses.json &gt;/dev/null; python3 -c &#34;import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;));c=d if isinstance(d,list) else d.get(&#39;clauses&#39;,d);print(len(c))&#34;; ls; ls scripts gates tasks | head -50</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-25-923Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-25-923Z" class="timestamp-link"><time datetime="2026-12-05T21:21:25.923Z" data-timestamp="2026-12-05T21:21:25.923Z">2026-12-05T21:21:25.923Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/orders/create.ts
+src/modules/money/refunds.ts
+874
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+node_modules
+package-lock.json
+package.json
+scripts
+src
+tasks
+tests
+transcripts
+tsconfig.json
+gates:
+README.md
+auth.sh
+auth.sh.example
+fuzz-known-fp.txt
+fuzz_triage.py
+gate.sh
+gates.env
+load
+out
+
+scripts:
+docs_check.py
+fallback.sh
+fanout.sh
+land.sh
+lane.sh
+owns_check.py
+prompts
+quote_check.py
+render-transcripts.sh
+trace_check.py
+transcript_index.py
+with-db.sh
+wt-env.sh
+
+tasks:
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.done.md
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-27-892Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-27-892Z" class="timestamp-link"><time datetime="2026-12-05T21:21:27.892Z" data-timestamp="2026-12-05T21:21:27.892Z">2026-12-05T21:21:27.892Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01AE9XdAkFS4UXP4KJDvKcXV">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check harness folders and idempotency sites</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; ls -a | grep -E &#34;^\.(claude|github)&#34;; ls .claude 2&gt;/dev/null; ls tests; grep -n &#34;idempotency_keys&#34; src/modules/orders/create.ts src/modules/money/refunds.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-28-254Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-28-254Z" class="timestamp-link"><time datetime="2026-12-05T21:21:28.254Z" data-timestamp="2026-12-05T21:21:28.254Z">2026-12-05T21:21:28.254Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>.claude
+agents
+hooks
+settings.json
+skills
+conformance
+db
+holdout
+unit
+src/modules/orders/create.ts:121:      `INSERT INTO idempotency_keys (user_id, scope, key, request_hash, response_status, response_body)
+src/modules/orders/create.ts:128:      &quot;SELECT request_hash, response_status, response_body FROM idempotency_keys WHERE user_id = $1 AND scope = &#x27;order&#x27; AND key = $2&quot;,
+src/modules/orders/create.ts:314:    &quot;UPDATE idempotency_keys SET response_status = $3, response_body = $4::jsonb WHERE user_id = $1 AND scope = &#x27;order&#x27; AND key = $2&quot;,
+src/modules/money/refunds.ts:124:    &quot;UPDATE idempotency_keys SET response_status = $4, response_body = $5::jsonb WHERE user_id = $1 AND scope = &#x27;refund&#x27; AND key = $2 AND request_hash = $3&quot;,
+src/modules/money/refunds.ts:135:    `SELECT response_status, response_body FROM idempotency_keys
+src/modules/money/refunds.ts:150:    `INSERT INTO idempotency_keys (user_id, scope, key, request_hash, response_status, response_body)
+src/modules/money/refunds.ts:157:    &quot;SELECT request_hash, response_status, response_body FROM idempotency_keys WHERE user_id = $1 AND scope = &#x27;refund&#x27; AND key = $2&quot;,
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-30-329Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-30-329Z" class="timestamp-link"><time datetime="2026-12-05T21:21:30.329Z" data-timestamp="2026-12-05T21:21:30.329Z">2026-12-05T21:21:30.329Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>The holdout directory is already there, so I'll leave it unread and move on. Next up are the README edits and an ARCHITECTURE module map, which should include the trade-off.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-45-721Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-45-721Z" class="timestamp-link"><time datetime="2026-12-05T21:21:45.721Z" data-timestamp="2026-12-05T21:21:45.721Z">2026-12-05T21:21:45.721Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014ThZhZ9MxbVSPnZ17hdKKE">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">README repo map, known limitations, module map, trade-off</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+def sub(s,a,b):
+    assert s.count(a)==1,a; return s.replace(a,b)
+p=&#39;README.md&#39;; s=open(p).read()
+s=sub(s,&#34;- The feature modules are being built one slice at a time; [docs/TRACEABILITY.md](docs/TRACEABILITY.md) shows which spec clauses have passing tests on this commit.&#34;,
+&#34;- [docs/TRACEABILITY.md](docs/TRACEABILITY.md) shows, clause by clause, which tests cover the spec and whether they pass on this commit; any clause not marked `pass` there is a known gap.&#34;)
+s=sub(s,&#34;A lead agent turned the spec into a ledger of 571 clauses,&#34;,&#34;A lead agent turned the spec into a ledger of clauses (874 after both addenda, in `docs/spec/clauses.json`),&#34;)
+s=sub(s,&#34;## Testing\n&#34;,&#34;&#34;&#34;## Repo map
+
+| Path | What it is |
+|---|---|
+| **Product** | |
+| `src/` | The API: `src/modules/` (one folder per feature area), `src/shared/` (the seams every module uses), `src/app.ts` and `src/server.ts` |
+| `db/migrations/` | The schema, applied in order by the one-shot `migrate` service |
+| `docker-compose.yml`, `Dockerfile` | The stack `docker compose up` starts |
+| `tests/` | Unit, database, conformance and holdout suites |
+| `docs/` | Architecture, security, load, decision records, the spec and its clause ledger |
+| `DECISIONS.md` | Calls made where the spec is silent |
+| **Harness** (how agents built it; not needed to run the app) | |
+| `scripts/` | Landing (`scripts/land.sh`), worktree setup, spec trace and docs checks |
+| `gates/` | Security, load, race and clean-clone boot gates (`gates/gate.sh`) |
+| `tasks/` | One task file per lane, with its needs and done notes |
+| `.claude/`, `antigravity/` | Agent definitions, skills and hooks; the second model&#39;s setup |
+| `CLAUDE.md`, `PARALLEL.md`, `START-HERE.md`, `KICKOFF.md`, `HARNESS.md` | Rules and runbooks for the agents; [HARNESS.md](HARNESS.md) explains them for people |
+| `transcripts/` | Agent session transcripts, secrets redacted |
+
+## Testing
+&#34;&#34;&#34;)
+open(p,&#39;w&#39;).write(s)
+
+p=&#39;docs/ARCHITECTURE.md&#39;; s=open(p).read()
+anchor=&#34;## Data model\n&#34;
+mm=&#39;&#39;&#39;## Module map
+
+The real import graph of `src/`, read from the `import` lines on this commit. Arrows point from importer to imported. It has no cycles. Modules import each other only through the seam files named on the arrows; everything else a module needs comes from `src/shared/`. `src/app.ts` imports no module directly: it loads every `src/modules/&lt;name&gt;/index.ts` it finds.
+
+```mermaid
+flowchart TB
+  app[&#34;src/app.ts&lt;br/&gt;(loads modules by folder)&#34;]
+  subgraph modules [&#34;src/modules&#34;]
+    identity
+    teams
+    events
+    seats
+    promos
+    orders
+    money
+    transfers
+    door
+    webhooks
+  end
+  subgraph shared [&#34;src/shared (seams)&#34;]
+    route[&#34;route.ts + public-routes.ts&lt;br/&gt;default-deny routing&#34;]
+    access[&#34;access.ts&lt;br/&gt;the one access policy&#34;]
+    validate[&#34;validate.ts&#34;]
+    serialize[&#34;serialize.ts&lt;br/&gt;every response shape&#34;]
+    pricing[&#34;pricing.ts&lt;br/&gt;all money arithmetic&#34;]
+    outbox[&#34;outbox.ts&lt;br/&gt;webhook enqueue&#34;]
+    base[&#34;db, errors, ids, types, time,&lt;br/&gt;pagination, config, auth&#34;]
+  end
+  app -.-&gt;|discovers| modules
+  app --&gt; route
+  events --&gt;|seats/hold.ts| seats
+  events --&gt;|teams/store.ts| teams
+  orders --&gt;|promos/redeem.ts| promos
+  orders --&gt;|seats/hold.ts| seats
+  money --&gt;|orders/inventory.ts| orders
+  money --&gt;|seats/hold.ts| seats
+  promos --&gt;|events/schemas.ts| events
+  transfers --&gt;|identity/schemas.ts| identity
+  modules --&gt; route &amp; access &amp; validate &amp; serialize &amp; base
+  orders &amp; money &amp; promos --&gt; pricing
+  orders &amp; money &amp; door &amp; transfers --&gt; outbox
+  access &amp; route &amp; outbox --&gt; base
+```
+
+`seats/hold.ts` is the only writer of seat rows, `promos/redeem.ts` the only writer of redemptions, and `orders/inventory.ts` (`releaseUnits`) the only path freed stock takes to the waitlist; other modules call them instead of writing those tables. `seats` and `transfers` read access through their routes&#39; own holder and public checks, so they do not import `access.ts`.
+
+&#39;&#39;&#39;
+s=sub(s,anchor,mm+anchor)
+s=sub(s,&#34;| Scrypt from Node&#39;s standard library |&#34;,&#34;| The idempotency claim (insert the key, replay or 409 on a repeat, store the response) is written twice, in `src/modules/orders/create.ts` and `src/modules/money/refunds.ts`, not shared | Two copies of about 40 lines to keep in step; in exchange the order copy stays hand-tuned on the oversell hot path (its stored response is written in the same message as `COMMIT`), and a shared helper cannot change that path&#39;s lock timing | [ADR 0200](adr/0200-orders-locking-idempotency-expiry.md) |\n| Scrypt from Node&#39;s standard library |&#34;)
+open(p,&#39;w&#39;).write(s)
+EOF
+python3 scripts/docs_check.py</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-46-222Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-46-222Z" class="timestamp-link"><time datetime="2026-12-05T21:21:46.222Z" data-timestamp="2026-12-05T21:21:46.222Z">2026-12-05T21:21:46.222Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>docs ok
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-53-250Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-53-250Z" class="timestamp-link"><time datetime="2026-12-05T21:21:53.250Z" data-timestamp="2026-12-05T21:21:53.250Z">2026-12-05T21:21:53.250Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking the claim that seats and transfers don't import access.ts, which the graph seems to support. Next I want to verify whether the stored response really gets written in the same message as COMMIT, so I'm looking at the idempotency_keys update in create.ts against the sequence in ADR 0200.</p>
+<p>I'm reworking the wording so it says the claim and the stored response sit inside the hand-built transaction, and dropping the unverified "about 40 lines" figure. I'm also checking the module import edges against what each file actually imports, and changing the access edges to match the modules that really use it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-21-55-483Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-21-55-483Z" class="timestamp-link"><time datetime="2026-12-05T21:21:55.483Z" data-timestamp="2026-12-05T21:21:55.483Z">2026-12-05T21:21:55.483Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FCCkFUfEWMPHvoBhADBXDJ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Make module map edges exact</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+def sub(s,a,b):
+    assert s.count(a)==1,a; return s.replace(a,b)
+p=&#39;docs/ARCHITECTURE.md&#39;; s=open(p).read()
+s=sub(s,&#34;  modules --&gt; route &amp; access &amp; validate &amp; serialize &amp; base\n&#34;,&#34;  modules --&gt; route &amp; serialize &amp; base\n  identity &amp; teams &amp; events &amp; promos &amp; orders &amp; money &amp; door &amp; webhooks --&gt; access\n  identity &amp; teams &amp; events &amp; promos &amp; orders &amp; money &amp; door &amp; webhooks &amp; transfers --&gt; validate\n&#34;)
+s=sub(s,&#34;Two copies of about 40 lines to keep in step; in exchange the order copy stays hand-tuned on the oversell hot path (its stored response is written in the same message as `COMMIT`), and a shared helper cannot change that path&#39;s lock timing&#34;,&#34;Two copies of the same steps to keep in step; in exchange the order copy stays inside the hand-built transaction on the oversell hot path, which takes stock in the same message as `COMMIT`, and no shared helper can change that path&#39;s statements or lock timing&#34;)
+open(p,&#39;w&#39;).write(s)
+EOF
+git diff --stat</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-21-55-798Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-21-55-798Z" class="timestamp-link"><time datetime="2026-12-05T21:21:55.798Z" data-timestamp="2026-12-05T21:21:55.798Z">2026-12-05T21:21:55.798Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> DECISIONS.md         |  8 --------
+ README.md            | 23 +++++++++++++++++++++--
+ docs/ARCHITECTURE.md | 50 +++++++++++++++++++++++++++++++++++++++++++++++++-
+ docs/adr/README.md   |  1 +
+ 4 files changed, 71 insertions(+), 11 deletions(-)
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-00-684Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-00-684Z" class="timestamp-link"><time datetime="2026-12-05T21:22:00.684Z" data-timestamp="2026-12-05T21:22:00.684Z">2026-12-05T21:22:00.684Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm wondering whether I can actually render the mermaid diagram to check it, maybe with mmdc, though it probably isn't installed. On the syntax itself: the multi-target edge with "&amp;", the subgraph id used as an edge node, and the labels with slashes, dots, and <br/> all look valid for a flowchart. I'll skip installing the mermaid CLI since that's risky, but I could still check the rest by reading it over.</p>
+<p>Next I'll commit this set of structural changes, then move on to the ADR rewrites and read ADRs 0151 and 0201.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-00-708Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-00-708Z" class="timestamp-link"><time datetime="2026-12-05T21:22:00.708Z" data-timestamp="2026-12-05T21:22:00.708Z">2026-12-05T21:22:00.708Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014SnNSmJF99ghDSxnSyT5aH">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Commit and read ADR 0151</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; git commit -qam &#34;Docs: architecture review fixes: module import map, repo map, idempotency trade-off, current clause count, ADR 0353 indexed, duplicate decision rows and a stray ER line removed&#34; &amp;&amp; cat docs/adr/0151-events-teams-module.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-01-022Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-01-022Z" class="timestamp-link"><time datetime="2026-12-05T21:22:01.022Z" data-timestamp="2026-12-05T21:22:01.022Z">2026-12-05T21:22:01.022Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># 0151. Teams module: every tree, team membership and event team write locks the org row first and re-reads access under the lock
+
+## Status
+Accepted, 2026-12-05 13:20. Trigger: twist 1 (Addendum A, teams).
+
+## Context
+Addendum A adds seven team routes and an event `team_id`. Its rules depend on the whole tree at the moment of the write: &quot;Setting a parent that is the team itself or one of its descendants returns 400 `team_cycle`&quot;, &quot;Creating or moving a team so that any team would be deeper returns 400 `team_too_deep`&quot;, &quot;a lead can only add users who are already in a team of that subtree. Only an org owner can add a user to their first team, or remove a user from their last team&quot;, and &quot;Deleting a team with child teams or events returns 409 `team_not_empty`&quot;. Two concurrent moves can each pass a check alone and together build a cycle or a sixth level. A lead removed from a team a moment ago must not still act. The lead&#x27;s contract (ADR 0005) gives one policy module, `src/shared/access.ts`, with a stored `depth` checked 1 to 5, same-org foreign keys, and team changes serialised on the org row. This record says how the events lane builds on it and where it falls short.
+
+## Decision
+Modules touched by this lane:
+- New `src/modules/teams/`, found by `loadModules` through `index.ts` exporting `module`. `routes.ts` holds the seven routes. `tree.ts` holds the depth and cycle rules as pure functions over `orgTeams`. `store.ts` holds the SQL. The lead limits (`mayAddToTeam`, `mayRemoveFromTeam`) and `lockedOrgAccess` now live in `src/shared/access.ts` (moved in eab2365); this module first held the lead limits (see the gaps below).
+- `src/modules/events/`: `team_id` on create and PATCH. The routes move off `requireMember` and onto `orgAccess`, `requireVisibleEvent` and `visibleEventsSql`, the last one inside the org list query. `team_id` is added to `EVENT_COLUMNS` in `store.ts`. It is missing today, so `serializeEvent` always returns null for it.
+
+Request shape for every write that changes the tree, team memberships or an event&#x27;s team:
+1. Before the transaction, using the pool, in the order set by ambiguities.md &quot;Precedence on team routes&quot;: `orgAccess` (404); the path team in this org (404); the coarse 403 (`requireOrgOwner` for PATCH and DELETE of a team; `managesTeam(path team)` for both member routes; for POST teams, the caller must be an owner or `isLead`, because nothing else could succeed); then `parse()` (400).
+2. Inside `withTx`, the first statement is `SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE`. The next is `orgAccess(tx, ...)`, read again, and the path checks run again on that fresh read. The access read in step 1 happens before the lock, so it can be stale. Without the second read, a lead who was just removed from a team, or whose subtree was just moved, would still act. Every writer of `teams` and `team_memberships` takes this lock, and identity&#x27;s member removal already does (`changeMembership`). So the second read sees a tree that cannot change until commit.
+3. Then the body ids (404: `parent_team_id` not a team of this org; `user_id` not an org member), the body-dependent 403s, `team_cycle`, then `team_too_deep`, then the 409s, then the write.
+
+Tree rules (`tree.ts`), applied to `orgTeams(tx)` read under the lock:
+- Create: depth is `parent.depth + 1`, or 1 for a root. Above `TEAM_MAX_DEPTH` the answer is `team_too_deep`.
+- Move: if the new parent is in `subtreeIds(all, [teamId])`, which includes the team itself, the answer is `team_cycle`. This is checked first (B8). Otherwise `delta = newDepth - team.depth`, and if the deepest team in the subtree plus `delta` is above 5, the answer is `team_too_deep`. One statement rewrites the subtree: `UPDATE teams SET depth = depth + $delta, parent_team_id = CASE WHEN id = $team THEN $parent ELSE parent_team_id END WHERE org_id = $org AND id = ANY($subtree)`. It has to be one statement. `teams_root_depth` is checked on each row as it is written, so setting the parent and then the depth in two statements fails when a root is moved down. The depth CHECK is the backstop.
+- Delete: under the lock, `EXISTS` on child teams, or on events with that team in any status (B7), gives 409 `team_not_empty`. Otherwise the team is deleted, and its memberships go with it by cascade.
+
+Event `team_id` (`src/modules/events/`):
+- Create with `team_id` absent or null keeps today&#x27;s path, with no org lock. Create with a non-null `team_id` runs, in one transaction: the org row lock, `orgAccess(tx)`, the team in this org (404), `mayCreateEventInTeam` (403, B2), then the insert.
+- A PATCH whose body has the `team_id` key takes locks in this order: the org row `FOR NO KEY UPDATE`, then `orgAccess(tx)`, then `requireVisibleEvent(tx, access, id, &quot;FOR NO KEY UPDATE&quot;)` (404). Then come the time and body 400s, the new team in this org (404), `mayMoveEvent` only when the value differs from the current one (B4, 403), 409 `event_cancelled`, and the update. A PATCH without `team_id` takes only the event row lock, as in ADR 0150, and re-checks `seesEvent` on the locked row. Ordinary edits therefore never queue on the org row, which is on the p95 path.
+- The lock order everywhere is the org row, then the event row. Nothing takes them in the other order. Cancel (lane money) locks only the event row. The key-share lock its inserts take on the org row does not conflict with `FOR NO KEY UPDATE`. A team delete never locks event rows. Its foreign key check takes a key-share lock on referencing events, which does not conflict with an event&#x27;s `FOR NO KEY UPDATE`. So no lock cycle exists.
+
+Database errors become API errors, mapped in this lane, never 500. These cases cannot happen under the lock, so the mapping only stops a missed path from leaking a 500:
+- 23503 (foreign key violation) on `teams_parent_same_org` or `events_team_same_org` during a team delete: 409 `team_not_empty`.
+- 23503 on `events_team_same_org` during an event insert or update: 404.
+- 23503 on `teams_parent_same_org` during a team create or move: 404.
+- 23503 on `team_memberships_team` or `team_memberships_org_member` during a member insert: 404.
+- 23505 (unique violation) on `team_memberships_pkey`: 409 `already_member`.
+- 23514 (CHECK violation) on the depth CHECK: 400 `team_too_deep`.
+- An id in a body that contains NUL is 404 before any query (events.needs.md N2).
+
+## Gaps found in the boundary
+- G1. `access.ts` has no lead add or remove limits. Deciding them means reading another user&#x27;s `team_memberships`, which is a permission read, so they belong in `src/shared/access.ts` (lead-owned), for example `mayAddTeamMember(a, target, teamId, teams)` and `mayRemoveTeamMember(a, target, teamId)`. Until then, `src/shared/access.ts` (`mayAddToTeam`, `mayRemoveFromTeam`; first held in a teams-module file, moved by the lead in eab2365) builds them only on exported primitives:
+  - `orgAccess(tx, orgId, targetUserId)` gives the target&#x27;s teams, and its 404 is exactly the body-id 404 for a user who is not a member.
+  - Add, for a caller who is not an owner: the target must already be in some team in the subtrees (`subtreeIds`) of those caller lead teams whose subtree contains the path team. Otherwise 403. A target in no team is the &quot;first team&quot; 403. `already_member` is checked after that.
+  - Remove: a target not in the team is 404. Then, for a caller who is not an owner, a target with exactly one team in the org is 403, the caller included.
+  
+  This was filed in `tasks/events.needs.md` and is resolved: the lead landed the shared functions in eab2365 and removed the module&#x27;s copy.
+- G2. There is no access read under the lock. The org row lock statement and the second `orgAccess` read are copied by each writer: identity has its own copy, and teams and events each get one. One shared `lockedOrgAccess(tx, orgId, userId)` in `access.ts` would make the stale read impossible. Until then, the lane keeps a local function built on `orgAccess`.
+- G3. `orgAccess` reads `team_memberships` and `teams` in two statements. On the pool, the two reads can fall on either side of a concurrent move. Read routes accept this (&quot;access is decided per request from committed rows&quot;). Writes avoid it with the second read under the lock.
+- G4. Spec gap, for the lead to add to ambiguities.md: B7 decides that &quot;only moving the events off (owner PATCH) empties the team&quot;, but v1 answers any PATCH on a cancelled event with 409 `event_cancelled`, which would leave a team holding a cancelled event undeletable. Decision: a PATCH whose only field is `team_id` is a team move, not an edit, and is allowed on a cancelled event (with the same move rules). Any other field on a cancelled event is still 409 `event_cancelled`, so the v1 clause holds for every edit it describes.
+- G5. &quot;A team of that subtree&quot; is read as the subtree of the caller&#x27;s lead team that contains the path team, not any team the caller leads. This also goes to the lead for ambiguities.md.
+- G6. ADR 0005 and the contract say RESTRICT on `events.team_id`. The migration declares no action, so the default NO ACTION applies. The constraint is not deferrable, so the behaviour is the same here. This is noted so nobody changes the constraint believing it is a fix.
+
+## Alternatives rejected
+- SERIALIZABLE isolation for tree writes: under contention `withTx` gives up after five retries and returns 500, and every check would still need to read the whole tree.
+- Locking only the team rows involved: a cycle or depth check depends on teams outside the moved subtree, which a concurrent move can change.
+- Locking the org row on every event PATCH: unrelated edits would serialise org-wide on the p95 path.
+- Relying on the foreign keys alone for a delete racing a move: the data stays consistent, but the permission and tree checks would run against a tree that is still changing.
+
+## Consequences
+For one org, team writes and event team moves run one at a time. That is cheap at the sizes the spec describes. Each such write reads the org&#x27;s team list twice. Ordinary event edits are unaffected. When the lead adds G1 and G2 to `access.ts`, the lane-local copies go. Revisit if one org holds thousands of teams (ADR 0005).
+
+## Held by
+`tests/unit/teams/tree.test.ts` (depth 5 and 6 on create and move, cycle on self and deep descendant, cycle before depth), `tests/db/teams/races.test.ts` (concurrent moves: exactly one wins; delete against an event moving in; adding a team member while the org removes them; two leads removing a user&#x27;s last two teams), `tests/db/teams/routes.test.ts`, `tests/db/events/routes.test.ts` (`team_id`), the CHECK and foreign keys in `db/migrations/002_teams.sql`, conformance C-572 to C-683.
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-03-452Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-03-452Z" class="timestamp-link"><time datetime="2026-12-05T21:22:03.452Z" data-timestamp="2026-12-05T21:22:03.452Z">2026-12-05T21:22:03.452Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I need to check whether lockedOrgAccess has made it into access.ts yet, and where G2 stands. The EVENT_COLUMNS note about a missing team_id looks outdated, so I'll verify that too.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-04-327Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-04-327Z" class="timestamp-link"><time datetime="2026-12-05T21:22:04.327Z" data-timestamp="2026-12-05T21:22:04.327Z">2026-12-05T21:22:04.327Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01TSF1ckuLYnFVnAsgjcQNWM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Verify ADR 0151 claims; read ADR 0201</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; grep -n &#34;export.*function \(lockedOrgAccess\|mayAddToTeam\|mayRemoveFromTeam\|mayCreateEventInTeam\|mayMoveEvent\)&#34; src/shared/access.ts; grep -rln &#34;lockedOrgAccess&#34; src/modules | head; grep -n &#34;team_id&#34; src/modules/events/store.ts | head -3; cat docs/adr/0201-orders-addendum-b.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-04-591Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-04-591Z" class="timestamp-link"><time datetime="2026-12-05T21:22:04.591Z" data-timestamp="2026-12-05T21:22:04.591Z">2026-12-05T21:22:04.591Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>144:export function mayCreateEventInTeam(a: OrgAccess, teamId: string | null): boolean {
+149:export function mayMoveEvent(a: OrgAccess, from: string | null, to: string | null): boolean {
+158:export async function lockedOrgAccess(tx: Queryable, orgId: string, userId: string): Promise&lt;OrgAccess&gt; {
+168:export function mayAddToTeam(a: OrgAccess, target: OrgAccess, teamId: string, teams: readonly Pick&lt;TeamRow, &quot;id&quot; | &quot;parent_team_id&quot;&gt;[]): boolean {
+180:export function mayRemoveFromTeam(a: OrgAccess, target: OrgAccess): boolean {
+src/modules/teams/routes.ts
+src/modules/events/routes.ts
+11:  cover_content_type, team_id, tax_rate_bps, created_at, updated_at`;
+35:    `INSERT INTO events (id, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, team_id, tax_rate_bps)
+46:       ends_at = $8, team_id = $9, tax_rate_bps = $10, updated_at = now()
+# 0201. Orders under Addendum B: promo and seat orders lock their ticket types first, codes follow the caller&#x27;s email
+
+## Status
+Accepted, 2026-12-05 14:23 (written by a fresh-context reviewer of the orders code; accepted by the orders lane once the tests below existed). Trigger: twist 2 (Addendum B, promo codes, fees and tax, reserved seats, transfers).
+
+## Context
+Addendum B adds two new row locks to order creation, both with counters: &quot;`max_redemptions` must never be exceeded, and a user must never redeem a code twice, even when many orders with the same code arrive at once&quot;, and seats taken &quot;all or nothing&quot; by `holdSeats` in `src/modules/seats/hold.ts`. The contract fixes the lock order as &quot;event row, ticket type rows by id, promo row, seat rows by `lower(label)`&quot;. ADR 0200 does not lock the ticket type rows on the create path: `takeAndCommitSql` in `src/modules/orders/create.ts` takes them in its final `UPDATE ... ; COMMIT`. A promo or seat lock taken after the order insert therefore comes before the type lock, the reverse of every path that goes through `releaseHolds` in `src/modules/orders/inventory.ts` (types `FOR NO KEY UPDATE`, then `releaseRedemptions` locks the promo row, then `releaseOrderSeats`). One concrete cycle: create T1 holds promo P from `findUsablePromo` and waits in its final UPDATE on type X; a cancel or the expiry sweeper T2 holds X and waits on P in `releaseRedemptions`. Postgres breaks it after `deadlock_timeout` and `runCreate` retries, which is a one-second stall on the p95 path and is frequent with one hot code. Code visibility changes too: &quot;`GET /api/orders/{orderId}` and `GET /api/me/orders` still show the buyer every ticket of their order, but without `code` for tickets someone else now holds.&quot;
+
+## Decision
+- **Touch points.** Only `src/modules/orders/` changes. `create.ts` (body, checks, pricing, promo and seat seams, stored response), `rules.ts` (`Line`, `mergeLines`, `orderRequestHash`), `store.ts` (`ticketsJson`, `issueTickets` already copies seats and money), `expiry.ts` (`reclaimDueHolds` also reclaims due orders that hold the same code), `reads.ts` and `payment.ts` (callers of `ticketsJson`). The seams are used as the lead fixed them: `findUsablePromo`, `promoCovers` and `claimRedemption` in `src/modules/promos/redeem.ts`; `seatLabelsByType` and `holdSeats` in `src/modules/seats/hold.ts`; `priceTicket` and `sumOrderMoney` in `src/shared/pricing.ts`; `serializeTicketFor` in `src/shared/serialize.ts`. No module boundary moves.
+- **Two create paths, one lock order.** An order with a `promo_code` or any seated line calls `lockTicketTypes` (all its types, `ORDER BY id`, `FOR NO KEY UPDATE`) right after `checkOrder` and before `findUsablePromo`, so it locks event, types, promo, seats in the documented order; its final `takeAndCommitSql` UPDATE re-touches rows it already holds. A plain quantity order keeps the ADR 0200 fast path unchanged. The slow path (`reclaim`) already locks types first in `reclaimDueHolds`. `releaseHolds` stays the single place a pending order dies and stays types, promo, seats.
+- **Error order (D5).** 400s from `checkOrder` (unknown type, quantity versus seats, unknown label, `max_per_order` counting seats), then 400 `invalid_promo_code`, then `sales_closed`, then `promo_code_already_used` and `promo_code_exhausted` from `claimRedemption`, then `seat_unavailable` from `holdSeats`, then `sold_out` at commit.
+- **Seated lines are quantity lines.** `Line` is `{ticket_type_id, quantity, seats: string[] | null}`. `mergeLines` merges lines per type, concatenates labels in request order, rejects a type sent both ways or a label twice ignoring case (400), and sets `quantity = seats.length`. So `checkMaxPerOrder`, pricing and the counter UPDATE need no seat branch, and `ticket_types_no_oversell` still backs seated types.
+- **Idempotency hash** is `[event id, lines, code]`: a seated line as its labels lower-cased and sorted, a quantity line as its count, the code upper-cased or null (omitted and null are the same body). The code is checked against `PROMO_CODE_SHAPE` (400 `invalid_promo_code`) before hashing. JavaScript `toUpperCase` is Unicode-aware (`&quot;ſummer&quot;` becomes `&quot;SUMMER&quot;`), so without the check a code that can never match would hash equal to a real one and replay its 201.
+- **Codes.** `ticketsJson(tickets, callerEmail)` replaces `ticketsJson(tickets, withCode)` and calls `serializeTicketFor`, so there is no flag for any caller to set to true. Creation, payment, order detail and `GET /api/me/orders` all pass the caller&#x27;s email; an owner or staff member reading an order gets a code only on a ticket they hold. `listMyTickets` should use `serializeTicketFor` as well, so the orders module never imports `serializeTicket`.
+- **Stored response.** The idempotent 201 is stored with its codes and replayed as stored (&quot;Decided without asking&quot;, Code visibility). The key is scoped to the user who held every ticket at that moment, and a transfer &quot;issues a new code ... The old code stops working at once&quot;, so a replayed old code admits nobody.
+
+## Alternatives rejected
+- Locking the type rows on every create: correct, but it brings back the hot row held across round trips that ADR 0200 measured at 210 orders/s (23 with synchronous commit) against 451.
+- Leaving promo and seat locks before the deferred counter UPDATE: the promo cycle above. Seats alone have no cycle today (create locks only `available` seats, releases lock only `held` or `sold` ones, `holdNextSeat` uses `SKIP LOCKED`), but that relies on seats-lane internals the lock order does not state.
+- Moving the promo counter into the final message after the type UPDATE (no promo row lock before it): keeps the fast path for promo orders, but changes the promos seam and the D5 order (`sold_out` would beat `promo_code_exhausted`). Kept as the fallback if the load gate shows promo orders hurting p95.
+- A separate seat line type with no `quantity`: every check and the counter UPDATE would branch on it.
+- Re-rendering tickets on replay through `serializeTicketFor`: the replay would differ from the first response and add queries to the hot path.
+
+## Consequences
+Promo and seat orders on one ticket type serialize on its row for their whole transaction; plain orders on that type queue behind them for that long. Correctness under concurrency rests on the documented order alone. Requests to the lead: state the two create paths in the contract&#x27;s lock-order line (the `findUsablePromo` comment &quot;after the ticket type rows are locked&quot; then holds); add a lint rule that only `src/modules/door/checkin.ts` and `src/shared/serialize.ts` use `serializeTicket`. Revisit if the load gate regresses with promo or seat traffic. Open, predates this twist: the `takeAndCommitSql` UPDATE locks multi-type rows in plan order, not by id; worth a test with two types.
+
+## Held by
+`tests/db/orders/addendum-b.test.ts` (pricing and sums, free only at total 0, body errors, seats held then sold, `seat_unavailable` rolls back seat and redemption, cancel and expiry release the code, k-of-N and one-user-N-keys promo races, overlapping seat race, holder-only codes in order detail and my orders, seated waitlist promotion with no promo), `tests/unit/orders/rules.test.ts` (merge of seated lines, hash ignores label order and code case, sees an added code), `tests/db/orders/create.test.ts` (oversell and same-key races). Event cancel releasing the code is lane money&#x27;s path through `releaseHolds`; its test lands with it.
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-06-793Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-06-793Z" class="timestamp-link"><time datetime="2026-12-05T21:22:06.793Z" data-timestamp="2026-12-05T21:22:06.793Z">2026-12-05T21:22:06.793Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I need to turn both documents into short ADRs covering status, context, decision, rejected alternatives, consequences, and who holds the decision, aiming for roughly 400 to 500 words for the one-page version while keeping every fact intact.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-27-817Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-27-817Z" class="timestamp-link"><time datetime="2026-12-05T21:22:27.817Z" data-timestamp="2026-12-05T21:22:27.817Z">2026-12-05T21:22:27.817Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012C79t3HFsZdQrb8D6XNQc9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Rewrite ADRs 0151 and 0201 to one page</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; cat &gt; docs/adr/0151-events-teams-module.md &lt;&lt;&#39;EOF&#39;
+# 0151. Teams module: every tree, team membership and event team write locks the org row first and re-reads access under the lock
+
+## Status
+Accepted, 2026-12-05 13:20. Trigger: twist 1 (Addendum A, teams). Builds on [0005](0005-lead-teams-access-policy.md).
+
+## Context
+Addendum A&#39;s rules depend on the whole team tree at the moment of a write: no cycles (`team_cycle`), at most 5 levels (`team_too_deep`), a lead may add only users already in their subtree, only an owner may add someone&#39;s first team or remove their last, and a team with child teams or events cannot be deleted (`team_not_empty`). Two concurrent moves can each pass these checks alone and together build a cycle or a sixth level. A lead removed from a team a moment ago must not still act on it. Permission was read once, on the pool, before the transaction, so it could be stale by the time the write ran.
+
+## Decision
+- **One lock and a second read.** Every write to `teams`, `team_memberships` or an event&#39;s `team_id` first takes the org row `FOR NO KEY UPDATE`, then re-reads the caller&#39;s access under that lock (`lockedOrgAccess` in `src/shared/access.ts`) and repeats its checks on the fresh read. Every writer of those tables takes the same lock, so the tree cannot change until commit.
+- **Check order.** 404 (org, then the path team), the coarse 403, 400 for the body; then, under the lock: body ids (404), body-dependent 403s, `team_cycle` before `team_too_deep` (B8), the 409s, the write.
+- **Tree rules are pure functions** in `src/modules/teams/tree.ts` over the org&#39;s teams read under the lock. A move rewrites the whole subtree&#39;s depth and the parent in one `UPDATE`, because `teams_root_depth` is checked per row. The depth `CHECK` is the backstop.
+- **Lead limits live in the shared policy** (`mayAddToTeam`, `mayRemoveFromTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`), not in the module, because they read other users&#39; memberships.
+- **Event edits stay off the org lock.** Only an event create or `PATCH` that carries a non-null `team_id` takes the org lock; ordinary edits lock only the event row, as in [0150](0150-events-local-time-resolution.md), so they do not queue org-wide on the p95 path. A `PATCH` whose only field is `team_id` is a team move and is allowed on a cancelled event, so a team holding only cancelled events can still be emptied (B7).
+- **Lock order** is always the org row, then the event row. Database errors that the lock makes impossible (foreign key, unique and depth violations) are still mapped to the API&#39;s 404, 409 or 400, never 500.
+
+## Alternatives rejected
+- SERIALIZABLE isolation for tree writes: under contention the retries run out and the answer is 500, and every check still reads the whole tree.
+- Locking only the team rows involved: a cycle or depth check depends on teams outside the moved subtree.
+- Locking the org row on every event `PATCH`: unrelated edits would serialise org-wide.
+
+## Consequences
+Team writes and event team moves in one org run one at a time, which is cheap at the sizes the spec describes; each reads the org&#39;s team list twice. Ordinary event edits are unaffected. Revisit if one org holds thousands of teams.
+
+## Held by
+`tests/unit/teams/tree.test.ts`, `tests/db/teams/races.test.ts` (concurrent moves, delete against an event moving in, member add against org removal, two leads removing a user&#39;s last two teams), `tests/db/teams/routes.test.ts`, `tests/db/events/routes.test.ts`, the constraints in `db/migrations/002_teams.sql`, conformance C-572 to C-683.
+EOF
+cat &gt; docs/adr/0201-orders-addendum-b.md &lt;&lt;&#39;EOF&#39;
+# 0201. Orders under Addendum B: promo and seat orders lock their ticket types first; ticket codes follow the caller&#39;s email
+
+## Status
+Accepted, 2026-12-05 14:23. Trigger: twist 2 (Addendum B, promo codes, fees and tax, reserved seats, transfers). Builds on [0200](0200-orders-locking-idempotency-expiry.md).
+
+## Context
+Addendum B adds two locked counters to order creation: a promo code must never pass `max_redemptions` or be used twice by one buyer, and seats are taken all or nothing. The contract&#39;s lock order is event, ticket types by id, promo row, seats by label. ADR 0200&#39;s fast path takes the ticket type rows only in its last statement, sent with `COMMIT`. Locking a promo row before that reverses the order every release path uses (types, then promo, then seats), so an order creation and an expiry or cancel touching the same code deadlock, which Postgres breaks after a one-second stall. Addendum B also moves a ticket&#39;s code to whoever holds it after a transfer.
+
+## Decision
+- **Two create paths, one lock order.** An order with a `promo_code` or any seated line locks all its ticket types (`ORDER BY id`, `FOR NO KEY UPDATE`) before it touches the promo row or seats. A plain quantity order keeps the ADR 0200 fast path unchanged.
+- **Error order (D5, confirmed by the organizer).** Body 400s, then `invalid_promo_code`, then `sales_closed`, `promo_code_already_used`, `promo_code_exhausted`, `seat_unavailable`, and `sold_out` at commit.
+- **A seated line is a quantity line.** Lines of one type are merged, the labels kept in request order and `quantity = seats.length`, so `max_per_order`, pricing and `ticket_types_no_oversell` need no seat branch.
+- **Idempotency hash** covers the event, each line (seat labels lower-cased and sorted) and the code upper-cased. The code is checked against the code format before hashing, because Unicode upper-casing could make a string that never matches hash equal to a real code.
+- **Codes follow the holder.** Every order response renders tickets through `serializeTicketFor(ticket, callerEmail)`, which includes a code only when the caller holds that ticket; no caller can pass a flag to force it. An idempotent replay returns the stored response; a code in it that a transfer has since replaced no longer admits anyone.
+
+## Alternatives rejected
+- Locking ticket types on every order: it brings back the hot row held across round trips that ADR 0200 measured at 210 orders/s against 451.
+- Moving the promo counter into the final statement: it keeps the fast path, but `sold_out` would then beat `promo_code_exhausted`, against D5. Kept as the fallback if the load gate shows promo orders hurting p95.
+- Re-rendering tickets on replay: the replay would differ from the first response and add queries to the hot path.
+
+## Consequences
+Promo and seat orders on one ticket type serialise on its row for their whole transaction, and plain orders on that type queue behind them for that long. Correctness under concurrency rests on the one documented lock order.
+
+## Held by
+`tests/db/orders/addendum-b.test.ts` (pricing, free only at total 0, seats held then sold, `seat_unavailable` rolls back seat and redemption, promo races, overlapping seat race, holder-only codes), `tests/unit/orders/rules.test.ts` (seated line merge, hash), `tests/db/orders/create.test.ts` (oversell and same-key races).
+EOF
+wc -w docs/adr/0151-*.md docs/adr/0201-*.md; grep -n -i &#34;read these\|## lead&#34; docs/adr/README.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-28-822Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-28-822Z" class="timestamp-link"><time datetime="2026-12-05T21:22:28.822Z" data-timestamp="2026-12-05T21:22:28.822Z">2026-12-05T21:22:28.822Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>     562 docs/adr/0151-events-teams-module.md
+     520 docs/adr/0201-orders-addendum-b.md
+    1082 total
+7:## lead
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-32-623Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-32-623Z" class="timestamp-link"><time datetime="2026-12-05T21:22:32.623Z" data-timestamp="2026-12-05T21:22:32.623Z">2026-12-05T21:22:32.623Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking the claim about which requests take the org lock: the original code locks on any PATCH whose body includes the team_id key, even when it's null, so my wording needs to say that. The order of checks is org 404, then the path team 404, then the coarse 403, then the body parse 400, which matches what I had.</p>
+<p>I'm picking five of the files to read: 0002, 0200, 0003, 0005, and 0350, with 0006 as a possible alternate.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-36-073Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-36-073Z" class="timestamp-link"><time datetime="2026-12-05T21:22:36.073Z" data-timestamp="2026-12-05T21:22:36.073Z">2026-12-05T21:22:36.073Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NsCwU5ctNhgnXKaqsk8xN3">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Fix wording, add read-first line, commit</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+def sub(s,a,b):
+    assert s.count(a)==1,a; return s.replace(a,b)
+p=&#39;docs/adr/0151-events-teams-module.md&#39;; s=open(p).read()
+s=sub(s,&#34;Only an event create or `PATCH` that carries a non-null `team_id` takes the org lock;&#34;,&#34;Only an event create with a non-null `team_id`, or a `PATCH` that carries `team_id`, takes the org lock;&#34;)
+open(p,&#39;w&#39;).write(s)
+p=&#39;docs/adr/README.md&#39;; s=open(p).read()
+s=sub(s,&#34;One table per lane, kept by the lead.&#34;,&#34;Read these five first: [0002](0002-lead-inventory-counters.md) (why overselling cannot happen), [0200](0200-orders-locking-idempotency-expiry.md) (the order hot path, idempotency and expiry), [0003](0003-lead-default-deny-and-precedence.md) (default-deny routing and the error order), [0005](0005-lead-teams-access-policy.md) (the one access policy) and [0350](0350-webhooks-delivery-and-ssrf.md) (webhook delivery and SSRF).\n\nOne table per lane, kept by the lead.&#34;)
+open(p,&#39;w&#39;).write(s)
+EOF
+python3 scripts/docs_check.py &amp;&amp; git add -A docs &amp;&amp; git commit -qm &#34;Docs: ADRs 0151 and 0201 cut to decision, context and consequences; the ADR index names five records to read first&#34; &amp;&amp; git log --oneline -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-37-578Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-37-578Z" class="timestamp-link"><time datetime="2026-12-05T21:22:37.578Z" data-timestamp="2026-12-05T21:22:37.578Z">2026-12-05T21:22:37.578Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>docs ok
+ed77d4b Docs: ADRs 0151 and 0201 cut to decision, context and consequences; the ADR index names five records to read first
+326178d Docs: architecture review fixes: module import map, repo map, idempotency trade-off, current clause count, ADR 0353 indexed, duplicate decision rows and a stray ER line removed
+963c068 Teams: on team member DELETE the lead&#x27;s last-team 403 comes before the body 400 (follow-up T3)
+Shell cwd was reset to ~/Developer/projects/gatehouse</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-41-835Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-41-835Z" class="timestamp-link"><time datetime="2026-12-05T21:22:41.835Z" data-timestamp="2026-12-05T21:22:41.835Z">2026-12-05T21:22:41.835Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm checking that the mermaid module map renders, so I'm wondering whether I can run it with npx or whether the package is already in node_modules, though it probably isn't. Loading mermaid from a CDN in the browser is an option, but I'm weighing whether fetching and running code from there is acceptable, and I lean toward skipping it since the syntax looks standard. One thing still bothers me: the subgraph id.</p>
+<p>The subgraph id <code>modules</code> is used in both edges, and those edges are supported. The quoted "shared" label with parentheses should be fine too. The 0201 decision already has its ADR link, so that's settled and I can wrap up.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-41-979Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-41-979Z" class="timestamp-link"><time datetime="2026-12-05T21:22:41.979Z" data-timestamp="2026-12-05T21:22:41.979Z">2026-12-05T21:22:41.979Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01911s8agFW7tgpi1jgKDagK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Land architecture review fixes</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/docs &amp;&amp; scripts/land.sh &gt; /private/tmp/claude-501/s/436377377258/scratchpad/land.log 2&gt;&amp;1; echo &#34;exit $?&#34;; tail -2 /private/tmp/claude-501/s/436377377258/scratchpad/land.log</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-42-293Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-42-293Z" class="timestamp-link"><time datetime="2026-12-05T21:22:42.293Z" data-timestamp="2026-12-05T21:22:42.293Z">2026-12-05T21:22:42.293Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bygzri7qe. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse/8a681fa8-c301-4a4d-bb8f-dc7915a3837e/tasks/bygzri7qe.output. You will be notified when it completes — do not poll that file or sleep while waiting. Read the file only if the user asks for progress, or if you need a line it prints before you can go on, such as a server&#x27;s ready line or port.
+Session cwd remains ~/Developer/projects/gatehouse; directory changes made by the backgrounded command do not apply to subsequent commands.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-45-496Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-45-496Z" class="timestamp-link"><time datetime="2026-12-05T21:22:45.496Z" data-timestamp="2026-12-05T21:22:45.496Z">2026-12-05T21:22:45.496Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_011Xr7FN4hjAQPsVktj3HAkC"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__update_progress_checklist</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;text&#34;: &#34;Docs: Pierre credit, Addendum B and architecture review\n\n✓ Credit every organizer answer to Pierre in DECISIONS and SECURITY\n✓ Addendum B docs: SPEC-CHANGES, DECISIONS, README, ARCHITECTURE, SECURITY\n✓ Record Pierre&#39;s 4:02 PM Addendum B answers in DECISIONS\n✓ Architecture review fixes: README limitations and clause count, repo map, module import map, deduped DECISIONS, ADR 0353 indexed, ER stray line, ADRs 0151 and 0201 cut to one page, read-first line, idempotency trade-off\n✱ Landing the review fixes through land.sh\n○ Final pass when called: fresh load numbers, demo rerun, strict docs check&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-22-45-696Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-22-45-696Z" class="timestamp-link"><time datetime="2026-12-05T21:22:45.696Z" data-timestamp="2026-12-05T21:22:45.696Z">2026-12-05T21:22:45.696Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01MViGBhqHRwfkS3f26TMxAy"><div class="tool-header"><span class="tool-icon">⚙</span> mcp__hearthbot__no_reply_needed</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;reason&#34;: &#34;nothing_to_add&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-46-262Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-46-262Z" class="timestamp-link"><time datetime="2026-12-05T21:22:46.262Z" data-timestamp="2026-12-05T21:22:46.262Z">2026-12-05T21:22:46.262Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Status updated.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-22-46-553Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-22-46-553Z" class="timestamp-link"><time datetime="2026-12-05T21:22:46.553Z" data-timestamp="2026-12-05T21:22:46.553Z">2026-12-05T21:22:46.553Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Acknowledged — no reply sent.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-004.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<a href="page-002.html">2</a>
+<a href="page-003.html">3</a>
+<a href="page-004.html">4</a>
+<span class="current">5</span>
+<a href="page-006.html">6</a>
+<a href="page-007.html">7</a>
+<a href="page-006.html">Next &rarr;</a>
+</div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

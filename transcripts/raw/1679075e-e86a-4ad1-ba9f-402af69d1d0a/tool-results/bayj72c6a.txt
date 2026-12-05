@@ -1,0 +1,300 @@
+## Overview / Rules
+C-001 ops Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`.
+## Overview / Submission
+C-002 ops `docker compose up` from the repo root starts everything.
+C-003 ops No other setup steps.
+C-004 ops `README.md` covers the architecture, how to run your tests, and known limitations. [architecture]
+C-005 ops `README.md` covers the architecture, how to run your tests, and known limitations. [how to run tests]
+C-006 ops `README.md` covers the architecture, how to run your tests, and known limitations. [known limitations]
+C-007 ops `HARNESS.md` describes your agent setup and where your harness files live in the repo. [agent setup]
+C-008 ops `HARNESS.md` describes your agent setup and where your harness files live in the repo. [harness file locations]
+C-009 ops Include those files.
+C-010 ops `DECISIONS.md` lists the judgment calls you made where the spec was silent.
+## Runtime contract
+C-011 ops The API listens on `http://localhost:8080`
+C-012 beh every route below is under `/api`
+C-013 beh `GET /api/health` returns `200 {"status":"ok"}` once the app is ready. [status 200]
+C-014 beh `GET /api/health` returns `200 {"status":"ok"}` once the app is ready. [body status ok]
+C-015 ops It must be ready within 60 seconds of `docker compose up`. [ready after compose up with no other step]
+C-016 ops It must be ready within 60 seconds of `docker compose up`. [deadline 60 seconds]
+C-017 ops Data persists across `docker compose restart`.
+C-018 ops Tests reset state by running `docker compose down -v` followed by `up`.
+C-019 beh Requests and responses are JSON (`application/json`) unless a route says otherwise. [requests accepted as JSON]
+C-020 beh Requests and responses are JSON (`application/json`) unless a route says otherwise. [responses are application/json]
+C-021 con All money is in integer cents.
+C-022 con All timestamps in responses are UTC ISO 8601 with a `Z` suffix. [ISO 8601 format]
+C-023 con All timestamps in responses are UTC ISO 8601 with a `Z` suffix. [UTC with Z suffix]
+C-024 con IDs are opaque strings.
+C-025 sec Clients must not be able to guess other resources' IDs.
+C-026 beh Authenticated requests send `Authorization: Bearer <token>`.
+## Runtime contract / Environment variables
+C-027 ops set these defaults in `docker-compose.yml`
+C-028 ops | `ORDER_HOLD_SECONDS` | `600` | How long a pending order holds inventory | [variable read by the app]
+C-029 ops | `ORDER_HOLD_SECONDS` | `600` | How long a pending order holds inventory | [default 600]
+C-030 ops | `WEBHOOK_RETRY_BASE_SECONDS` | `2` | Base delay for webhook retry backoff | [variable read by the app]
+C-031 ops | `WEBHOOK_RETRY_BASE_SECONDS` | `2` | Base delay for webhook retry backoff | [default 2]
+C-032 ops | `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) | [variable read by the app]
+C-033 ops | `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) | [default empty]
+C-034 ops | `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) | [comma-separated list]
+## Runtime contract / Error format
+C-035 err Every non-2xx response has this body:
+C-036 err {"error": {"code": "sold_out", "message": "Human-readable detail"}} [error.code string]
+C-037 err {"error": {"code": "sold_out", "message": "Human-readable detail"}} [error.message string]
+C-038 err | 400 | Invalid input |
+C-039 err | 401 | Missing, invalid or expired token | [missing token]
+C-040 err | 401 | Missing, invalid or expired token | [invalid token]
+C-041 err | 401 | Missing, invalid or expired token | [expired token]
+C-042 err | 402 | Payment failed |
+C-043 err | 403 | Authenticated and allowed to see the resource, but not allowed to perform this action |
+C-044 err | 404 | Resource doesn't exist, **or** the caller isn't allowed to see it | [resource doesn't exist]
+C-045 err | 404 | Resource doesn't exist, **or** the caller isn't allowed to see it | [caller isn't allowed to see it]
+C-046 err | 409 | State conflict |
+C-047 err | 413 | Request or upload too large |
+C-048 err | 429 | Rate limited |
+C-049 sec Never reveal that another tenant's resource exists.
+C-050 sec Cross-tenant access is always a 404, never a 403.
+C-051 err When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409. [401 before 404]
+C-052 err When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409. [404 before 403]
+C-053 err When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409. [403 before 400]
+C-054 err When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409. [400 before 409]
+## Runtime contract / Error codes
+C-055 err Use exactly these codes.
+C-056 err | 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` | [validation_error]
+C-057 err | 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` | [invalid_local_time]
+C-058 err | 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` | [invalid_card]
+C-059 err | 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` | [max_per_order_exceeded]
+C-060 err | 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` | [unsupported_media_type]
+C-061 err | 401 | `unauthenticated` |
+C-062 err | 402 | `payment_declined` |
+C-063 err | 403 | `forbidden` |
+C-064 err | 404 | `not_found` |
+C-065 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [email_taken]
+C-066 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [slug_taken]
+C-067 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [already_member]
+C-068 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [last_owner]
+C-069 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [no_ticket_types]
+C-070 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [event_cancelled]
+C-071 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [quantity_below_sold]
+C-072 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [sold_out]
+C-073 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [sales_closed]
+C-074 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [idempotency_conflict]
+C-075 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [invalid_order_state]
+C-076 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [already_refunded]
+C-077 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [ticket_checked_in]
+C-078 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [not_sold_out]
+C-079 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [already_on_waitlist]
+C-080 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [already_checked_in]
+C-081 err | 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_c [ticket_void]
+C-082 err | 413 | `payload_too_large` |
+C-083 err | 429 | `rate_limited` |
+C-084 err Any 400 without a more specific code above is `validation_error`.
+## Runtime contract / Pagination
+C-085 beh Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=` [limit parameter accepted]
+C-086 beh Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=` [default limit 50]
+C-087 beh Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=` [max limit 100]
+C-088 beh Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=` [cursor parameter accepted]
+C-089 beh returns `{"items": [...], "next_cursor": "..." | null}` [items array]
+C-090 beh returns `{"items": [...], "next_cursor": "..." | null}` [next_cursor string when more items remain]
+C-091 beh returns `{"items": [...], "next_cursor": "..." | null}` [next_cursor null on the last page]
+C-092 beh Items come back oldest first.
+C-093 beh A `limit` over 100 is treated as 100.
+C-094 err A `limit` under 1, or a cursor the server didn't issue, returns 400. [limit under 1]
+C-095 err A `limit` under 1, or a cursor the server didn't issue, returns 400. [cursor not issued by the server]
+## Domain model and roles
+C-096 beh Any user can create an organization.
+C-097 con Within an org, a user has exactly one role: **owner** or **staff**. [exactly one role per user per org]
+C-098 con Within an org, a user has exactly one role: **owner** or **staff**. [role values owner and staff]
+C-099 beh Anyone who is not a member is a plain **attendee** from that org's point of view.
+C-100 con | User | id, email (unique, case-insensitive), name, password hash | [fields id, email, name]
+C-101 con | User | id, email (unique, case-insensitive), name, password hash | [email unique]
+C-102 con | User | id, email (unique, case-insensitive), name, password hash | [email unique case-insensitively]
+C-103 con | Organization | id, name, slug (unique) | [fields id, name, slug]
+C-104 con | Organization | id, name, slug (unique) | [slug unique]
+C-105 con | Membership | org, user, role (`owner` or `staff`) |
+C-106 con | Event | id, org, title, description, timezone, starts\_at, ends\_at, status (`draft`, `published`, `cancelled`), cover image | [fields]
+C-107 con | Event | id, org, title, description, timezone, starts\_at, ends\_at, status (`draft`, `published`, `cancelled`), cover image | [status values draft, published, cancelled]
+C-108 con | Ticket type | id, event, name, price\_cents, quantity, max\_per\_order, sales\_start, sales\_end |
+C-109 con | Order | id, user, event, items, total\_cents, status, expires\_at, idempotency key |
+C-110 con | Ticket | id, order, ticket type, holder email, code, status (`valid`, `void`, `checked_in`) | [fields]
+C-111 con | Ticket | id, order, ticket type, holder email, code, status (`valid`, `void`, `checked_in`) | [status values valid, void, checked_in]
+C-112 con | Waitlist entry | ticket type, user, created\_at |
+C-113 con | Ledger entry | org, order, type (`payment` or `refund`), amount\_cents, created\_at | [fields]
+C-114 con | Ledger entry | org, order, type (`payment` or `refund`), amount\_cents, created\_at | [type values payment and refund]
+C-115 con | Webhook | org, url, event types, secret |
+## Domain model and roles / Permissions
+C-116 sec | View org, its events (including drafts) and orders | Yes | Yes | No (404) | [owner]
+C-117 sec | View org, its events (including drafts) and orders | Yes | Yes | No (404) | [staff]
+C-118 sec | View org, its events (including drafts) and orders | Yes | Yes | No (404) | [attendee]
+C-119 sec | Create, edit and publish events and ticket types | Yes | Yes | No | [owner]
+C-120 sec | Create, edit and publish events and ticket types | Yes | Yes | No | [staff]
+C-121 sec | Create, edit and publish events and ticket types | Yes | Yes | No | [attendee]
+C-122 sec | Cancel events | Yes | No | No | [owner]
+C-123 sec | Cancel events | Yes | No | No | [staff]
+C-124 sec | Cancel events | Yes | No | No | [attendee]
+C-125 sec | Check in tickets, view attendees, import and export CSV, upload covers | Yes | Yes | No | [owner]
+C-126 sec | Check in tickets, view attendees, import and export CSV, upload covers | Yes | Yes | No | [staff]
+C-127 sec | Check in tickets, view attendees, import and export CSV, upload covers | Yes | Yes | No | [attendee]
+C-128 sec | Issue refunds, view the ledger | Yes | No | No | [owner]
+C-129 sec | Issue refunds, view the ledger | Yes | No | No | [staff]
+C-130 sec | Issue refunds, view the ledger | Yes | No | No | [attendee]
+C-131 sec | Manage members and webhooks | Yes | No | No | [owner]
+C-132 sec | Manage members and webhooks | Yes | No | No | [staff]
+C-133 sec | Manage members and webhooks | Yes | No | No | [attendee]
+C-134 beh | View published events, buy tickets, join waitlists | Yes | Yes | Yes | [owner]
+C-135 beh | View published events, buy tickets, join waitlists | Yes | Yes | Yes | [staff]
+C-136 beh | View published events, buy tickets, join waitlists | Yes | Yes | Yes | [attendee]
+C-137 sec | View an order | Their own, plus all orders for org events | Same as owner | Their own only | [owner]
+C-138 sec | View an order | Their own, plus all orders for org events | Same as owner | Their own only | [staff]
+C-139 sec | View an order | Their own, plus all orders for org events | Same as owner | Their own only | [attendee]
+C-140 sec | Pay or cancel an order | Their own only | Their own only | Their own only | [owner]
+C-141 sec | Pay or cancel an order | Their own only | Their own only | Their own only | [staff]
+C-142 sec | Pay or cancel an order | Their own only | Their own only | Their own only | [attendee]
+C-143 err A member forbidden from an action in their own org gets 403 `forbidden`.
+C-144 sec A non-member gets 404 for anything inside an org.
+C-145 err Owners and staff can see orders for their org's events, so paying or cancelling one that isn't theirs is a 403. [pay another's order in own org]
+C-146 err Owners and staff can see orders for their org's events, so paying or cancelling one that isn't theirs is a 403. [cancel another's order in own org]
+C-147 sec For anyone else it is a 404. [as stated]
+C-148 beh There is no way to delete an event.
+## API: auth, orgs and members / routes
+C-149 beh | `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` | [status and body]
+C-150 beh | `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` | [body fields]
+C-151 beh | `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` | [caller: no auth needed]
+C-152 beh | `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` | [status and body]
+C-153 beh | `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` | [body fields]
+C-154 beh | `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` | [caller: no auth needed]
+C-155 beh | `POST /api/auth/logout` | Authenticated | (none) | `204` | [status]
+C-156 sec | `POST /api/auth/logout` | Authenticated | (none) | `204` | [caller: authenticated]
+C-157 beh | `GET /api/me` | Authenticated | (none) | `200 {user}` | [status and body]
+C-158 sec | `GET /api/me` | Authenticated | (none) | `200 {user}` | [caller: authenticated]
+C-159 beh | `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner | [status and body]
+C-160 beh | `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner | [body fields]
+C-161 beh | `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner | [creator becomes owner]
+C-162 sec | `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner | [caller: authenticated]
+C-163 beh | `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller's `role` | [status and paginated list]
+C-164 sec | `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller's `role` | [only orgs the caller belongs to]
+C-165 beh | `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller's `role` | [each with the caller's role]
+C-166 sec | `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller's `role` | [caller: authenticated]
+C-167 beh | `GET /api/orgs/{orgId}` | Member | (none) | `200 {org}` | [status and body]
+C-168 sec | `GET /api/orgs/{orgId}` | Member | (none) | `200 {org}` | [caller: member]
+C-169 beh | `GET /api/orgs/{orgId}/members` | Member | (none) | `200` paginated list of `{user, role}` | [status and paginated list of user and role]
+C-170 sec | `GET /api/orgs/{orgId}/members` | Member | (none) | `200` paginated list of `{user, role}` | [caller: member]
+C-171 beh | `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` | [status and body]
+C-172 beh | `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` | [body fields]
+C-173 sec | `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` | [caller: owner]
+C-174 beh | `PATCH /api/orgs/{orgId}/members/{userId}` | Owner | `role` | `200 {user, role}` | [status and body]
+C-175 sec | `PATCH /api/orgs/{orgId}/members/{userId}` | Owner | `role` | `200 {user, role}` | [caller: owner]
+C-176 beh | `DELETE /api/orgs/{orgId}/members/{userId}` | Owner | (none) | `204` | [status]
+C-177 sec | `DELETE /api/orgs/{orgId}/members/{userId}` | Owner | (none) | `204` | [caller: owner]
+## API: auth, orgs and members / Rules
+C-178 err Passwords are 10 to 1,024 characters. [minimum 10]
+C-179 err Passwords are 10 to 1,024 characters. [maximum 1,024]
+C-180 sec Store them only as a slow salted hash (bcrypt, scrypt or argon2).
+C-181 err Duplicate email on register returns 409 `email_taken`.
+C-182 beh Email comparison is case-insensitive. [register duplicate check]
+C-183 beh Email comparison is case-insensitive. [login]
+C-184 sec Registration is allowed to reveal that an email is taken; login is not.
+C-185 err Login failure returns 401 `unauthenticated` with the same message whether the email exists or not. [status and code]
+C-186 sec Login failure returns 401 `unauthenticated` with the same message whether the email exists or not. [same message for unknown email and wrong password]
+C-187 sec Tokens expire after 24 hours. [expired token rejected]
+C-188 sec Tokens expire after 24 hours. [lifetime 24 hours]
+C-189 sec After logout, that token is rejected with 401.
+C-190 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [429 rate_limited after threshold]
+C-191 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [threshold 10 failures]
+C-192 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [window 60 seconds]
+C-193 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [scoped to that email]
+C-194 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [even with the right password]
+C-195 sec More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right pass [lifted when the window passes]
+C-196 err Slugs are lowercase letters, digits and hyphens, 3 to 40 characters, unique. [character set]
+C-197 err Slugs are lowercase letters, digits and hyphens, 3 to 40 characters, unique. [length 3 to 40]
+C-198 con Slugs are lowercase letters, digits and hyphens, 3 to 40 characters, unique. [unique]
+C-199 err A duplicate returns 409 `slug_taken`.
+C-200 err Adding a member requires an existing user with that email, otherwise 404.
+C-201 err Adding someone who is already a member returns 409 `already_member`, whatever the role.
+C-202 err `PATCH` or `DELETE` for a user who isn't a member returns 404. [PATCH]
+C-203 err `PATCH` or `DELETE` for a user who isn't a member returns 404. [DELETE]
+C-204 con An org must always have at least one owner.
+C-205 err Removing or demoting the last owner returns 409 `last_owner`, also when two owners demote each other at the same moment. [remove last owner]
+C-206 err Removing or demoting the last owner returns 409 `last_owner`, also when two owners demote each other at the same moment. [demote last owner]
+C-207 non Removing or demoting the last owner returns 409 `last_owner`, also when two owners demote each other at the same moment. [concurrent mutual demotion]
+C-208 sec `user` objects never include password hashes or tokens. [no password hash]
+C-209 sec `user` objects never include password hashes or tokens. [no tokens]
+## API: events and ticket types / routes
+C-210 beh | `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status  [status and body]
+C-211 beh | `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status  [created with status draft]
+C-212 beh | `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status  [body fields]
+C-213 sec | `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status  [caller: owner or staff]
+C-214 beh | `GET /api/orgs/{orgId}/events` | Member | (none) | `200` paginated list, all statuses | [status and paginated list]
+C-215 beh | `GET /api/orgs/{orgId}/events` | Member | (none) | `200` paginated list, all statuses | [all statuses included]
+C-216 sec | `GET /api/orgs/{orgId}/events` | Member | (none) | `200` paginated list, all statuses | [caller: member]
+C-217 beh | `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status | [status and body]
+C-218 beh | `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status | [any status]
+C-219 sec | `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status | [caller: member]
+C-220 beh | `PATCH /api/orgs/{orgId}/events/{eventId}` | Owner, staff | Any of the create fields | `200 {event}` | [status and body]
+C-221 beh | `PATCH /api/orgs/{orgId}/events/{eventId}` | Owner, staff | Any of the create fields | `200 {event}` | [accepts any of the create fields]
+C-222 sec | `PATCH /api/orgs/{orgId}/events/{eventId}` | Owner, staff | Any of the create fields | `200 {event}` | [caller: owner or staff]
+C-223 beh | `POST /api/orgs/{orgId}/events/{eventId}/publish` | Owner, staff | (none) | `200 {event}` | [status and body]
+C-224 sec | `POST /api/orgs/{orgId}/events/{eventId}/publish` | Owner, staff | (none) | `200 {event}` | [caller: owner or staff]
+C-225 beh | `POST /api/orgs/{orgId}/events/{eventId}/cancel` | Owner | (none) | `200 {event}` | [status and body]
+C-226 sec | `POST /api/orgs/{orgId}/events/{eventId}/cancel` | Owner | (none) | `200 {event}` | [caller: owner]
+C-227 beh | `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_en [status and body]
+C-228 beh | `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_en [body fields]
+C-229 sec | `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_en [caller: owner or staff]
+C-230 beh | `PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}` | Owner, staff | Any of the create fields | `200 {ticket_type}` | [status and body]
+C-231 beh | `PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}` | Owner, staff | Any of the create fields | `200 {ticket_type}` | [accepts any of the create fields]
+C-232 sec | `PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}` | Owner, staff | Any of the create fields | `200 {ticket_type}` | [caller: owner or staff]
+C-233 beh | `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives a [status and paginated list]
+C-234 beh | `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives a [published events only]
+C-235 beh | `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives a [caller: no auth needed]
+C-236 beh | `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives a [org slug filter]
+C-237 beh | `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives a [unknown slug gives empty list]
+C-238 beh | `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only | [status and body]
+C-239 beh | `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only | [caller: no auth needed]
+C-240 beh | `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only | [published events only]
+## API: events and ticket types / Time zones
+C-241 beh `timezone` is an IANA name such as `America/Toronto`.
+C-242 err Unknown zones return 400 `validation_error`.
+C-243 beh `starts_at_local` and `ends_at_local` are wall-clock times with no offset, like `2027-03-14T10:00`.
+C-244 beh Responses include both the local times and `starts_at` and `ends_at` in UTC. [local times in response]
+C-245 beh Responses include both the local times and `starts_at` and `ends_at` in UTC. [UTC starts_at and ends_at in response]
+C-246 err A local time that doesn't exist because of a DST jump forward (for example `2027-03-14T02:30` in Toronto) returns 400 `invalid_local_time`. [rule]
+C-247 err A local time that doesn't exist because of a DST jump forward (for example `2027-03-14T02:30` in Toronto) returns 400 `invalid_local_time`. [example 2027-03-14T02:30 Toronto]
+C-248 beh A local time that occurs twice because of a DST fall back resolves to the **earlier** occurrence.
+C-249 err `ends_at` must be after `starts_at`, otherwise 400. [as stated]
+## API: events and ticket types / Rules
+C-250 beh `PATCH` changes only the fields sent. [event]
+C-251 beh `PATCH` changes only the fields sent. [ticket type]
+C-252 err An event can only be published if it has at least one ticket type, otherwise 409 `no_ticket_types`.
+C-253 beh Publishing an event that is already published returns 200 and changes nothing. [status 200]
+C-254 beh Publishing an event that is already published returns 200 and changes nothing. [changes nothing]
+C-255 err Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`. [edit event]
+C-256 err Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`. [publish event]
+C-257 err Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`. [cancel event again]
+C-258 err Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`. [add ticket type]
+C-259 err Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`. [edit ticket type]
+C-260 sec Draft and cancelled events return 404 on the public routes. [draft]
+C-261 sec Draft and cancelled events return 404 on the public routes. [cancelled]
+C-262 err `price_cents` is an integer from 0 to 100,000,000. [integer]
+C-263 err `price_cents` is an integer from 0 to 100,000,000. [range 0 to 100,000,000]
+C-264 err `quantity` is 1 to 1,000,000.
+C-265 err `max_per_order` is 1 to 1,000 and defaults to 10. [range 1 to 1,000]
+C-266 beh `max_per_order` is 1 to 1,000 and defaults to 10. [default 10]
+C-267 beh `sales_start` and `sales_end` are UTC timestamps.
+C-268 beh Either can be omitted. [as stated]
+C-269 beh Without `sales_end`, sales stay open until the event starts.
+C-270 beh Sales always close when the event starts.
+C-271 beh Ticket type responses include `remaining`: quantity minus tickets that are sold or held by pending orders. [field present]
+C-272 beh Ticket type responses include `remaining`: quantity minus tickets that are sold or held by pending orders. [sold tickets subtracted]
+C-273 beh Ticket type responses include `remaining`: quantity minus tickets that are sold or held by pending orders. [held by pending orders subtracted]
+C-274 err Lowering `quantity` below the number sold plus held returns 409 `quantity_below_sold`. [as stated]
+C-275 beh **Cancelling an event** voids every ticket that isn't already void (checked-in tickets included) [valid tickets voided]
+C-276 beh **Cancelling an event** voids every ticket that isn't already void (checked-in tickets included) [checked-in tickets voided]
+C-277 beh refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks) [paid tickets refunded]
+C-278 beh refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks) [refund ledger entries]
+C-279 beh refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks) [order.refunded webhooks]
+C-280 beh cancels pending orders
+C-281 beh clears the waitlist
+C-282 beh It then fires `event.cancelled`.
+C-283 beh Drafts and events that have already started can be cancelled. [draft]
+C-284 beh Drafts and events that have already started can be cancelled. [already started]
+C-285 beh Cancelling is permanent.
+## API: orders and payments

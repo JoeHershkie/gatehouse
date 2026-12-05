@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T21-40-37-755Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-40-37-755Z" class="timestamp-link"><time datetime="2026-12-05T21:40:37.755Z" data-timestamp="2026-12-05T21:40:37.755Z">2026-12-05T21:40:37.755Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "webhooks", in your worktree (~/Developer/projects/gatehouse-wt/webhooks, branch lane-webhooks). Read CLAUDE.md, PARALLEL.md, tasks/webhooks.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/webhooks.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/webhooks.md. Write tasks/webhooks.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/webhooks.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/webhooks). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-39-317Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-39-317Z" class="timestamp-link"><time datetime="2026-12-05T21:40:39.317Z" data-timestamp="2026-12-05T21:40:39.317Z">2026-12-05T21:40:39.317Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-40-000Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-40-000Z" class="timestamp-link"><time datetime="2026-12-05T21:40:40.000Z" data-timestamp="2026-12-05T21:40:40.000Z">2026-12-05T21:40:40.000Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SR3C6uATEgPXdrLdSAVLvk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/webhooks.md &amp;&amp; git log --oneline | head -20 &amp;&amp; ls</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-40-561Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-40-561Z" class="timestamp-link"><time datetime="2026-12-05T21:40:40.561Z" data-timestamp="2026-12-05T21:40:40.561Z">2026-12-05T21:40:40.561Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01GZa1A3tVARBwaZ5bFWFfnQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat docs/spec/contract.md docs/spec/ambiguities.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-40-40-665Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-40-40-665Z" class="timestamp-link"><time datetime="2026-12-05T21:40:40.665Z" data-timestamp="2026-12-05T21:40:40.665Z">2026-12-05T21:40:40.665Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>&lt;persisted-output&gt;
+Output too large (46.4KB). Full output saved to: ~/.claude-hackathon/projects/-Users-joey-Developer-projects-gatehouse-wt-webhooks/c42961c5-68bf-4b1a-bbbf-b09809e3f3bd/tool-results/bxyt8qz9h.txt
+
+Preview (first 2KB):
+# Gatehouse external contract
+
+The interface the hidden suite sees. `SPEC.md` is the authority for every route, status, error code and rule; this file adds only what the spec leaves to us: the JSON shape of each object, and the readings chosen in `ambiguities.md`. Test writers and builders both work from it. Clause ids are in `clauses.json` (section names match SPEC.md headings).
+
+## Runtime
+- `docker compose up` from the repo root, no other step. API on `http://localhost:8080`, every route under `/api`. `GET /api/health` returns `200 {&quot;status&quot;:&quot;ok&quot;}` once ready.
+- Env, defaults in `docker-compose.yml`: `ORDER_HOLD_SECONDS=600`, `WEBHOOK_RETRY_BASE_SECONDS=2`, `WEBHOOK_ALLOWED_HOSTS=` (empty). Each is read as `${VAR:-default}`, so the graders can override it.
+- The OpenAPI document is served at `GET /openapi.json` (outside `/api`, public).
+- Errors: `{&quot;error&quot;: {&quot;code&quot;: &quot;&lt;code&gt;&quot;, &quot;message&quot;: &quot;&lt;text&gt;&quot;}}` for every non-2xx, codes exactly as SPEC.md lists. Precedence 401, 404, 403, 400, 409: authentication runs before the body is parsed or validated; handlers check existence and membership (404), then role (403), then validate the body (400), then state (409).
+- Public routes (no token needed, and an `Authorization` header is ignored there): `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/events`, `GET /api/events/{eventId}`, `GET /api/events/{eventId}/cover`. Every other route returns 401 `unauthenticated` without a valid token.
+- JSON bodies over 1 MB: 413 `payload_too_large`. Malformed JSON, a non-JSON body on a JSON route, wrong types and missing fields: 400 `validation_error`. Unknown fields are ignored. Numbers are never coerced from strings.
+- IDs are random UUID strings. Timestamps are ISO 8601 UTC with `Z` and milliseconds, e.g. `2027-03-14T14:00:00.000Z`. Money is integer cents.
+...
+&lt;/persisted-output&gt;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-40-40-682Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-40-40-682Z" class="timestamp-link"><time datetime="2026-12-05T21:40:40.682Z" data-timestamp="2026-12-05T21:40:40.682Z">2026-12-05T21:40:40.682Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: webhooks
+
+- Goal: webhook registration, signed asynchronous delivery with retries and exactly-once logical delivery, the deliveries list, and the SSRF block, as SPEC.md &quot;Webhooks&quot; states.
+- Owns: `src/modules/webhooks/` `tests/unit/webhooks/` `tests/db/webhooks/`
+- Reads: docs/spec/SPEC.md (Webhooks; Runtime contract env vars), docs/spec/contract.md (webhook and delivery attempt shapes, delivery body), src/shared/ (outbox.ts: other lanes enqueue into webhook_deliveries; config.ts webhookAllowedHosts and webhookRetryBaseSeconds; serialize.ts webhook/attempt), db/migrations/001_schema.sql (webhooks, webhook_deliveries, webhook_attempts).
+- Acceptance: every conformance test naming a Webhooks clause passes; `make verify` green; unit tests for the address classifier (IPv4 and IPv6 loopback, private, link-local, unique-local, CGNAT, unspecified, IPv4-mapped IPv6, 169.254.169.254 and other metadata addresses) and for the signature.
+- Out of scope: deciding when events fire (each lane enqueues its own); the outbox insert itself (src/shared/outbox.ts).
+- Notes:
+  - Routes: create (owner; secret returned only there), list (no secrets), delete, deliveries list (attempts, `status_code` null when no response).
+  - URL rules at registration and at every delivery attempt: http or https only; resolve the host and refuse if any resolved address is blocked; connect to the address you checked (no second lookup, so DNS rebinding cannot swap it); never follow redirects; a hostname in `WEBHOOK_ALLOWED_HOSTS` (exact, case-insensitive) skips the address block.
+  - Worker (`module.workers`): claims due `webhook_deliveries` rows with `FOR UPDATE SKIP LOCKED` and a lease (`locked_until`), so concurrent workers and restarts never double-send; 5 s timeout; non-2xx, redirect or no response is a failure; up to 5 attempts, waiting `WEBHOOK_RETRY_BASE_SECONDS * 2^(attempt-1)`; every attempt is a `webhook_attempts` row.
+  - Headers `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex HMAC-SHA256 of timestamp + &quot;.&quot; + raw body&gt;`. The body sent is exactly the stored payload, serialized once.
+  - Delivery never runs inside an API request. Secrets never appear in logs or list responses.
+- ADR: 0350-0399
+
+## Follow-up T1 (lead, 12:08)
+- Registration must accept a URL whose host does not resolve (201), per docs/spec/ambiguities.md; a host that resolves to any blocked address is still 400, and `WEBHOOK_ALLOWED_HOSTS` still exempts. Every delivery attempt resolves again and blocks as before: an unresolvable host is a failed attempt with `status_code` null, never a connection. Add a database or unit test for each half, and keep the DNS-rebinding guarantee (connect only to the address you checked). Same Owns.
+
+## Follow-up T2 (lead, 12:13)
+- C-143: staff calling an owner-only webhook route (create, list, delete, deliveries) get 403 `forbidden` even when the webhook id does not exist; check membership (404), then role (403), then the webhook&#x27;s existence (404). See docs/spec/ambiguities.md, &quot;Owner-only routes on a sub-resource&quot;.
+
+## Follow-up T3 (from triage, 12:35): undo T2, 404 before 403 again
+- SPEC.md: &quot;When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.&quot; Staff naming a webhook id that does not exist have two problems, so the answer is 404 (conformance C-052, and `orgs-members.test.ts` &quot;C-132 staff managing webhooks get 403&quot; expects 404 for staff on `DELETE /webhooks/{GHOST}`). Put the webhook lookup back before `requireOwner` on delete and deliveries; staff on a webhook that exists still get 403. The ambiguities.md entry &quot;Owner-only routes on a sub-resource&quot; is withdrawn. Update or remove the T2 tests to match. Same Owns.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `src/modules/webhooks/routes.ts` onto the policy in `src/shared/access.ts`: owners manage every webhook as before; a lead (staff who lead at least one team) creates webhooks that belong to them (`webhooks.lead_user_id`), lists, deletes and reads deliveries of their own only (another&#x27;s is 404); anyone else 403. Fan-out is in `src/shared/outbox.ts` (lead): a lead&#x27;s webhook gets a delivery only if its lead leads the event when the action commits. The worker is unchanged. Acceptance: C-604, C-651 to C-657, C-672, C-680 to C-683.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Follow-up T4 (triage, 14:25; Gemini audit 14:15 item 7): loopback names that only resolve on some hosts
+- `http://localhost.localdomain/hook` is 201: the name is not on the internal list, and in the container it does not resolve, so registration accepts it as unresolvable. On many hosts it resolves to 127.0.0.1. Add `localhost.localdomain` and the `.localdomain` suffix to the names refused at registration (400), and the other `/etc/hosts` loopback aliases (`ip6-localhost`, `ip6-loopback`) if absent. Unit test in tests/unit/webhooks.
+
+## Follow-up T5 (triage, 16:05; Gemini audit 15:57 item 10; low): every trailing dot, and the special-use ranges
+- `names.ts` strips one trailing dot (`replace(/\.$/, &quot;&quot;)`), so `http://localhost../` misses the internal-name check, is unresolvable, and registers with 201. Strip every trailing dot (or refuse a host with an empty label) before the name checks.
+- `address.ts` lets the documentation and other special-use IPv4 ranges through: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 (RFC 5737), 198.18.0.0/15 (benchmarking), 100.64.0.0/10 (shared address space) and 240.0.0.0/4 (reserved), if any of them is missing; their IPv6 counterpart 2001:db8::/32 too. Refuse them at registration and delivery like a private address. Unit tests for each.
+
+## Follow-up T6 (lead, 16:15): the holdout reports C-515 red at fe10598
+- Reread C-515 and the delivery clauses (C-510 to C-520) in docs/spec/SPEC.md: any non-2xx, any redirect (3xx, never followed), and no complete response within 5 seconds are each a failed attempt with the retry schedule. Check that a receiver that sends headers fast and then stalls the body, or holds the connection open, still fails at 5 s, and that a 1xx or 3xx is a failure. Test each, with the test failing first if it finds a bug. Do not look for the holdout suite.
+1bb5455 Webhooks: done file for follow-up T5
+21b9199 Conformance edge: money at the edges (per-ticket rounding, codes above the price, 100% codes with fees, totals past 32 bits, tax at the rate bounds, mixed seated and unseated orders)
+f2f1250 Conformance edge: multi-byte, combining and emoji text round-trips, accented case-insensitive search, invalid UTF-8 bodies, already_member in another case
+37ed290 Conformance edge: precedence pairs not in the suite yet (404 before 400 on orders, promos, members, check-in, waitlist; 400 before 409 on mixed order lines, refunds, promos, CSV and covers) and body ids the same way on every route
+77d51f1 Conformance edge: pagination ties, removals and additions mid-walk, ?q= with cursors, the five lists outside the every-list sweep, fractional limits
+e44fbf5 Money tasks: T6 done by the lead
+e751919 Tenancy: exact rows per team role on every list and export, foreign ids in bodies and deep in paths answer as unknown ids, body-id precedence on every route (follow-up T2)
+1e6e9f9 Tenancy: team matrix adds a former lead, an attendee of the event and another org&#x27;s owner (follow-up T2)
+352e917 Ambiguities: team member DELETE checks its body after every access rule
+c2522c1 Money balance race test: refund one ticket before the race, so a fee is always kept whatever commits first (flaky land gate, money T6)
+dd87e5b Triage: money T6 flaky balance race
+b8fdd16 Triage: ADR row 0353; webhooks T5 done
+bce6b85 Ambiguities: Addendum B&#x27;s &#x27;owners and staff may see the new code&#x27; read as a limit; org order views keep codes out
+f0bd885 Remove the unused requireOwner and loadOrderJson
+4284288 Lint: module import boundaries (a module imports src/shared, its own folder and the documented seams; shared imports no module), with a test that plants each violation
+ba04427 Identity: a login password over 1,024 characters is a counted 401 without the user lookup or a hash (T7)
+152455e Lane tasks: testwriteredge edge sweep, testwritersec T2 role and tenancy sweep
+5e05d33 testwriter done: follow-up T4
+04c3ea6 Conformance: order-creation error precedence from the organisers&#x27; D5 answer, one test per adjacent pair (invalid_promo_code, sales_closed, promo_code_already_used, promo_code_exhausted, sold_out and seat_unavailable)
+e810c73 testwriter needs and done: Twist 2 rerun on main, follow-up T2 and the disputes
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+node_modules
+package-lock.json
+package.json
+scripts
+src
+tasks
+test-results
+tests
+transcripts
+tsconfig.json</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-41-995Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-41-995Z" class="timestamp-link"><time datetime="2026-12-05T21:40:41.995Z" data-timestamp="2026-12-05T21:40:41.995Z">2026-12-05T21:40:41.995Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-43-148Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-43-148Z" class="timestamp-link"><time datetime="2026-12-05T21:40:43.148Z" data-timestamp="2026-12-05T21:40:43.148Z">2026-12-05T21:40:43.148Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01P1QtvohUP98ccvKuSQHyKd">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat tasks/webhooks.done.md; echo ----; cat tasks/webhooks.needs.md 2&gt;/dev/null; echo ----; git status; git fetch -q origin main; git log --oneline HEAD..origin/main | head -30; ls src/modules/webhooks tests/unit/webhooks tests/db/webhooks</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-40-43-594Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-40-43-594Z" class="timestamp-link"><time datetime="2026-12-05T21:40:43.594Z" data-timestamp="2026-12-05T21:40:43.594Z">2026-12-05T21:40:43.594Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># webhooks lane: done
+
+## Follow-up T5 (every trailing dot, special-use ranges)
+Landed on main: 3fd3c54 (with 1184ac5).
+- Host names: the name rules now strip every trailing dot (`localhost..` is internal). A URL whose host has an empty label (`localhost..`, `localhost.../x`, `a..b`, `.localhost`) does not parse and is 400 `validation_error`. One trailing dot (`example.com.`) is still accepted.
+- Blocked at registration and at every delivery attempt: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 198.18.0.0/15 (now labelled benchmarking), 2001:db8::/32, 3fff::/20, 2001:2::/48. 100.64.0.0/10 and 240.0.0.0/4 were already blocked and now have unit tests. Embedded forms (`::ffff:203.0.113.10`, 6to4, `203.0.113.10.nip.io`, `2001-db8--1.sslip.io`) are blocked as well.
+- ADR 0353 records the change; the matching sentence in ADR 0350 points to it. The unit tests (address, names, target) failed before each fix.
+
+Checked on this worktree&#x27;s stack built from 3fd3c54 (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- curl: the four empty-label URLs and the nine special-use literals and names are 400 `validation_error`; `example.com.`, `example.com`, `8.8.8.8` and `no-such-host-gatehouse.invalid` stay 201; anonymous 401. No `whsec_` and no error lines in the app log.
+- The 24 conformance files that mention webhooks: 432 tests, 430 pass, 0 fail, 2 skipped (the restart tests, which need their own run). `CONFORMANCE_RESTART=1` restart.test.ts: 2/2 pass (C-524, C-017).
+- Full suite: 1290 tests, 8 failures, 20 skipped. None of the failures is on a Webhooks clause. The five p95 latency checks (C-535, C-536) measured 534 to 716 ms; they ran at `--test-concurrency=8` on a Mac shared with other lanes&#x27; stacks. C-039 and C-040 (Addendum B 401 routes) fail inside the test&#x27;s own fetch (GET with a body; dispute already filed). C-556/C-693 (promo-code injection) fails with `Cannot read properties of undefined (reading &#x27;every&#x27;)` at addendum-b.test.ts:151.
+
+Stubs: none. Open requests: tasks/webhooks.needs.md items 8 (ADR index row for 0353) and 9 (DECISIONS.md &quot;Which addresses are blocked&quot; row is now out of date).
+
+## Follow-up T4 (loopback aliases)
+Landed on main: e8594ad. `localhost.localdomain`, any `*.localdomain` / `*.localdomain6`, `localhost6`, `ip6-localhost` and `ip6-loopback` (any case, trailing dot) are now 400 at registration even when they do not resolve in the container. Names that only contain an alias as a label of a public domain (`ip6-localhost.example.com`) are unaffected. Unit tests in tests/unit/webhooks/names.test.ts failed before the fix. ADR 0351 lists the aliases.
+
+Checked on this worktree&#x27;s stack built from e8594ad (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- curl: the six alias forms are 400 `validation_error`, `no-such-host-gatehouse.invalid` and `example.com` stay 201, `ftp://` 400, anonymous 401; no `whsec_` and no error lines in the app log.
+- Webhook conformance files (webhooks, webhook-urls, webhook-delivery, team-webhooks, orgs-members, security/routes, security/secrets, expiry/webhook-retries, load/webhooks, event-cancel, refunds, waitlist): 233 pass, 0 fail, none skipped.
+- Full suite: 944 tests, 0 failures, 14 skipped (order-expiry hold and restart env gates). `CONFORMANCE_RESTART=1` restart.test.ts: 2/2 pass (C-524, C-017).
+
+Stubs: none.
+
+## Twist 1 (Addendum A, teams)
+Landed on main: d59fb97. The webhook routes decide through `orgAccess` and `requireOwnerOrLead`. Owners manage every webhook and create org-wide ones (`lead_user_id` null, also when the owner leads teams). A staff lead creates webhooks that belong to them, and lists, deletes and reads deliveries of their own only; another user&#x27;s webhook is 404 to them. Anyone who leads no team (team member, staff in no team, former lead) gets 403, after a 404 for an unknown webhook id. Ownership is a SQL condition in every query. Lead list cursors are bound to the lead&#x27;s own list. ADR 0352. Fan-out stays in `src/shared/outbox.ts`; the worker is unchanged. This lane no longer calls `requireMember` or `requireOwner`.
+
+Acceptance, checked on this worktree&#x27;s stack built from main after cb5c244 (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- team-webhooks, webhooks, orgs-members and security/routes conformance files: 98 pass, 0 fail, none skipped (C-604, C-651 to C-657, C-672, C-680 to C-683).
+- Full suite: 944 tests, 1 failure, 14 skipped (expiry/restart/token-lifetime env gates). The failure is &quot;C-049 C-452 C-453 C-556 injection strings in ?q= and ?org= return nothing extra and never 5xx&quot; (`q=a b matched 1`), outside this lane; that file passes 9/9 run alone, so it looks like another concurrent test&#x27;s event text matching the search.
+- `CONFORMANCE_RESTART=1` expiry/restart.test.ts: C-524 and C-017 pass.
+- curl on the stack: owner/lead create 201, member and plain staff 403 (also with a bad body), lead with a metadata URL 400, lead list shows only their own, owner list shows all, lead on another lead&#x27;s webhook 404 for delete and deliveries, plain staff 403 on an existing webhook and 404 on an unknown one, anonymous 401. No `whsec_` secret and no errors in the app log.
+- `make verify` green on the land; 24 database tests in tests/db/webhooks (5 new for teams).
+
+Earlier work (v1 and follow-ups T1 to T3): 32bfd8c, 5bf3001, 9acc1d0, b0a4f90, 99acd7b. The C-530 dispute is resolved by the testwriter.
+
+Stubs: none. Open requests: tasks/webhooks.needs.md item 7 (ADR index row for 0352).
+----
+# webhooks lane: requests to the lead
+
+1. **ADR index row.** Please add to `docs/adr/README.md` (webhooks table): `| [0350](0350-webhooks-delivery-and-ssrf.md) | Webhook delivery from a leased outbox, pinned to the checked address | initial spec | tests/db/webhooks/webhooks.test.ts, tests/unit/webhooks/ |`. docs_check warns until it is there.
+2. **DECISIONS.md lines** (lead-owned), for the judges:
+   - Webhook `events` duplicates are accepted and stored once, in first-seen order; the stored `url` is the string sent.
+   - URLs with credentials (`http://user:pw@host/`) are 400.
+   - An attempt refused at delivery time by the address block is recorded as a failed attempt with `status_code: null` and retried on the normal schedule.
+   - Documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32) are not blocked; everything not globally reachable that could reach an internal service is (ADR 0350).
+3. **Unresolvable hosts (answered 12:11, done).** Follow-up T1 landed: an unresolvable host is 201 at registration and a failed attempt at delivery. To keep the registration-time 400 for inward-pointing names independent of the grader&#x27;s DNS, an unresolvable name that marks itself internal (`metadata.google.internal`, `*.nip.io` embedding a blocked address, `localhost`, `.internal`) is still 400 (ADR 0351).
+4. **ADR index row for 0351.** Please add to `docs/adr/README.md` (webhooks table): `| [0351](0351-webhooks-unresolvable-hosts.md) | Unresolvable webhook hosts: accepted at registration unless the name marks them internal | organiser answer 12:11 | tests/unit/webhooks/names.test.ts, tests/unit/webhooks/target.test.ts, tests/db/webhooks/webhooks.test.ts |`.
+5. **DECISIONS.md line** to replace the old reading if present: &quot;A webhook host that does not resolve is accepted at registration (unless its name marks it internal) and every delivery attempt to it fails with `status_code` null.&quot;
+6. **Conformance C-530 is stale** against the 12:11 answer; dispute filed in `docs/spec-disputes/webhooks.md` for the testwriter.
+7. **ADR index row for 0352 (Twist 1).** Please add to `docs/adr/README.md` (webhooks table): `| [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | tests/db/webhooks/webhooks.test.ts |`. Twist 1 call sites in `src/modules/webhooks/routes.ts` are moved onto `orgAccess` and `requireOwnerOrLead`; this lane no longer calls `requireMember` or `requireOwner`.
+8. **Follow-up T5: ADR index row for 0353.** Please add to `docs/adr/README.md` (webhooks table): `| [0353](0353-webhooks-special-use-ranges.md) | Webhook targets: special-use address ranges are blocked, and host names are canonicalised before the name rules | security review (Gemini 15:57 item 10) | tests/unit/webhooks/address.test.ts |`.
+9. **Follow-up T5: DECISIONS.md line 120 is now wrong.** The &quot;Which addresses are blocked&quot; row says documentation ranges are not blocked. Please replace its second sentence with: &quot;Documentation (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32, 3fff::/20), benchmarking (198.18.0.0/15, 2001:2::/48), shared (100.64.0.0/10) and reserved (240.0.0.0/4) ranges are blocked too. A host with an empty label (`localhost..`) is 400.&quot; and the reason cell&#x27;s link to also cite [ADR 0353](docs/adr/0353-webhooks-special-use-ranges.md). Item 2&#x27;s last bullet is withdrawn.
+----
+On branch lane-webhooks
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+src/modules/webhooks:
+address.ts
+index.ts
+names.ts
+routes.ts
+send.ts
+signature.ts
+target.ts
+worker.ts
+
+tests/db/webhooks:
+webhooks.test.ts
+
+tests/unit/webhooks:
+address.test.ts
+names.test.ts
+send.test.ts
+signature.test.ts
+target.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-45-020Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-45-020Z" class="timestamp-link"><time datetime="2026-12-05T21:40:45.020Z" data-timestamp="2026-12-05T21:40:45.020Z">2026-12-05T21:40:45.020Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-46-919Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-46-919Z" class="timestamp-link"><time datetime="2026-12-05T21:40:46.919Z" data-timestamp="2026-12-05T21:40:46.919Z">2026-12-05T21:40:46.919Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01P6mvP9ysPw2Jxo8244M4AH">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git log -1 --oneline origin/main &amp;&amp; grep -n -i -A60 &#39;^## Webhooks&#39; docs/spec/SPEC.md | head -90; python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;))
+cl=d[&#39;clauses&#39;] if isinstance(d,dict) else d
+for c in cl:
+  i=c.get(&#39;id&#39;,&#39;&#39;)
+  if i in [&#39;C-%03d&#39;%n for n in range(510,521)]: print(i, c.get(&#39;text&#39;) or c)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-40-47-477Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-40-47-477Z" class="timestamp-link"><time datetime="2026-12-05T21:40:47.477Z" data-timestamp="2026-12-05T21:40:47.477Z">2026-12-05T21:40:47.477Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Cx2UgEknv2nVdatdAdC8Z1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/modules/webhooks/send.ts src/modules/webhooks/worker.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-40-47-670Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-40-47-670Z" class="timestamp-link"><time datetime="2026-12-05T21:40:47.670Z" data-timestamp="2026-12-05T21:40:47.670Z">2026-12-05T21:40:47.670Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>1bb5455 Webhooks: done file for follow-up T5
+315:## Webhooks
+316-
+317-| Method and path | Who | Body | Success |
+318-| --- | --- | --- | --- |
+319-| `POST /api/orgs/{orgId}/webhooks` | Owner | `url`, `events: [...]` | `201 {webhook, secret}`. The secret is shown only here. |
+320-| `GET /api/orgs/{orgId}/webhooks` | Owner | (none) | `200` paginated list, without secrets |
+321-| `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` | Owner | (none) | `204` |
+322-| `GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries` | Owner | (none) | `200` paginated list of attempts, each with `status_code` (null if there was no response) and `created_at` |
+323-
+324-**Event types:** `order.paid`, `order.refunded`, `ticket.checked_in`, `waitlist.promoted`, `event.cancelled`.
+325-
+326-**Delivery**
+327-
+328-- Delivered as `POST` with a JSON body: `{&quot;id&quot;, &quot;type&quot;, &quot;created_at&quot;, &quot;data&quot;}`. `id` is unique per event and is the same on every retry.
+329-- `data` holds the objects the API returns for that resource, such as `{&quot;order&quot;: {...}}`. Ticket codes are never sent in webhooks.
+330-- Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &quot;.&quot; + raw_body`, keyed with the webhook secret.
+331-- Delivery is asynchronous. It must never slow down or fail the API request that triggered it.
+332-- Any non-2xx response, a redirect, or no response within 5 seconds is a failure. Redirects are never followed. Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.
+333-- Every triggering action produces exactly one logical delivery per subscribed webhook, even under concurrency and across a restart of the app.
+334-
+335-**URL rules**
+336-
+337-- Only `http` and `https` URLs are accepted.
+338-- URLs whose host resolves to any loopback, private, link-local or cloud metadata address are rejected with 400, both when registering and at delivery time.
+339-- The one exception is hostnames listed in `WEBHOOK_ALLOWED_HOSTS`, matched exactly and ignoring case. The test suite sets this to point at its own receiver.
+340-
+341-## Non-functional requirements and scoring
+342-
+343-**Requirements**
+344-
+345-- Under 50 concurrent clients, p95 latency stays under 500 ms on reads and order creation. It is measured on an org with 100 events, 10,000 tickets and 5,000 ledger entries, against these routes: the public event list and detail, order detail, the org&#x27;s order list, the attendee list, the ledger, and order creation. List routes are called with their default `limit`.
+346-- No secrets (passwords, tokens, webhook secrets, card numbers) appear in logs or API responses where they don&#x27;t belong.
+347-- No hardcoded credentials in the repo. Config comes from environment variables in `docker-compose.yml`.
+348-- The app must survive malformed input (bad JSON, wrong types, huge strings, unexpected fields) with a 4xx, never a 500 or a crash.
+349-
+350-**Scoring** (out of 100)
+351-
+352-| Category | Points | How it&#x27;s measured |
+353-| --- | --- | --- |
+354-| Hidden test suite | 40 | Percentage of functional tests passed, including the addenda |
+355-| Security | 25 | Starts at 25. Each distinct vulnerability found by automated attacks and agent-driven review deducts points by severity: critical 8, high 4, medium 2, low 1. The score can&#x27;t go below 0. |
+356-| Correctness under load | 15 | Concurrency tests: overselling, double payment, double check-in, ledger balance |
+357-| Architecture and documentation | 10 | Judges review structure, readability, your own tests, README, HARNESS.md and DECISIONS.md |
+358-| Speed | 10 | Earlier final commits score higher. Only awarded if you pass at least 80% of the hidden tests. |
+359-
+360-Ties are broken by security score. Results are announced within a week of the event.
+361-
+362-
+363----
+364-
+365-&lt;!-- Addendum A received Dec 5 2026, 12:59 PM ET (spec version 2). Verbatim below; earlier text unchanged. --&gt;
+366-
+367-# Addendum A: Teams
+368-
+369-Dec 5, 2026 · @Pierre
+370-
+371-Organizations can now be split into nested teams, and permissions inherit down the tree. This addendum is part of the scored spec, and everything in the original spec still applies unless this addendum changes it.
+372-
+373-## New endpoints
+374-
+375-| Method and path | Who | Body | Success |
+C-510 Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &quot;.&quot; + raw_body`, keyed with the webhook secret.
+C-511 Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &quot;.&quot; + raw_body`, keyed with the webhook secret.
+C-512 Delivery is asynchronous.
+C-513 It must never slow down or fail the API request that triggered it.
+C-514 It must never slow down or fail the API request that triggered it.
+C-515 Any non-2xx response, a redirect, or no response within 5 seconds is a failure.
+C-516 Any non-2xx response, a redirect, or no response within 5 seconds is a failure.
+C-517 Any non-2xx response, a redirect, or no response within 5 seconds is a failure.
+C-518 Redirects are never followed.
+C-519 Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.
+C-520 Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-40-47-689Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-40-47-689Z" class="timestamp-link"><time datetime="2026-12-05T21:40:47.689Z" data-timestamp="2026-12-05T21:40:47.689Z">2026-12-05T21:40:47.689Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import http from &quot;node:http&quot;;
+import https from &quot;node:https&quot;;
+import type { LookupFunction } from &quot;node:net&quot;;
+import { hostOf, type ResolvedAddress } from &quot;./target.ts&quot;;
+
+export const DELIVERY_TIMEOUT_MS = 5000;
+
+export interface PostRequest {
+  url: URL;
+  address: ResolvedAddress;
+  headers: Record&lt;string, string&gt;;
+  body: string;
+  timeoutMs: number;
+}
+
+function pinnedLookup(address: ResolvedAddress): LookupFunction {
+  return (_hostname, options, callback) =&gt; {
+    if (options.all) callback(null, [{ address: address.address, family: address.family }]);
+    else callback(null, address.address, address.family);
+  };
+}
+
+export function postPinned(req: PostRequest): Promise&lt;number | null&gt; {
+  const client = req.url.protocol === &quot;https:&quot; ? https : http;
+  const payload = Buffer.from(req.body, &quot;utf8&quot;);
+  return new Promise((resolve) =&gt; {
+    let settled = false;
+    const finish = (status: number | null) =&gt; {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(status);
+    };
+    const outgoing = client.request({
+      protocol: req.url.protocol,
+      hostname: hostOf(req.url),
+      port: req.url.port === &quot;&quot; ? undefined : Number(req.url.port),
+      path: `${req.url.pathname}${req.url.search}`,
+      method: &quot;POST&quot;,
+      agent: false,
+      lookup: pinnedLookup(req.address),
+      headers: {
+        ...req.headers,
+        &quot;Content-Type&quot;: &quot;application/json&quot;,
+        &quot;Content-Length&quot;: String(payload.length),
+        &quot;User-Agent&quot;: &quot;Gatehouse-Webhooks/1&quot;,
+      },
+    });
+    const timer = setTimeout(() =&gt; {
+      outgoing.destroy(new Error(&quot;webhook delivery timed out&quot;));
+      finish(null);
+    }, req.timeoutMs);
+    outgoing.on(&quot;response&quot;, (res) =&gt; {
+      finish(res.statusCode ?? null);
+      res.destroy();
+    });
+    outgoing.on(&quot;error&quot;, () =&gt; finish(null));
+    outgoing.end(payload);
+  });
+}
+import { newId } from &quot;../../shared/ids.ts&quot;;
+import { many, withTx, type Pool } from &quot;../../shared/db.ts&quot;;
+import type { AppContext, Worker } from &quot;../../shared/route.ts&quot;;
+import { DELIVERY_TIMEOUT_MS, postPinned } from &quot;./send.ts&quot;;
+import { signedHeaders } from &quot;./signature.ts&quot;;
+import { checkTarget, parseWebhookUrl, systemResolver, type Resolver } from &quot;./target.ts&quot;;
+
+export const MAX_ATTEMPTS = 5;
+
+export interface DeliveryOptions {
+  allowedHosts: ReadonlySet&lt;string&gt;;
+  retryBaseSeconds: number;
+  resolve: Resolver;
+  timeoutMs: number;
+  leaseSeconds: number;
+}
+
+export interface WorkerOptions extends DeliveryOptions {
+  concurrency: number;
+  pollMs: number;
+}
+
+interface ClaimedDelivery {
+  id: string;
+  seq: number;
+  webhook_id: string;
+  attempts: number;
+  payload: unknown;
+  url: string;
+  secret: string;
+}
+
+export function deliveryOptions(ctx: AppContext): DeliveryOptions {
+  return {
+    allowedHosts: ctx.config.webhookAllowedHosts,
+    retryBaseSeconds: ctx.config.webhookRetryBaseSeconds,
+    resolve: systemResolver,
+    timeoutMs: DELIVERY_TIMEOUT_MS,
+    leaseSeconds: 20,
+  };
+}
+
+export function retryDelaySeconds(baseSeconds: number, attempt: number): number {
+  return baseSeconds * 2 ** (attempt - 1);
+}
+
+export function claimDue(db: Pool, limit: number, leaseSeconds: number): Promise&lt;ClaimedDelivery[]&gt; {
+  return many&lt;ClaimedDelivery&gt;(
+    db,
+    `WITH due AS (
+       SELECT id, webhook_id, seq FROM webhook_deliveries d
+        WHERE state = &#x27;pending&#x27; AND next_attempt_at &lt;= now() AND (locked_until IS NULL OR locked_until &lt;= now())
+          AND NOT EXISTS (
+            SELECT 1 FROM webhook_deliveries busy
+             WHERE busy.webhook_id = d.webhook_id AND busy.state = &#x27;pending&#x27; AND busy.locked_until &gt; now())
+        ORDER BY next_attempt_at, seq
+        LIMIT $1
+        FOR NO KEY UPDATE SKIP LOCKED),
+     ranked AS (SELECT id, row_number() OVER (PARTITION BY webhook_id ORDER BY seq) AS place FROM due)
+     UPDATE webhook_deliveries d SET locked_until = now() + make_interval(secs =&gt; $2 * ranked.place)
+       FROM ranked, webhooks w
+      WHERE d.id = ranked.id AND w.id = d.webhook_id
+     RETURNING d.id, d.seq, d.webhook_id, d.attempts, d.payload, w.url, w.secret`,
+    [limit, leaseSeconds],
+  );
+}
+
+async function send(claimed: ClaimedDelivery, opts: DeliveryOptions): Promise&lt;number | null&gt; {
+  const url = parseWebhookUrl(claimed.url);
+  if (!url) return null;
+  const target = await checkTarget(url, opts.allowedHosts, opts.resolve);
+  if (!target.ok) return null;
+  const body = JSON.stringify(claimed.payload);
+  const timestamp = Math.floor(Date.now() / 1000);
+  return postPinned({ url, address: target.address, headers: signedHeaders(claimed.secret, timestamp, body), body, timeoutMs: opts.timeoutMs });
+}
+
+export async function attemptDelivery(db: Pool, claimed: ClaimedDelivery, opts: DeliveryOptions): Promise&lt;void&gt; {
+  const attempt = claimed.attempts + 1;
+  const startedAt = new Date();
+  const status = await send(claimed, opts);
+  const delivered = status !== null &amp;&amp; status &gt;= 200 &amp;&amp; status &lt; 300;
+  const state = delivered ? &quot;delivered&quot; : attempt &gt;= MAX_ATTEMPTS ? &quot;failed&quot; : &quot;pending&quot;;
+  await withTx(db, async (tx) =&gt; {
+    const updated = await tx.query(
+      `UPDATE webhook_deliveries
+          SET attempts = $2, state = $3, locked_until = NULL,
+              next_attempt_at = CASE WHEN $3 = &#x27;pending&#x27; THEN now() + make_interval(secs =&gt; $4) ELSE next_attempt_at END
+        WHERE id = $1 AND attempts = $5`,
+      [claimed.id, attempt, state, retryDelaySeconds(opts.retryBaseSeconds, attempt), claimed.attempts],
+    );
+    if (updated.rowCount !== 1) return;
+    await tx.query(
+      &quot;INSERT INTO webhook_attempts (id, delivery_id, webhook_id, attempt, status_code, created_at) VALUES ($1, $2, $3, $4, $5, $6)&quot;,
+      [newId(), claimed.id, claimed.webhook_id, attempt, status, startedAt],
+    );
+  });
+}
+
+export function byWebhookInOrder(claimed: ClaimedDelivery[]): ClaimedDelivery[][] {
+  const groups = new Map&lt;string, ClaimedDelivery[]&gt;();
+  for (const c of [...claimed].sort((a, b) =&gt; a.seq - b.seq)) {
+    const group = groups.get(c.webhook_id);
+    if (group) group.push(c);
+    else groups.set(c.webhook_id, [c]);
+  }
+  return [...groups.values()];
+}
+
+async function attemptInSequence(db: Pool, group: ClaimedDelivery[], opts: DeliveryOptions): Promise&lt;void&gt; {
+  for (const c of group) await attemptDelivery(db, c, opts);
+}
+
+export async function deliverDue(db: Pool, opts: DeliveryOptions, limit = 100): Promise&lt;number&gt; {
+  const claimed = await claimDue(db, limit, opts.leaseSeconds);
+  await Promise.all(byWebhookInOrder(claimed).map((group) =&gt; attemptInSequence(db, group, opts)));
+  return claimed.length;
+}
+
+function report(err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`${JSON.stringify({ level: 50, time: Date.now(), msg: &quot;webhook worker error&quot;, err: message })}\n`);
+}
+
+export function startDeliveryWorker(db: Pool, opts: WorkerOptions): Worker {
+  let stopped = false;
+  let wake: (() =&gt; void) | null = null;
+  const inFlight = new Map&lt;Promise&lt;void&gt;, number&gt;();
+  const busy = () =&gt; [...inFlight.values()].reduce((a, b) =&gt; a + b, 0);
+
+  const pause = (ms: number) =&gt;
+    new Promise&lt;void&gt;((resolve) =&gt; {
+      const timer = setTimeout(done, ms);
+      function done() {
+        clearTimeout(timer);
+        wake = null;
+        resolve();
+      }
+      wake = done;
+    });
+
+  const loop = async () =&gt; {
+    while (!stopped) {
+      const free = opts.concurrency - busy();
+      let claimed: ClaimedDelivery[] = [];
+      if (free &gt; 0) {
+        try {
+          claimed = await claimDue(db, free, opts.leaseSeconds);
+        } catch (err) {
+          report(err);
+        }
+      }
+      for (const group of byWebhookInOrder(claimed)) {
+        const job: Promise&lt;void&gt; = attemptInSequence(db, group, opts)
+          .catch(report)
+          .finally(() =&gt; {
+            inFlight.delete(job);
+            wake?.();
+          });
+        inFlight.set(job, group.length);
+      }
+      if (!stopped &amp;&amp; (claimed.length &lt; free || busy() &gt;= opts.concurrency)) await pause(opts.pollMs);
+    }
+  };
+
+  const running = loop();
+  return {
+    async stop() {
+      stopped = true;
+      wake?.();
+      await running;
+      await Promise.allSettled([...inFlight.keys()]);
+    },
+  };
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-00-447Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-00-447Z" class="timestamp-link"><time datetime="2026-12-05T21:41:00.447Z" data-timestamp="2026-12-05T21:41:00.447Z">2026-12-05T21:41:00.447Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-01-249Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-01-249Z" class="timestamp-link"><time datetime="2026-12-05T21:41:01.249Z" data-timestamp="2026-12-05T21:41:01.249Z">2026-12-05T21:41:01.249Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KERpyGRQ4GWcbfnH9gqYNU">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/modules/webhooks/index.ts; cat tests/unit/webhooks/send.test.ts; grep -rln &#39;C-515\|C-516\|C-517&#39; tests/conformance</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-01-336Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-01-336Z" class="timestamp-link"><time datetime="2026-12-05T21:41:01.336Z" data-timestamp="2026-12-05T21:41:01.336Z">2026-12-05T21:41:01.336Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import type { AppModule } from &quot;../../shared/route.ts&quot;;
+import { webhookRoutes } from &quot;./routes.ts&quot;;
+import { systemResolver } from &quot;./target.ts&quot;;
+import { deliveryOptions, startDeliveryWorker } from &quot;./worker.ts&quot;;
+
+export const module: AppModule = {
+  routes: webhookRoutes(systemResolver),
+  workers: (ctx) =&gt; [startDeliveryWorker(ctx.db, { ...deliveryOptions(ctx), concurrency: 16, pollMs: 200 })],
+};
+import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import http from &quot;node:http&quot;;
+import type { AddressInfo } from &quot;node:net&quot;;
+import { postPinned } from &quot;../../../src/modules/webhooks/send.ts&quot;;
+
+interface Seen {
+  method: string;
+  url: string;
+  host: string;
+  headers: http.IncomingHttpHeaders;
+  body: string;
+}
+
+const seen: Seen[] = [];
+let port = 0;
+const server = http.createServer((req, res) =&gt; {
+  let body = &quot;&quot;;
+  req.setEncoding(&quot;utf8&quot;);
+  req.on(&quot;data&quot;, (c: string) =&gt; (body += c));
+  req.on(&quot;end&quot;, () =&gt; {
+    seen.push({ method: req.method ?? &quot;&quot;, url: req.url ?? &quot;&quot;, host: req.headers.host ?? &quot;&quot;, headers: req.headers, body });
+    if (req.url?.startsWith(&quot;/ok&quot;)) return res.writeHead(204).end();
+    if (req.url === &quot;/fail&quot;) return res.writeHead(500).end(&quot;no&quot;);
+    if (req.url === &quot;/redirect&quot;) return res.writeHead(302, { location: &quot;/ok&quot; }).end();
+    if (req.url === &quot;/slow&quot;) return setTimeout(() =&gt; res.writeHead(200).end(), 1500);
+    res.writeHead(200).end(&quot;fine&quot;);
+  });
+});
+
+before(async () =&gt; {
+  await new Promise&lt;void&gt;((r) =&gt; server.listen(0, &quot;127.0.0.1&quot;, r));
+  port = (server.address() as AddressInfo).port;
+});
+after(() =&gt; {
+  server.closeAllConnections();
+  server.close();
+});
+
+const loopback = { address: &quot;127.0.0.1&quot;, family: 4 as const };
+const post = (path: string, timeoutMs = 2000, host = &quot;receiver.test&quot;) =&gt;
+  postPinned({ url: new URL(`http://${host}:${port}${path}`), address: loopback, headers: { &quot;X-Test&quot;: &quot;1&quot; }, body: &#x27;{&quot;a&quot;:1}&#x27;, timeoutMs });
+
+test(&quot;posts the exact body as JSON to the pinned address, with the URL&#x27;s host header&quot;, async () =&gt; {
+  seen.length = 0;
+  assert.equal(await post(&quot;/ok?x=1&quot;), 204);
+  const s = seen[0];
+  assert.ok(s);
+  assert.equal(s.method, &quot;POST&quot;);
+  assert.equal(s.url, &quot;/ok?x=1&quot;);
+  assert.equal(s.host, `receiver.test:${port}`);
+  assert.equal(s.body, &#x27;{&quot;a&quot;:1}&#x27;);
+  assert.equal(s.headers[&quot;content-type&quot;], &quot;application/json&quot;);
+  assert.equal(s.headers[&quot;x-test&quot;], &quot;1&quot;);
+});
+
+test(&quot;a non-2xx response is returned as its status&quot;, async () =&gt; {
+  assert.equal(await post(&quot;/fail&quot;), 500);
+});
+
+test(&quot;a redirect is returned as its status and never followed&quot;, async () =&gt; {
+  seen.length = 0;
+  assert.equal(await post(&quot;/redirect&quot;), 302);
+  await new Promise((r) =&gt; setTimeout(r, 100));
+  assert.deepEqual(
+    seen.map((s) =&gt; s.url),
+    [&quot;/redirect&quot;],
+  );
+});
+
+test(&quot;no response within the timeout gives null&quot;, async () =&gt; {
+  const started = Date.now();
+  assert.equal(await post(&quot;/slow&quot;, 300), null);
+  assert.ok(Date.now() - started &lt; 1200);
+});
+
+test(&quot;a refused connection gives null&quot;, async () =&gt; {
+  const closed = http.createServer();
+  await new Promise&lt;void&gt;((r) =&gt; closed.listen(0, &quot;127.0.0.1&quot;, r));
+  const closedPort = (closed.address() as AddressInfo).port;
+  await new Promise&lt;void&gt;((r) =&gt; closed.close(() =&gt; r()));
+  const status = await postPinned({ url: new URL(`http://receiver.test:${closedPort}/`), address: loopback, headers: {}, body: &quot;{}&quot;, timeoutMs: 1000 });
+  assert.equal(status, null);
+});
+
+test(&quot;the hostname is never looked up again: an unresolvable name still reaches the pinned address&quot;, async () =&gt; {
+  assert.equal(await post(&quot;/ok&quot;, 2000, &quot;does-not-exist.invalid&quot;), 204);
+});
+tests/conformance/webhook-delivery.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-02-895Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-02-895Z" class="timestamp-link"><time datetime="2026-12-05T21:41:02.895Z" data-timestamp="2026-12-05T21:41:02.895Z">2026-12-05T21:41:02.895Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XiFW5cEsK4ukkFryktbTFH">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#39;C-51[5-9]\|C-520&#39; -A40 tests/conformance/webhook-delivery.test.ts | head -150</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-02-945Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-02-945Z" class="timestamp-link"><time datetime="2026-12-05T21:41:02.945Z" data-timestamp="2026-12-05T21:41:02.945Z">2026-12-05T21:41:02.945Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>215:  test(&quot;C-505 C-506 C-515 a failed attempt is retried with the same id and the deliveries list shows both attempts&quot;, { skip }, async () =&gt; {
+216-    const w = await world();
+217-    const rx = await startReceiver();
+218-    try {
+219-      const url = rx.url();
+220-      const path = pathOf(url);
+221-      rx.onPath(path, (_d, n, res) =&gt; {
+222-        res.writeHead(n === 1 ? 500 : 200).end();
+223-      });
+224-      const { webhook } = await createHook(w.owner.token, w.org.id, url, [&quot;order.paid&quot;]);
+225-      await paidFor(w);
+226-      const got = await waitAt(rx, path, 2, undefined, 20_000 + RETRY_BASE_S * 2000);
+227-      assert.equal(got[0]?.body.id, got[1]?.body.id, &quot;a retry keeps the payload id&quot;);
+228-      assert.equal(got[0]?.body.type, got[1]?.body.type);
+229-      const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, &quot;two recorded attempts&quot;, (d) =&gt; d.length &gt;= 2 &amp;&amp; d.some((x) =&gt; x.status_code === 200));
+230-      const codes = items.map((d) =&gt; d.status_code);
+231-      assert.ok(codes.includes(500), `the failed attempt is recorded with status_code 500: ${JSON.stringify(items)}`);
+232-      assert.ok(codes.includes(200));
+233-      await quiet(RETRY_BASE_S * 2000 + 2000);
+234-      assert.equal(at(rx, path).length, 2, &quot;no attempt after a success&quot;);
+235-    } finally {
+236-      await rx.close();
+237-    }
+238-  });
+239-
+240:  test(&quot;C-515 any non-2xx response is a failure and is retried&quot;, { skip }, async () =&gt; {
+241-    const w = await world();
+242-    const rx = await startReceiver();
+243-    try {
+244-      const urls = [rx.url(), rx.url(), rx.url()];
+245-      const codes = [404, 400, 503];
+246-      urls.forEach((u, i) =&gt; rx.onPath(pathOf(u), (_d, n, res) =&gt; res.writeHead(n === 1 ? (codes[i] ?? 500) : 204).end()));
+247-      for (const u of urls) await createHook(w.owner.token, w.org.id, u, [&quot;order.paid&quot;]);
+248-      await paidFor(w);
+249-      for (const u of urls) {
+250-        const got = await waitAt(rx, pathOf(u), 2, undefined, 20_000 + RETRY_BASE_S * 2000);
+251-        assert.equal(got[0]?.body.id, got[1]?.body.id);
+252-      }
+253-    } finally {
+254-      await rx.close();
+255-    }
+256-  });
+257-
+258:  test(&quot;C-516 C-518 a redirect is a failure and is never followed&quot;, { skip }, async () =&gt; {
+259-    const w = await world();
+260-    const rx = await startReceiver();
+261-    try {
+262-      const url = rx.url();
+263-      const elsewhere = rx.url();
+264-      const path = pathOf(url);
+265-      rx.onPath(path, (_d, n, res) =&gt; {
+266-        if (n === 1) res.writeHead(302, { location: elsewhere }).end();
+267-        else res.writeHead(200).end();
+268-      });
+269-      const { webhook } = await createHook(w.owner.token, w.org.id, url, [&quot;order.paid&quot;]);
+270-      await paidFor(w);
+271-      const got = await waitAt(rx, path, 2, undefined, 20_000 + RETRY_BASE_S * 2000);
+272-      assert.equal(got[0]?.body.id, got[1]?.body.id, &quot;the redirect counted as a failure and was retried&quot;);
+273-      assert.equal(rx.received.filter((d) =&gt; d.path === pathOf(elsewhere)).length, 0, &quot;the redirect target was called&quot;);
+274-      const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, &quot;two recorded attempts&quot;, (d) =&gt; d.length &gt;= 2);
+275-      assert.ok(items.some((d) =&gt; d.status_code === 302), `the redirect attempt is recorded with its 302: ${JSON.stringify(items)}`);
+276-    } finally {
+277-      await rx.close();
+278-    }
+279-  });
+280-
+281:  test(&quot;C-517 C-495 no response within 5 seconds is a failure recorded with status_code null&quot;, { skip }, async () =&gt; {
+282-    const w = await world();
+283-    const rx = await startReceiver();
+284-    try {
+285-      const url = rx.url();
+286-      const path = pathOf(url);
+287-      rx.onPath(path, (_d, n, res) =&gt; {
+288-        if (n === 1) setTimeout(() =&gt; res.writeHead(200).end(), 8000).unref();
+289-        else res.writeHead(200).end();
+290-      });
+291-      const { webhook } = await createHook(w.owner.token, w.org.id, url, [&quot;order.paid&quot;]);
+292-      await paidFor(w);
+293-      const got = await waitAt(rx, path, 2, undefined, 30_000 + RETRY_BASE_S * 2000);
+294-      const first = got[0];
+295-      const second = got[1];
+296-      assert.ok(first &amp;&amp; second);
+297-      assert.equal(first.body.id, second.body.id);
+298-      const gap = (second.at - first.at) / 1000;
+299-      assert.ok(gap &gt;= 4.5, `the retry came ${gap}s after the first attempt, before the 5 s timeout`);
+300-      assert.ok(gap &lt;= 5 + RETRY_BASE_S + 6, `the retry came ${gap}s after the first attempt`);
+301-      const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, &quot;the timed-out attempt&quot;, (d) =&gt; d.length &gt;= 2);
+302-      assert.ok(items.some((d) =&gt; d.status_code === null), `the timed-out attempt has status_code null: ${JSON.stringify(items)}`);
+303-    } finally {
+304-      await rx.close();
+305-    }
+306-  });
+307-
+308-  test(&quot;C-495 an unreachable receiver records attempts with status_code null&quot;, { skip }, async () =&gt; {
+309-    const w = await world();
+310-    const rx = await startReceiver();
+311-    const url = rx.url();
+312-    await rx.close();
+313-    const { webhook } = await createHook(w.owner.token, w.org.id, url, [&quot;order.paid&quot;]);
+314-    await paidFor(w);
+315-    const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, &quot;an attempt to an unreachable receiver&quot;, (d) =&gt; d.length &gt;= 1);
+316-    for (const d of items) assert.equal(d.status_code, null);
+317-  });
+318-});
+319-
+320-describe(&quot;webhook subscriptions&quot;, () =&gt; {
+321-  test(&quot;C-522 only webhooks subscribed to the type are called&quot;, { skip }, async () =&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-12-743Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-12-743Z" class="timestamp-link"><time datetime="2026-12-05T21:41:12.743Z" data-timestamp="2026-12-05T21:41:12.743Z">2026-12-05T21:41:12.743Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-12-748Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-12-748Z" class="timestamp-link"><time datetime="2026-12-05T21:41:12.748Z" data-timestamp="2026-12-05T21:41:12.748Z">2026-12-05T21:41:12.748Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-17-876Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-17-876Z" class="timestamp-link"><time datetime="2026-12-05T21:41:17.876Z" data-timestamp="2026-12-05T21:41:17.876Z">2026-12-05T21:41:17.876Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Bv43DKXr6smab4NgRngQc7">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt; /tmp/wh-probe.mjs &lt;&lt;&#39;EOF&#39;
+import http from &#34;node:http&#34;;
+import net from &#34;node:net&#34;;
+const srv = net.createServer((s) =&gt; {
+  s.once(&#34;data&#34;, () =&gt; {
+    const mode = process.argv[2];
+    if (mode === &#34;101&#34;) s.write(&#34;HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n&#34;);
+    if (mode === &#34;103&#34;) s.write(&#34;HTTP/1.1 103 Early Hints\r\nLink: &lt;/a&gt;\r\n\r\n&#34;);
+    if (mode === &#34;headers&#34;) s.write(&#34;HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nab&#34;);
+    if (mode === &#34;bad&#34;) s.write(&#34;HTTP/1.1 999 Weird\r\nContent-Length: 0\r\n\r\n&#34;);
+  });
+});
+srv.listen(0, &#34;127.0.0.1&#34;, () =&gt; {
+  const port = srv.address().port;
+  const t0 = Date.now();
+  const r = http.request({ host: &#34;127.0.0.1&#34;, port, method: &#34;POST&#34;, agent: false });
+  r.on(&#34;response&#34;, (res) =&gt; { console.log(&#34;response&#34;, res.statusCode, Date.now()-t0); res.on(&#34;end&#34;, ()=&gt;console.log(&#34;end&#34;)); res.on(&#34;error&#34;,(e)=&gt;console.log(&#34;reserr&#34;,e.message)); res.on(&#34;aborted&#34;,()=&gt;console.log(&#34;aborted&#34;)); res.resume(); });
+  r.on(&#34;information&#34;, (i) =&gt; console.log(&#34;info&#34;, i.statusCode));
+  r.on(&#34;upgrade&#34;, () =&gt; console.log(&#34;upgrade&#34;));
+  r.on(&#34;error&#34;, (e) =&gt; console.log(&#34;error&#34;, e.message));
+  r.on(&#34;close&#34;, () =&gt; console.log(&#34;close&#34;, Date.now()-t0));
+  r.end(&#34;{}&#34;);
+  setTimeout(() =&gt; { r.destroy(); srv.close(); process.exit(0); }, 1500);
+});
+EOF
+for m in 101 103 headers bad; do echo &#34;== $m&#34;; node /tmp/wh-probe.mjs $m; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-25-764Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-25-764Z" class="timestamp-link"><time datetime="2026-12-05T21:41:25.764Z" data-timestamp="2026-12-05T21:41:25.764Z">2026-12-05T21:41:25.764Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>== 101
+upgrade
+close 5
+== 103
+info 103
+== headers
+response 200 3
+== bad
+response 999 4
+end
+close 5</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-28-209Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-28-209Z" class="timestamp-link"><time datetime="2026-12-05T21:41:28.209Z" data-timestamp="2026-12-05T21:41:28.209Z">2026-12-05T21:41:28.209Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-28-809Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-28-809Z" class="timestamp-link"><time datetime="2026-12-05T21:41:28.809Z" data-timestamp="2026-12-05T21:41:28.809Z">2026-12-05T21:41:28.809Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VkRXRBLQ2BeBjKUDuLFH5a">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd /tmp &amp;&amp; sed -i &#39;&#39; &#39;s/  r.on(&#34;upgrade&#34;.*$//&#39; wh-probe.mjs &amp;&amp; node wh-probe.mjs 101</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-31-065Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-31-065Z" class="timestamp-link"><time datetime="2026-12-05T21:41:31.065Z" data-timestamp="2026-12-05T21:41:31.065Z">2026-12-05T21:41:31.065Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>close 4
+Shell cwd was reset to ~/Developer/projects/gatehouse-wt/webhooks</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-37-481Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-37-481Z" class="timestamp-link"><time datetime="2026-12-05T21:41:37.481Z" data-timestamp="2026-12-05T21:41:37.481Z">2026-12-05T21:41:37.481Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-38-434Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-38-434Z" class="timestamp-link"><time datetime="2026-12-05T21:41:38.434Z" data-timestamp="2026-12-05T21:41:38.434Z">2026-12-05T21:41:38.434Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01PJ46Zf3g24D6NYpnfeGEQ5">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#39;test(&#39; tests/db/webhooks/webhooks.test.ts | head -50; cat package.json | grep -n &#39;&#34;test\|verify&#39; ; grep -n &#39;verify\|unit&#39; Makefile | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-38-505Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-38-505Z" class="timestamp-link"><time datetime="2026-12-05T21:41:38.505Z" data-timestamp="2026-12-05T21:41:38.505Z">2026-12-05T21:41:38.505Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>109:test(&quot;an owner registers a webhook and gets the secret once; the list never shows it&quot;, async () =&gt; {
+130:test(&quot;the list is paginated oldest first&quot;, async () =&gt; {
+147:test(&quot;staff get 403 and non-members 404 on every webhook route; unknown webhooks are 404 to owner and staff (404 before 403)&quot;, async () =&gt; {
+180:test(&quot;registration rejects bad bodies, non-http schemes and blocked addresses with 400&quot;, async () =&gt; {
+215:test(&quot;an event is delivered as a signed POST of the stored payload, and the attempt is listed&quot;, async () =&gt; {
+252:test(&quot;only subscribed webhooks of the org get a delivery&quot;, async () =&gt; {
+264:test(&quot;a failing receiver gets 5 attempts in total with the same event id, then the delivery stops&quot;, async () =&gt; {
+277:test(&quot;retries wait WEBHOOK_RETRY_BASE_SECONDS x 2^(attempt-1) after each failure&quot;, async () =&gt; {
+296:test(&quot;a redirect is a failure and is not followed&quot;, async () =&gt; {
+305:test(&quot;no response within the timeout is a failure with a null status_code&quot;, async () =&gt; {
+315:test(&quot;a host that does not resolve is accepted at registration, and its delivery attempts fail without a connection&quot;, async () =&gt; {
+335:test(&quot;a host that resolved to nothing at registration and to a blocked address at delivery is never contacted&quot;, async () =&gt; {
+346:test(&quot;delivery re-checks the address: a blocked host is never contacted&quot;, async () =&gt; {
+355:test(&quot;concurrent workers deliver each event exactly once&quot;, async () =&gt; {
+368:test(&quot;the background worker delivers without a request and stops cleanly&quot;, async () =&gt; {
+380:test(&quot;deleting a webhook returns 204, drops its pending deliveries and removes it from the list&quot;, async () =&gt; {
+395:test(&quot;the deliveries list is paginated&quot;, async () =&gt; {
+412:test(&quot;events committed together reach one webhook one at a time, in the order they were enqueued&quot;, async () =&gt; {
+433:test(&quot;a webhook with a send in flight is not claimed again, and later sends in a batch get longer leases&quot;, async () =&gt; {
+477:test(&quot;a lead creates, lists and deletes their own webhooks; the owner sees and deletes every webhook&quot;, async () =&gt; {
+514:test(&quot;a lead&#x27;s list cursor is bound to their own list&quot;, async () =&gt; {
+528:test(&quot;a team member and staff in no team get 403 on every webhook route, and 404 for an unknown webhook&quot;, async () =&gt; {
+549:test(&quot;an owner who also leads a team creates an org-wide webhook&quot;, async () =&gt; {
+558:test(&quot;a lead&#x27;s webhook receives only events they lead when the event fires; an owner&#x27;s receives everything&quot;, async () =&gt; {
+14:    &quot;test:unit&quot;: &quot;node --test --test-reporter=dot \&quot;tests/unit/**/*.test.ts\&quot;&quot;,
+15:    &quot;test:db&quot;: &quot;node --test --test-concurrency=1 --test-reporter=dot \&quot;tests/db/**/*.test.ts\&quot;&quot;,
+16:    &quot;test:conformance&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/**/*.test.ts\&quot;&quot;,
+17:    &quot;test:conformance:fast&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/!(expiry)/**/*.test.ts\&quot; \&quot;tests/conformance/*.test.ts\&quot;&quot;,
+18:    &quot;verify:fast&quot;: &quot;npm run lint &amp;&amp; npm run typecheck &amp;&amp; npm run test:unit&quot;
+1:# Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+5:STACK_VERIFY ?= lint typecheck unit dbtest
+9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+10:verify:
+16:unit:
+17:	npm run -s test:unit</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-39-531Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-39-531Z" class="timestamp-link"><time datetime="2026-12-05T21:41:39.531Z" data-timestamp="2026-12-05T21:41:39.531Z">2026-12-05T21:41:39.531Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now the failing tests, using a raw TCP receiver so each case is exact.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-49-969Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-49-969Z" class="timestamp-link"><time datetime="2026-12-05T21:41:49.969Z" data-timestamp="2026-12-05T21:41:49.969Z">2026-12-05T21:41:49.969Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011NZHoVF9dvbvtho25K27vb">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tests/unit/webhooks/send.test.ts &lt;&lt;&#39;EOF&#39;
+
+type RawReply = (socket: net.Socket) =&gt; void;
+
+async function rawPost(reply: RawReply, timeoutMs: number): Promise&lt;{ status: number | null; ms: number }&gt; {
+  const sockets = new Set&lt;net.Socket&gt;();
+  const raw = net.createServer((socket) =&gt; {
+    sockets.add(socket);
+    socket.on(&#34;error&#34;, () =&gt; undefined);
+    socket.once(&#34;data&#34;, () =&gt; reply(socket));
+  });
+  await new Promise&lt;void&gt;((r) =&gt; raw.listen(0, &#34;127.0.0.1&#34;, r));
+  const rawPort = (raw.address() as AddressInfo).port;
+  const started = Date.now();
+  try {
+    const status = await postPinned({ url: new URL(`http://receiver.test:${rawPort}/hook`), address: loopback, headers: {}, body: &#34;{}&#34;, timeoutMs });
+    return { status, ms: Date.now() - started };
+  } finally {
+    for (const s of sockets) s.destroy();
+    await new Promise&lt;void&gt;((r) =&gt; raw.close(() =&gt; r()));
+  }
+}
+
+test(&#34;2xx headers sent at once with a body that stalls past the timeout is no response&#34;, async () =&gt; {
+  const { status, ms } = await rawPost((s) =&gt; s.write(&#34;HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nab&#34;), 400);
+  assert.equal(status, null);
+  assert.ok(ms &gt;= 350 &amp;&amp; ms &lt; 1500, `settled after ${ms} ms`);
+});
+
+test(&#34;2xx headers with a chunked body that never ends is no response&#34;, async () =&gt; {
+  const { status } = await rawPost((s) =&gt; s.write(&#34;HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n&#34;), 400);
+  assert.equal(status, null);
+});
+
+test(&#34;a connection held open with no bytes is no response at the timeout&#34;, async () =&gt; {
+  const { status, ms } = await rawPost(() =&gt; undefined, 400);
+  assert.equal(status, null);
+  assert.ok(ms &gt;= 350 &amp;&amp; ms &lt; 1500, `settled after ${ms} ms`);
+});
+
+test(&#34;an informational 1xx followed by nothing is no response&#34;, async () =&gt; {
+  const { status } = await rawPost((s) =&gt; s.write(&#34;HTTP/1.1 103 Early Hints\r\nLink: &lt;/a&gt;\r\n\r\n&#34;), 400);
+  assert.equal(status, null);
+});
+
+test(&#34;a 101 upgrade is no response, settled without waiting for the timeout&#34;, async () =&gt; {
+  const { status, ms } = await rawPost((s) =&gt; s.write(&#34;HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n&#34;), 3000);
+  assert.equal(status, null);
+  assert.ok(ms &lt; 1500, `settled after ${ms} ms`);
+});
+
+test(&#34;a body that completes inside the timeout gives the status&#34;, async () =&gt; {
+  const { status } = await rawPost((s) =&gt; {
+    s.write(&#34;HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nab&#34;);
+    setTimeout(() =&gt; s.write(&#34;cd&#34;), 100);
+  }, 2000);
+  assert.equal(status, 200);
+});
+
+test(&#34;a connection closed mid-body is no response&#34;, async () =&gt; {
+  const { status } = await rawPost((s) =&gt; s.end(&#34;HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nab&#34;), 2000);
+  assert.equal(status, null);
+});
+
+for (const code of [301, 302, 303, 304, 307, 308]) {
+  test(`a ${code} redirect is returned as its status, never followed`, async () =&gt; {
+    const { status } = await rawPost((s) =&gt; s.end(`HTTP/1.1 ${code} Moved\r\nLocation: http://127.0.0.1:1/\r\nContent-Length: 0\r\n\r\n`), 2000);
+    assert.equal(status, code);
+  });
+}
+EOF
+sed -i &#39;&#39; &#39;s#^import type { AddressInfo } from &#34;node:net&#34;;#import net, { type AddressInfo } from &#34;node:net&#34;;#&#39; tests/unit/webhooks/send.test.ts
+node --test tests/unit/webhooks/send.test.ts 2&gt;&amp;1 | grep -E &#39;^not ok|^ok|^# (pass|fail)&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-54-975Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-54-975Z" class="timestamp-link"><time datetime="2026-12-05T21:41:54.975Z" data-timestamp="2026-12-05T21:41:54.975Z">2026-12-05T21:41:54.975Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-41-56-496Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-41-56-496Z" class="timestamp-link"><time datetime="2026-12-05T21:41:56.496Z" data-timestamp="2026-12-05T21:41:56.496Z">2026-12-05T21:41:56.496Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_013sboGtxdEFXSR4SsuuTdXx">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">node --test tests/unit/webhooks/send.test.ts 2&gt;&amp;1 | grep -E &#39;not ok|^# (pass|fail)|✖|✔&#39; | head -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-42-01-455Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-42-01-455Z" class="timestamp-link"><time datetime="2026-12-05T21:42:01.455Z" data-timestamp="2026-12-05T21:42:01.455Z">2026-12-05T21:42:01.455Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>✔ posts the exact body as JSON to the pinned address, with the URL&#x27;s host header (12.685791ms)
+✔ a non-2xx response is returned as its status (1.481958ms)
+✔ a redirect is returned as its status and never followed (102.920292ms)
+✔ no response within the timeout gives null (301.960042ms)
+✔ a refused connection gives null (2.052167ms)
+✔ the hostname is never looked up again: an unresolvable name still reaches the pinned address (1.555833ms)
+✖ 2xx headers sent at once with a body that stalls past the timeout is no response (1.757917ms)
+✖ 2xx headers with a chunked body that never ends is no response (1.328667ms)
+✔ a connection held open with no bytes is no response at the timeout (400.760584ms)
+✔ an informational 1xx followed by nothing is no response (401.589917ms)
+✖ a 101 upgrade is no response, settled without waiting for the timeout (3002.367042ms)
+✔ a body that completes inside the timeout gives the status (1.660375ms)
+✖ a connection closed mid-body is no response (1.27825ms)
+✔ a 301 redirect is returned as its status, never followed (1.131083ms)
+✔ a 302 redirect is returned as its status, never followed (0.813792ms)
+✔ a 303 redirect is returned as its status, never followed (0.63325ms)
+✔ a 304 redirect is returned as its status, never followed (0.802125ms)
+✔ a 307 redirect is returned as its status, never followed (1.336292ms)
+✔ a 308 redirect is returned as its status, never followed (0.794417ms)
+✖ failing tests:
+✖ 2xx headers sent at once with a body that stalls past the timeout is no response (1.757917ms)
+✖ 2xx headers with a chunked body that never ends is no response (1.328667ms)
+✖ a 101 upgrade is no response, settled without waiting for the timeout (3002.367042ms)
+✖ a connection closed mid-body is no response (1.27825ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-05-592Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-05-592Z" class="timestamp-link"><time datetime="2026-12-05T21:42:05.592Z" data-timestamp="2026-12-05T21:42:05.592Z">2026-12-05T21:42:05.592Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-05-604Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-05-604Z" class="timestamp-link"><time datetime="2026-12-05T21:42:05.604Z" data-timestamp="2026-12-05T21:42:05.604Z">2026-12-05T21:42:05.604Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Four of the new tests fail, so the bug is real. Fixing <code>postPinned</code> so an attempt only counts once the response is complete:</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-11-709Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-11-709Z" class="timestamp-link"><time datetime="2026-12-05T21:42:11.709Z" data-timestamp="2026-12-05T21:42:11.709Z">2026-12-05T21:42:11.709Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Gvvv6TW9pkDxj3HKF9UMrK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/webhooks/send.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;&#39;&#39;export interface PostRequest {&#39;&#39;&#39;,&#39;&#39;&#39;export function isDelivered(status: number | null): boolean {
+  return status !== null &amp;&amp; status &gt;= 200 &amp;&amp; status &lt; 300;
+}
+
+export interface PostRequest {&#39;&#39;&#39;)
+s=s.replace(&#39;&#39;&#39;    outgoing.on(&#34;response&#34;, (res) =&gt; {
+      finish(res.statusCode ?? null);
+      res.destroy();
+    });
+    outgoing.on(&#34;error&#34;, () =&gt; finish(null));
+&#39;&#39;&#39;,&#39;&#39;&#39;    outgoing.on(&#34;response&#34;, (res) =&gt; {
+      const status = res.statusCode ?? null;
+      res.on(&#34;end&#34;, () =&gt; {
+        finish(status);
+        outgoing.destroy();
+      });
+      res.on(&#34;error&#34;, () =&gt; finish(null));
+      res.on(&#34;close&#34;, () =&gt; finish(null));
+      res.resume();
+    });
+    outgoing.on(&#34;error&#34;, () =&gt; finish(null));
+    outgoing.on(&#34;close&#34;, () =&gt; finish(null));
+&#39;&#39;&#39;)
+open(p,&#39;w&#39;).write(s)
+p=&#39;src/modules/webhooks/worker.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;import { DELIVERY_TIMEOUT_MS, postPinned } from &#34;./send.ts&#34;;&#39;,&#39;import { DELIVERY_TIMEOUT_MS, isDelivered, postPinned } from &#34;./send.ts&#34;;&#39;)
+s=s.replace(&#39;const delivered = status !== null &amp;&amp; status &gt;= 200 &amp;&amp; status &lt; 300;&#39;,&#39;const delivered = isDelivered(status);&#39;)
+open(p,&#39;w&#39;).write(s)
+EOF
+cat &gt;&gt; tests/unit/webhooks/send.test.ts &lt;&lt;&#39;EOF&#39;
+
+test(&#34;only a complete 2xx response is a delivery: 1xx, 3xx, 4xx, 5xx and no response are failures&#34;, () =&gt; {
+  for (const ok of [200, 201, 202, 204, 299]) assert.equal(isDelivered(ok), true, String(ok));
+  for (const bad of [null, 100, 101, 103, 199, 300, 301, 302, 304, 307, 308, 400, 404, 410, 429, 500, 503, 599]) assert.equal(isDelivered(bad), false, String(bad));
+});
+EOF
+sed -i &#39;&#39; &#39;s#^import { postPinned } from &#34;../../../src/modules/webhooks/send.ts&#34;;#import { isDelivered, postPinned } from &#34;../../../src/modules/webhooks/send.ts&#34;;#&#39; tests/unit/webhooks/send.test.ts
+node --test tests/unit/webhooks/send.test.ts 2&gt;&amp;1 | grep -E &#39;✖|^ℹ (pass|fail)&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-42-15-511Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-42-15-511Z" class="timestamp-link"><time datetime="2026-12-05T21:42:15.511Z" data-timestamp="2026-12-05T21:42:15.511Z">2026-12-05T21:42:15.511Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ pass 20
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-18-441Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-18-441Z" class="timestamp-link"><time datetime="2026-12-05T21:42:18.441Z" data-timestamp="2026-12-05T21:42:18.441Z">2026-12-05T21:42:18.441Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-18-446Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-18-446Z" class="timestamp-link"><time datetime="2026-12-05T21:42:18.446Z" data-timestamp="2026-12-05T21:42:18.446Z">2026-12-05T21:42:18.446Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Unit tests pass. Running the full gate locally:</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-19-057Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-19-057Z" class="timestamp-link"><time datetime="2026-12-05T21:42:19.057Z" data-timestamp="2026-12-05T21:42:19.057Z">2026-12-05T21:42:19.057Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01TRPP4s1PTBxjfWf5GqaXBH">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">make verify 2&gt;&amp;1 | tail -25</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-45-10-870Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-45-10-870Z" class="timestamp-link"><time datetime="2026-12-05T21:45:10.870Z" data-timestamp="2026-12-05T21:45:10.870Z">2026-12-05T21:45:10.870Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Report Summary
+
+┌───────────────────┬────────────┬─────────────────┬───────────────────┐
+│      Target       │    Type    │ Vulnerabilities │ Misconfigurations │
+├───────────────────┼────────────┼─────────────────┼───────────────────┤
+│ package-lock.json │    npm     │        0        │         -         │
+├───────────────────┼────────────┼─────────────────┼───────────────────┤
+│ Dockerfile        │ dockerfile │        -        │         0         │
+└───────────────────┴────────────┴─────────────────┴───────────────────┘
+Legend:
+- &#x27;-&#x27;: Not scanned
+- &#x27;0&#x27;: Clean (no security findings detected)
+
+-- PASS trivy (exit 0)
+.# Gate summary 2026-12-05T21:44:33Z commit 1bb5455
+PASS  semgrep  (exit 0, log gates/out/semgrep.log)
+PASS  gitleaks  (exit 0, log gates/out/gitleaks.log)
+PASS  trivy  (exit 0, log gates/out/trivy.log)
+....
+....................
+....................
+....................
+....................
+....................
+...</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-45-12-856Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-45-12-856Z" class="timestamp-link"><time datetime="2026-12-05T21:45:12.856Z" data-timestamp="2026-12-05T21:45:12.856Z">2026-12-05T21:45:12.856Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KTydaWthkyTetF7bxRGNTP">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">make verify &gt; /tmp/wh-verify.log 2&gt;&amp;1; echo exit $?; grep -E &#39;fail|✖|error&#39; /tmp/wh-verify.log | head -20; tail -5 /tmp/wh-verify.log</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-47-20-418Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-47-20-418Z" class="timestamp-link"><time datetime="2026-12-05T21:47:20.418Z" data-timestamp="2026-12-05T21:47:20.418Z">2026-12-05T21:47:20.418Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit 0
+quotes checked=874 errors=0
+clauses active=852 tested=852 passing=n/a failing=0
+....................
+....................
+....................
+....................
+...</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-47-21-873Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-47-21-873Z" class="timestamp-link"><time datetime="2026-12-05T21:47:21.873Z" data-timestamp="2026-12-05T21:47:21.873Z">2026-12-05T21:47:21.873Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-47-21-876Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-47-21-876Z" class="timestamp-link"><time datetime="2026-12-05T21:47:21.876Z" data-timestamp="2026-12-05T21:47:21.876Z">2026-12-05T21:47:21.876Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Gate is green. Committing and landing, then checking on the running stack.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-47-23-420Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-47-23-420Z" class="timestamp-link"><time datetime="2026-12-05T21:47:23.420Z" data-timestamp="2026-12-05T21:47:23.420Z">2026-12-05T21:47:23.420Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01M9X8wvmSn9ej89nbrp94rX">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git add src/modules/webhooks tests/unit/webhooks &amp;&amp; git commit -q -m &#34;Webhooks: an attempt counts only once the response is complete; stalled bodies, upgrades and mid-body closes are failures (T6)&#34; &amp;&amp; scripts/land.sh &gt; /tmp/wh-land.log 2&gt;&amp;1; echo exit $?; tail -5 /tmp/wh-land.log</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-54-22-933Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-54-22-933Z" class="timestamp-link"><time datetime="2026-12-05T21:54:22.933Z" data-timestamp="2026-12-05T21:54:22.933Z">2026-12-05T21:54:22.933Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit 0
+land: waiting for the land lock, held by pid=32952 branch=lane-events host=Joeys-MacBook-Pro.local since=2026-12-05 16:49:24 
+land: waiting for the land lock, held by pid=40555 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:52:05 
+land: waiting for the land lock, held by pid=40555 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:52:05 
+land: gate (make verify) on 7c6abda, try 1
+land: OK lane-webhooks landed on main at 7c6abda</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-24-914Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-24-914Z" class="timestamp-link"><time datetime="2026-12-05T21:54:24.914Z" data-timestamp="2026-12-05T21:54:24.914Z">2026-12-05T21:54:24.914Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-24-915Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-24-915Z" class="timestamp-link"><time datetime="2026-12-05T21:54:24.915Z" data-timestamp="2026-12-05T21:54:24.915Z">2026-12-05T21:54:24.915Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed at 7c6abda. Now the running stack, with a receiver on the host that sends <code>200</code> headers and then stalls the body:</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-26-502Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-26-502Z" class="timestamp-link"><time datetime="2026-12-05T21:54:26.502Z" data-timestamp="2026-12-05T21:54:26.502Z">2026-12-05T21:54:26.502Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VCdLdym1ERtmq4sf6CCX6D">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git pull -q --rebase origin main 2&gt;&amp;1 | tail -2; source scripts/wt-env.sh &gt;/dev/null &amp;&amp; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1 &amp;&amp; docker compose up -d --build --wait &gt; /tmp/wh-up.log 2&gt;&amp;1; echo exit $?; tail -3 /tmp/wh-up.log; echo $CONFORMANCE_BASE_URL</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-54-42-275Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-54-42-275Z" class="timestamp-link"><time datetime="2026-12-05T21:54:42.275Z" data-timestamp="2026-12-05T21:54:42.275Z">2026-12-05T21:54:42.275Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit 0
+ Container wt-webhooks-secrets-1 Exited 
+ Container wt-webhooks-migrate-1 Exited 
+ Container wt-webhooks-app-1 Healthy 
+http://localhost:8153</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-45-366Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-45-366Z" class="timestamp-link"><time datetime="2026-12-05T21:54:45.366Z" data-timestamp="2026-12-05T21:54:45.366Z">2026-12-05T21:54:45.366Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-45-907Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-45-907Z" class="timestamp-link"><time datetime="2026-12-05T21:54:45.907Z" data-timestamp="2026-12-05T21:54:45.907Z">2026-12-05T21:54:45.907Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JoaxRQxaU73zaHoJvHE1Do">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,60p tests/conformance/webhook-delivery.test.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-54-45-956Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-54-45-956Z" class="timestamp-link"><time datetime="2026-12-05T21:54:45.956Z" data-timestamp="2026-12-05T21:54:45.956Z">2026-12-05T21:54:45.956Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { describe, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { api, expectIso, expectOk, expectStatus } from &quot;./lib/http.ts&quot;;
+import { addMember, order, payReq, refundReq, register, world } from &quot;./lib/fixtures.ts&quot;;
+import type { Event, Order, OrderBody, Ticket } from &quot;./lib/fixtures.ts&quot;;
+import { RETRY_BASE_S, at, createHook, deliveries, hooked, noCodes, paidFor, quiet, waitAt, waitDeliveries } from &quot;./lib/hooks.ts&quot;;
+import type { Hooked } from &quot;./lib/hooks.ts&quot;;
+import { pathOf, sign, startReceiver, WEBHOOKS_SKIP } from &quot;./lib/webhooks.ts&quot;;
+import type { Delivered } from &quot;./lib/webhooks.ts&quot;;
+
+const skip = WEBHOOKS_SKIP;
+
+async function withHook(events: string[] | undefined, fn: (h: Hooked) =&gt; Promise&lt;void&gt;): Promise&lt;void&gt; {
+  const h = await hooked(events);
+  try {
+    await fn(h);
+  } finally {
+    await h.rx.close();
+  }
+}
+
+function only(list: Delivered[]): Delivered {
+  assert.equal(list.length, 1, `expected exactly one delivery, got ${list.length}: ${list.map((d) =&gt; d.raw.slice(0, 200)).join(&quot; | &quot;)}`);
+  const d = list[0];
+  assert.ok(d);
+  return d;
+}
+
+function checkEnvelope(d: Delivered, type: string): void {
+  assert.equal(d.method, &quot;POST&quot;);
+  assert.match(String(d.headers[&quot;content-type&quot;] ?? &quot;&quot;), /^application\/json/);
+  const parsed = JSON.parse(d.raw) as Record&lt;string, unknown&gt;;
+  for (const k of [&quot;id&quot;, &quot;type&quot;, &quot;created_at&quot;, &quot;data&quot;]) assert.ok(k in parsed, `delivery body lacks ${k}: ${d.raw.slice(0, 300)}`);
+  assert.equal(typeof parsed.id, &quot;string&quot;);
+  assert.ok((parsed.id as string).length &gt; 0);
+  assert.equal(parsed.type, type);
+  expectIso(parsed.created_at, &quot;delivery created_at&quot;);
+  assert.equal(typeof parsed.data, &quot;object&quot;);
+  assert.ok(parsed.data !== null);
+}
+
+function checkIn(h: Hooked, code: string) {
+  return api&lt;{ ticket: Ticket }&gt;(&quot;POST&quot;, `/api/orgs/${h.w.org.id}/events/${h.w.event.id}/check-in`, { token: h.w.staff.token, body: { code } });
+}
+
+describe(&quot;webhook event types&quot;, () =&gt; {
+  test(&quot;C-498 C-503 C-504 C-507 paying an order delivers order.paid as POST {id, type, created_at, data: {order}}&quot;, { skip }, async () =&gt; {
+    await withHook(undefined, async (h) =&gt; {
+      const paid = await paidFor(h.w, 2);
+      const d = only(await waitAt(h.rx, h.path, 1, &quot;order.paid&quot;));
+      checkEnvelope(d, &quot;order.paid&quot;);
+      const o = (d.body.data as { order?: Order }).order;
+      assert.ok(o, `data.order missing: ${d.raw.slice(0, 300)}`);
+      const fresh = expectOk(await api&lt;OrderBody&gt;(&quot;GET&quot;, `/api/orders/${paid.order.id}`, { token: h.w.buyer.token }));
+      assert.equal(o.id, fresh.order.id);
+      assert.equal(o.status, &quot;paid&quot;);
+      assert.equal(o.total_cents, fresh.order.total_cents);
+      assert.equal(o.event_id, h.w.event.id);
+      assert.equal(o.user_id, h.w.buyer.user.id);
+    });</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-48-766Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-48-766Z" class="timestamp-link"><time datetime="2026-12-05T21:54:48.766Z" data-timestamp="2026-12-05T21:54:48.766Z">2026-12-05T21:54:48.766Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-54-54-473Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-54-54-473Z" class="timestamp-link"><time datetime="2026-12-05T21:54:54.473Z" data-timestamp="2026-12-05T21:54:54.473Z">2026-12-05T21:54:54.473Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016LyzUk82gk6fWrHjHWZ2gS">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">mkdir -p /tmp/wh-stack &amp;&amp; R=$PWD/tests/conformance/lib &amp;&amp; cat &gt; /tmp/wh-stack/stall.test.ts &lt;&lt;EOF
+import { test } from &#34;node:test&#34;;
+import assert from &#34;node:assert/strict&#34;;
+import { world } from &#34;$R/fixtures.ts&#34;;
+import { createHook, paidFor, waitAt, waitDeliveries } from &#34;$R/hooks.ts&#34;;
+import { pathOf, startReceiver } from &#34;$R/webhooks.ts&#34;;
+
+test(&#34;stack: 200 headers then a stalled body is a failed attempt with status_code null, retried after ~5 s&#34;, async () =&gt; {
+  const w = await world();
+  const rx = await startReceiver();
+  try {
+    const url = rx.url();
+    const path = pathOf(url);
+    rx.onPath(path, (_d, n, res) =&gt; {
+      if (n === 1) { res.writeHead(200, { &#34;Content-Length&#34;: &#34;10&#34; }); res.write(&#34;ab&#34;); }
+      else res.writeHead(204).end();
+    });
+    const { webhook } = await createHook(w.owner.token, w.org.id, url, [&#34;order.paid&#34;]);
+    await paidFor(w);
+    const got = await waitAt(rx, path, 2, undefined, 30_000);
+    const gap = ((got[1]?.at ?? 0) - (got[0]?.at ?? 0)) / 1000;
+    console.log(&#34;gap&#34;, gap);
+    assert.ok(gap &gt;= 4.5 &amp;&amp; gap &lt; 12, String(gap));
+    const items = await waitDeliveries(w.owner.token, w.org.id, webhook.id, &#34;two&#34;, (d) =&gt; d.length &gt;= 2);
+    console.log(JSON.stringify(items.map((d) =&gt; d.status_code)));
+    assert.deepEqual(items.map((d) =&gt; d.status_code).sort(), [204, null].sort());
+  } finally {
+    await rx.close();
+  }
+});
+EOF
+source .wt-env 2&gt;/dev/null; export $(cut -d= -f1 .wt-env | xargs) 2&gt;/dev/null; node --test /tmp/wh-stack/stall.test.ts 2&gt;&amp;1 | grep -E &#39;gap|\[|✔|✖|Error&#39; | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-55-02-248Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-55-02-248Z" class="timestamp-link"><time datetime="2026-12-05T21:55:02.248Z" data-timestamp="2026-12-05T21:55:02.248Z">2026-12-05T21:55:02.248Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>gap 6.045
+[null,204]
+✔ stack: 200 headers then a stalled body is a failed attempt with status_code null, retried after ~5 s (6871.87225ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-55-04-236Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-55-04-236Z" class="timestamp-link"><time datetime="2026-12-05T21:55:04.236Z" data-timestamp="2026-12-05T21:55:04.236Z">2026-12-05T21:55:04.236Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-55-04-238Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-55-04-238Z" class="timestamp-link"><time datetime="2026-12-05T21:55:04.238Z" data-timestamp="2026-12-05T21:55:04.238Z">2026-12-05T21:55:04.238Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>On the stack, a stalled body now fails after 5 s, gets <code>status_code: null</code>, and the retry follows about 1 s later. Next I'll run the conformance files that cover webhooks:</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-55-06-590Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-55-06-590Z" class="timestamp-link"><time datetime="2026-12-05T21:55:06.590Z" data-timestamp="2026-12-05T21:55:06.590Z">2026-12-05T21:55:06.590Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01HCrJJQRRZpu8DXya9VLg8r">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1; F=$(grep -rlE &#39;webhook|C-5(0[0-9]|1[0-9]|2[0-9]|3[0-4])&#39; tests/conformance --include=*.test.ts); echo $F | wc -w; node --test --test-concurrency=4 --test-reporter=dot $F &gt; /tmp/wh-conf.log 2&gt;&amp;1; echo exit $?; grep -E &#39;^ℹ (tests|pass|fail|skipped)&#39; /tmp/wh-conf.log; grep -B2 -A12 &#39;✖&#39; /tmp/wh-conf.log | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-01-12-310Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-01-12-310Z" class="timestamp-link"><time datetime="2026-12-05T22:01:12.310Z" data-timestamp="2026-12-05T22:01:12.310Z">2026-12-05T22:01:12.310Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 137
+(eval):1: no matches found: --include=*.test.ts
+       0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

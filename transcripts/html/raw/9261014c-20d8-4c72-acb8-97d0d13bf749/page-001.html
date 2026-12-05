@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T21-12-02-844Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T21-12-02-844Z" class="timestamp-link"><time datetime="2026-12-05T21:12:02.844Z" data-timestamp="2026-12-05T21:12:02.844Z">2026-12-05T21:12:02.844Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "identity", in your worktree (~/Developer/projects/gatehouse-wt/identity, branch lane-identity). Read CLAUDE.md, PARALLEL.md, tasks/identity.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/identity.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/identity.md. Write tasks/identity.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/identity.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/identity). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-04-322Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-04-322Z" class="timestamp-link"><time datetime="2026-12-05T21:12:04.322Z" data-timestamp="2026-12-05T21:12:04.322Z">2026-12-05T21:12:04.322Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-04-523Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-04-523Z" class="timestamp-link"><time datetime="2026-12-05T21:12:04.523Z" data-timestamp="2026-12-05T21:12:04.523Z">2026-12-05T21:12:04.523Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>I'll start by reading the harness files.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-05-069Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-05-069Z" class="timestamp-link"><time datetime="2026-12-05T21:12:05.069Z" data-timestamp="2026-12-05T21:12:05.069Z">2026-12-05T21:12:05.069Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LcVK9XAL6fMX4zPLEH1tAY">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/identity.md; ls; ls tasks docs/spec; git log --oneline | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-05-215Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-05-215Z" class="timestamp-link"><time datetime="2026-12-05T21:12:05.215Z" data-timestamp="2026-12-05T21:12:05.215Z">2026-12-05T21:12:05.215Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: identity
+
+- Goal: accounts, tokens, orgs and memberships exactly as SPEC.md &quot;API: auth, orgs and members&quot; states, with the login lockout and the last-owner rule holding under concurrency.
+- Owns: `src/modules/identity/` `tests/unit/identity/` `tests/db/identity/`
+- Reads: docs/spec/SPEC.md (Runtime contract; Domain model and roles; API: auth, orgs and members), docs/spec/contract.md, docs/spec/ambiguities.md (A1), src/shared/ (auth.ts issueToken/revokeToken, access.ts, serialize.ts user/org/member, pagination.ts, validate.ts, route.ts), db/migrations/001_schema.sql (users, sessions, login_failures, orgs, memberships).
+- Acceptance: every conformance test naming a clause in the &quot;API: auth, orgs and members&quot; sections passes, plus the Domain-model permission clauses for membership management; `make verify` green.
+- Out of scope: event, order and webhook routes. Token checking on other routes is already in src/app.ts.
+- Notes:
+  - Register through `src/modules/identity/index.ts` (`export const module: AppModule`). Routes declare `auth: &quot;user&quot;` unless they are register/login (already in PUBLIC_ROUTES).
+  - Tokens come only from `issueToken` and end with `revokeToken` (logout revokes only the token used). The token is returned once and never logged.
+  - Passwords: a slow salted hash with a modern KDF, constant-time comparison. Login failure messages are identical whether or not the email exists, and the timing must not tell them apart (hash against a dummy when the user is missing).
+  - Lockout: count failures per lower-cased email in a sliding 60 s window in the database (login_failures), so it survives restarts and holds across concurrent requests; the 11th attempt is 429 even with the right password (ambiguities A1).
+  - Last owner: demotion and removal take a lock on the org&#x27;s owner set in one transaction, so two owners demoting each other at once leave one owner (`FOR NO KEY UPDATE` on rows other rows reference, per CLAUDE.md).
+  - Org lists include the caller&#x27;s `role`; member lists are `{user, role}`. Non-members get 404 for anything in the org, members without the right get 403.
+- ADR: 0100-0149
+
+## Follow-up T1 (from triage, top priority: it fails `make verify` at random for every lane)
+- `tests/db/identity/orgs.test.ts` &quot;two owners demoting or removing each other at the same moment leave exactly one owner&quot; failed in a land gate at round 7 with `[204, &#x27;not_found&#x27;]` where it expects `[204, &#x27;last_owner&#x27;]`. When the second request is authorised after the first commits, its caller is no longer a member (DELETE rounds: 404) or no longer an owner (PATCH rounds: 403), which access-first precedence (ADR 0003) makes correct. The outcome depends on timing, so the test is flaky.
+- Decide which outcome the spec wants for the late request, make the app and the test agree, and keep the invariant the test exists for: exactly one success and exactly one owner left, every round. Run the test in a loop (at least 20 times) before landing to show it no longer flakes. Same Owns as above.
+- The conformance suite&#x27;s reading of C-207 (tasks/testwriter.needs.md): for two owners demoting each other at once it expects one 200 and one 409 `last_owner`, never 403, because the loser was an owner when it asked; for two owners removing each other it also accepts 404 for the loser. Match that.
+
+## Follow-up T2 (from triage, docs/spec/ambiguities.md &quot;Owner-only routes on a sub-resource&quot;)
+- `PATCH` and `DELETE /api/orgs/{orgId}/members/{userId}`: staff get 403 `forbidden` whether or not `userId` is a member. Today `authorizeChange` in `src/modules/identity/member-routes.ts` looks the target up first, so staff naming a non-member get 404. Order: caller&#x27;s membership (404), then role (403), then the target membership (404). Add a database test for staff with a non-member `userId` that fails before the change. Same Owns as above.
+
+## Follow-up T3 (from triage, logsafety.needs 2): login with an oversized email is a 500
+- `POST /api/auth/login` with an email of about 12 KB returns 500 `internal_error`: the `login_failures` insert exceeds the btree row limit on `login_failures_email_time` (Postgres 54000). A client input must never give a 5xx (C-557). Pick the outcome that keeps the identity readings consistent (login validates no email shape today, so 401 `unauthenticated` without recording the failure is the closest; 400 `validation_error` is also allowed by C-557), and add a database test with a 12 KB email that fails before the change. Same Owns as above.
+
+## Follow-up T4 (from triage, 12:35): undo T2, 404 before 403 again
+- T2 was wrong. SPEC.md says &quot;return the first that applies in this order: 401, 404, 403, 400, then 409&quot;, so staff naming a `userId` that is not a member get 404 (conformance C-052). If 45bf7fb has landed, revert it; if not, drop it. Staff on a real member still get 403. T1 (role held on arrival for the last-owner race) and T3 (oversized login email) stay. Same Owns.
+
+## Follow-up T5 (from triage, lead-security.needs 1; low)
+- `sessions` rows are never removed. Have the existing pruner in `src/modules/identity/lockout.ts` also delete sessions expired or revoked more than a day ago, with a database test. Same Owns as above.
+
+## Follow-up T6 (from triage, Gemini audit 12:29 item 1; do before T5)
+- 20 concurrent logins with the right password give 6 × 429 `rate_limited` with no failed login at all: the failure row is reserved before the scrypt check, so pending correct logins count toward the limit. A load test that logs many clients into one account would hit it. The spec counts only failed logins (&quot;More than 10 failed logins ... returns 429&quot;). Keep the per-email limit exact for wrong passwords under concurrency, but decide a correct password&#x27;s 429 only from failures that actually failed (not pending reservations). Add a database test: 20 concurrent correct logins all get 200, and the existing &quot;11th failed attempt&quot; concurrency test still holds. Same Owns as above.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- Removing a user from the org removes their team memberships through the foreign key in `db/migrations/002_teams.sql` (`ON DELETE CASCADE`), in the same transaction as the membership delete. The lead moves `member-routes.ts` off `requireMember`/`requireOwner` onto the policy (members stay owner-only). `GET /api/orgs` still returns the caller&#x27;s org `role`; `last_owner` still counts only org owners (team roles never count). Acceptance: C-633, and every identity clause stays green.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Follow-up T7 (triage, 16:05; Gemini audit 15:57 item 11; low): a login password over 1,024 characters is never hashed
+- `LoginBody.password` has no length bound, so a 500 KB password goes through `normalize(&quot;NFC&quot;)` and `scrypt` (140 ms each) before the 401. No stored password is longer than 1,024 characters (&quot;Passwords are 10 to 1,024 characters&quot;), so a longer one cannot match: answer it 401 `unauthenticated` without hashing, as a wrong password, and count it as a failed login like any other. Keep 400 only for a non-string. Database test with a 100 KB password: 401, and it counts toward the lockout.
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+node_modules
+package-lock.json
+package.json
+scripts
+src
+tasks
+test-results
+tests
+transcripts
+tsconfig.json
+docs/spec:
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md
+
+tasks:
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.done.md
+promos.md
+promos.needs.md
+seats.done.md
+seats.md
+seats.needs.md
+testwriter.done.md
+testwriter.md
+testwriter.needs.md
+testwritersec.done.md
+testwritersec.md
+testwritersec.needs.md
+transfers.done.md
+transfers.md
+transfers.needs.md
+triage.log.md
+twist.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+c6226ca Triage pass 18: Gemini audit 15:57 routed (events T3, webhooks T5, identity T7; refusals)
+d5227f1 testwritersec done: 268 of 268 pass on 0f212c7
+ce0643a Door: done file for follow-up T3
+793e542 Testwriter tasks: T4, order-creation error precedence from Pierre&#x27;s D5 answer
+0f212c7 testwritersec done and needs: the C-632 finding is fixed on main (8311ec9); 268 of 268 pass on a8904ad
+f189755 Transfers: the new holder&#x27;s name moves with the ticket (registered recipient&#x27;s name, else empty) in the one conditional UPDATE (T1)
+a49f9ee testwritersec done: Twist 1 and Twist 2 tenancy suite, run results and the open app finding
+c6e0f6f Ambiguities: Pierre&#x27;s 4:02 PM answers confirm D1 to D8 as built
+a14a940 Docs: Addendum B in SPEC-CHANGES, DECISIONS (D1 to D8 and the readings decided without asking), README, ARCHITECTURE (modules, regenerated data model, invariants, lock order) and SECURITY
+d1e4e2f Docs: credit every organizer answer to Pierre by name in DECISIONS and SECURITY
+f67cd1f Gemini audit: 1 report(s)
+3d0565a Money: full conformance run at 807cee2, no lane failures; v1 summary dispute settled
+cdd0962 Gates: done file for Twist 2 (race scripts, mutation evidence, full conformance run); needs 6 resolved
+957eb48 Door: upload-limit test checks each upload against the server&#x27;s reply, counting a reset after a 413 sent before the body was read as its own outcome (follow-up T3)
+3106d18 Ambiguities: credit each organiser answer to Pierre by name
+ca39628 Triage: transfers T1 updates ADR 0700
+6f47ef8 Triage: events T1, T2 done
+2a29e0e Triage: testwritersec N5, N6 noted
+f71cd1b Triage: events N12, testwritersec N3 and N4 noted
+bc54e73 Triage: dispute for the Addendum B 401 tests sending a body on GET</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-06-366Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-06-366Z" class="timestamp-link"><time datetime="2026-12-05T21:12:06.366Z" data-timestamp="2026-12-05T21:12:06.366Z">2026-12-05T21:12:06.366Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-06-933Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-06-933Z" class="timestamp-link"><time datetime="2026-12-05T21:12:06.933Z" data-timestamp="2026-12-05T21:12:06.933Z">2026-12-05T21:12:06.933Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018NFLdm7tzNMswWMiPm62f4">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat tasks/identity.done.md; echo ----; cat tasks/identity.needs.md | tail -40; git status; git log --oneline origin/main -1; git log --oneline -1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-07-050Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-07-050Z" class="timestamp-link"><time datetime="2026-12-05T21:12:07.050Z" data-timestamp="2026-12-05T21:12:07.050Z">2026-12-05T21:12:07.050Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># identity lane: done
+
+Landed on main: 1ebc58e (routes, unit and database tests, ADRs 0100 and 0101), 48a9517 (precedence test, scrypt rationale). The done-file commit follows.
+
+## Acceptance
+- Conformance (stack wt-identity, main at bb59f93): every test naming an identity clause passes, in `auth.test.ts`, `orgs-members.test.ts`, `load/members.test.ts`, `security/secrets.test.ts`, `security/injection.test.ts`, `runtime.test.ts`, `expiry/auth-window.test.ts` and `expiry/token.test.ts`. That file skips itself for opaque tokens; the 24 h lifetime is held by `tests/db/identity/auth.test.ts`.
+- One test that also names identity clauses still fails: `security/routes.test.ts` &quot;staff get 403 forbidden on every owner-only route&quot;. Every member route in it passes; it fails on `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` (webhooks lane, not built yet when run).
+- `make verify` green on both lands.
+
+## Stubs
+None. Requests to the lead are in `tasks/identity.needs.md` (ADR index rows, thread pool size, email case reading, field limits, the C-047 413 connection reset in `src/app.ts`).
+
+## Follow-up T1 (flaky last-owner race test): done, landed 68c9a1b
+- Reading: the spec wants 409 `last_owner` for the losing request whenever both arrived before either committed (&quot;also when two owners demote each other at the same moment&quot;; C-207&#x27;s conformance test accepts only 409 for the losing demotion). The flake was the losing request reading its role after the winner committed (403 or 404). Member changes now authorise on the role the caller held when the request arrived; the locked re-check still refuses any write by a former owner. Recorded in ADR 0101 (amended in place, because a new ADR number would need a row in the lead-owned index before docs_check passes).
+- Held by `tests/db/identity/owner-race.test.ts`, which forces the late ordering deterministically with a wrapped pool (failed 403 and 404 before the fix), and by the original race test raised to 30 rounds: 25 consecutive runs, 750 rounds, no failure.
+- On the stack (wt-identity, main at 68c9a1b): `load/members.test.ts`, `orgs-members.test.ts` and `auth.test.ts` green three runs in a row; curl races give one success and one 409 every round; app log clean. The only failing fast-conformance test is still `security/routes.test.ts` &quot;staff get 403 forbidden on every owner-only route&quot; on `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` (webhooks lane: 404 for an unknown webhook id where the test wants 403).
+
+## Follow-up T2 (staff 403 before the target lookup) and T3 (oversized login email): done, landed 82f4652
+- T2: `authorizeChange` now checks the caller&#x27;s membership (404), then their role (403), then the target membership (404), so staff get 403 `forbidden` on PATCH and DELETE members whether or not `userId` is a member. Held by the database test &quot;staff get 403 forbidden on member changes whether or not the target is a member&quot;, which failed with 404 before the change.
+- T3: login with an email longer than 254 characters (the registration limit, so no account can have it) hashes against the dummy like any unknown email and returns the same 401 `unauthenticated`, without recording a `login_failures` row. Held by the database test with a 12 KB email that does not compress (the 500 only shows for incompressible input: 12 KB of one repeated letter fits the btree limit after compression) and a multibyte one; it failed with 500 before.
+- On the stack (wt-identity): curl gives 403 for staff on a non-member and an unknown `userId`, 404 for an owner on a non-member, 401 for a 12 KB login email, 400 for a non-string one; no 5xx and no warnings in the app log. `auth`, `orgs-members`, `load/members` and `security/routes` conformance files: 98 pass, 1 fails (C-132, webhooks, below).
+- Full conformance suite (gates/gate.sh all on main 8aa8ae9 plus T2 and T3): failing are C-052 (event cancel), C-132 (webhook delete) and C-530 (webhook host), none on identity routes. C-052 and C-132 expect 404 for staff on an unknown sub-resource, the opposite of the recorded precedence answer that T2 follows (needs item 6).
+
+## Follow-up T4 (undo T2), T5 (session pruning), T6 (concurrent correct logins) and Twist 1: done
+- T4, landed 9891333: member changes look up the target before the role check again, so staff naming a non-member or unknown `userId` get 404 and staff naming a real member get 403 (SPEC.md order 401, 404, 403). T2&#x27;s database test is replaced by &quot;member changes check 404 before 403 ...&quot;, which failed with 403 before the change.
+- T5, landed 43daae4: the identity pruner (`stalePruner` in `lockout.ts`, every 60 s) also deletes sessions that expired or were revoked more than a day ago. Database test &quot;the pruner deletes sessions expired or revoked more than a day ago and keeps the rest&quot;. On the stack, a revoked session backdated two days was gone after the next tick.
+- T6 / C-191, landed 88f70f8: login no longer reserves a failure row before the password check. It is 429 at once if the email already has 10 failures in the window. Otherwise it checks the password, then settles: a correct password succeeds unless 10 failures have landed meanwhile, and a wrong one is counted under the per-email advisory lock (401) or refused (429). Database test &quot;30 concurrent logins with the right password all succeed, and failures still lock after 10&quot; failed before the change; the 20-concurrent-wrong-passwords test still gives exactly 10 × 401. ADR 0100 amended in place.
+- Twist 1 / C-633, landed d1b7fdb: removing a member already drops their team memberships through `team_memberships_org_member ... ON DELETE CASCADE`, inside the member-delete transaction. Database test &quot;removing a user from the org removes them from every team in it and keeps the other org&#x27;s teams&quot; holds it. The lead&#x27;s move of `member-routes.ts` onto the access policy has not landed yet, so identity did not touch it.
+
+## Conformance (stack wt-identity, main at d1b7fdb)
+- The 17 files naming identity clauses: 282 pass, 7 skip, 1 fails: C-039 &quot;ids ... (one over 300 characters) still get 401 on every non-public route&quot;, from `maxParamLength: 300` in `src/app.ts` (lead-owned; needs item 9).
+- Whole suite, run once: the other failures are on routes outside identity (C-463 CSV import NUL, C-337 idempotency precedence, C-049 injection on `?q=`/`?org=`, C-535/C-536 p95 latency on orders, attendees and ledger, measured on a Mac shared with other stacks).
+
+## Stubs
+None.
+
+## Twist 1 update (lead, 13:17): member routes on the access policy: done, landed aea79f5
+- `src/modules/identity/member-routes.ts` no longer calls `requireMember`, `requireOwner` or `memberRole`. List members: `orgAccess` (404 for non-members). Add member: `requireOrgOwner(await orgAccess(...))`. PATCH and DELETE: `orgAccess`, then the role held on arrival (T1, kept: a caller whose ownership was taken after they arrived still counts as owner, so the losing side of a mutual demotion is 409 `last_owner`), then the target lookup (404), then `requireOrgOwner`. Identity has no call site of `requireMember` or `requireOwner` left, so the lead may delete them once the other lanes have moved.
+- Database test &quot;a team lead who is org staff still gets 403 on every member route, lists the org as staff, and never counts as an owner&quot; (characterisation: the change is structural, behaviour unchanged). All 34 identity database tests pass, including the deterministic owner-race tests.
+- On the stack (wt-identity, main at aea79f5): curl gives 201 add, 200 staff list, 404 outsider list, 403 staff add and change, 404 outsider change, 409 `last_owner`, 204 remove, 401 with no token; app log clean.
+- Conformance: the 15 files naming identity and membership clauses (auth, orgs-members, team-members, load/members, load/login, security/routes, security/secrets, tenancy/*, runtime, expiry/auth-window, expiry/token): 311 pass, 2 skip, 0 fail. Whole suite run once: 884 pass, 60 skip, 0 fail.
+
+## Stubs
+None.
+----
+# identity lane: requests to the lead
+
+1. **ADR index rows** (`docs/adr/README.md`, lead-owned): please add
+   - 0100 `0100-identity-passwords-and-lockout.md`: scrypt passwords; login lockout reserved per attempt under a per-email advisory lock.
+   - 0101 `0101-identity-last-owner.md`: last-owner rule decided under `FOR NO KEY UPDATE` on the org row; role authorised on arrival.
+2. **Thread pool size** (`docker-compose.yml` or `Dockerfile`, lead-owned): password hashing (scrypt, ~32 MB, tens of ms each) runs on the libuv thread pool, default 4 threads, shared with DNS lookups. Suggest `UV_THREADPOOL_SIZE: &quot;16&quot;` in the app service environment so a burst of logins or registrations under load does not queue behind 4 threads. Not blocking: everything works without it.
+3. **Reading to confirm (no change needed unless you disagree):** `user.email` is returned as the user typed it at registration (case preserved); uniqueness and login compare lower-cased. A literal test registering `Alice@Example.com` and checking `user.email` gets `Alice@Example.com` back. Recorded here because the identity lane may not write `docs/spec/ambiguities.md`.
+4. **Limits chosen where the spec is silent** (for DECISIONS.md): `name` (user and org) 1 to 200 characters and not blank; `email` at most 254 characters, shaped `local@domain.tld` with no spaces; adding a member with an email no user has is 404 whatever its shape. Login does not validate email shape: any string is a (possibly failed) login.
+5. **C-047 flakes with ECONNRESET** (`src/app.ts`, lead-owned; found while running the suite against the identity stack). For a JSON body over 1 MB, Fastify sends 413 as soon as it sees the Content-Length and closes the socket while the client is still uploading, so about one request in five fails on the client side with `ECONNRESET` / `UND_ERR_SOCKET` and never sees the 413. Reproduce: POST a 1.1 MB JSON body with Node&#x27;s fetch to `/api/orgs` (with a token) a few times in a row; most give 413 and some throw. `tests/conformance/security/malformed.test.ts` C-047 failed this way on the first route that hit it. Suggested fix: on a 413, drain the request before replying (for example `req.raw.resume()` and wait for `end` up to a cap, then send), or reply without closing the connection. The identity routes themselves return 413 correctly.
+6. **The owner-only precedence answer and the C-052 conformance test disagree** (seen while landing T2). `docs/spec/ambiguities.md` &quot;Owner-only routes on a sub-resource&quot; says staff get 403 whether or not the sub-resource exists. `tests/conformance/runtime.test.ts` &quot;C-052 404 comes before 403&quot; expects staff cancelling an unknown event (`POST /api/orgs/{orgId}/events/{GHOST}/cancel`) to get 404, and `tests/conformance/orgs-members.test.ts` &quot;C-132 staff managing webhooks get 403&quot; expects staff deleting an unknown webhook (`DELETE /api/orgs/{orgId}/webhooks/{GHOST}`) to get 404. Both fail on main now that the money and webhooks lanes follow the answer (gate `all` on the identity worktree at 12:35). No conformance test exercises the member routes this way, so identity T2 lands to the recorded answer (staff 403 before the target lookup on PATCH/DELETE members). If the lead or the testwriter settles on the C-052 test&#x27;s reading instead, the identity change to undo is the order of `requireOwner(role)` and the target lookup in `authorizeChange` (`src/modules/identity/member-routes.ts`), plus the database test &quot;staff get 403 forbidden on member changes whether or not the target is a member&quot;.
+7. **Land gate gitleaks flake** (harness). The land of identity T2/T3 (gate on e51fc76) failed gitleaks with &quot;leaks found: 2&quot; over 105 commits. I could not reproduce it: the same history, my two diffs and `git log -p --all` on the shared git dir all scan clean through the repo&#x27;s `.gitleaks.toml`, and the land log has no finding detail because the gate runs without `-v`. `gitleaks git` reads every ref in the shared git dir, so another worktree&#x27;s branch or stash can fail anyone&#x27;s gate. Suggest `--log-opts=&quot;HEAD&quot;` (or the land range) and `-v` with `--redact`, so a finding names a file and commit.
+8. **Fuzz warnings: undocumented status codes on every route** (`gates/gate.sh all`, fuzz WARN, 79 findings at 12:36). 48 are ST103 &quot;Undocumented status code&quot; (401, 400, 404, 409 and 201 against a documented 200), on identity routes and everyone else&#x27;s alike, and register&#x27;s ST202 is its 409 for a duplicate email. No lane declares responses in its route schemas. A response schema per route would also make Fastify filter the serialised output, so this fits better as one app-wide step in the OpenAPI generation (lead-owned: `src/app.ts` or `src/shared/route.ts`): document the shared error envelope for 400, 401, 403, 404, 409, 413 and 429, and the success status each route declares (201 for creates, 204 for deletes). If you would rather each lane declare its own success responses, say so and identity will add them.
+9. **C-039: an id over 300 characters gets 404 before authentication** (`src/app.ts`, lead-owned; found on the identity stack at a762ce8). `tests/conformance/security/routes.test.ts` &quot;C-039 C-052 without a token, ids that do not exist or are not ids (one over 300 characters) still get 401 on every non-public route&quot; sends `GET /api/orgs/&lt;400 x &quot;x&quot;&gt;` with no token and gets 404 `not_found`; it expects 401 `unauthenticated`. `routerOptions: { maxParamLength: 300 }` makes the router miss the route, so the 404 comes from the not-found handler before the auth hook runs. SPEC.md&#x27;s order puts 401 first. Suggested fix: in the not-found handler (or `frameworkErrors` for `FST_ERR_MAX_PARAM_LENGTH`), answer 401 `unauthenticated` when the path is under a non-public prefix and the request has no valid token, and 404 otherwise; or raise `maxParamLength` well above any id the tests send (the route then matches, auth runs first, and the handlers give 404 for an unknown id). Every lane&#x27;s routes are affected; identity&#x27;s own routes pass every other test in the file.
+On branch lane-identity
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+c6226ca Triage pass 18: Gemini audit 15:57 routed (events T3, webhooks T5, identity T7; refusals)
+c6226ca Triage pass 18: Gemini audit 15:57 routed (events T3, webhooks T5, identity T7; refusals)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-08-054Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-08-054Z" class="timestamp-link"><time datetime="2026-12-05T21:12:08.054Z" data-timestamp="2026-12-05T21:12:08.054Z">2026-12-05T21:12:08.054Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-08-054Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-08-054Z" class="timestamp-link"><time datetime="2026-12-05T21:12:08.054Z" data-timestamp="2026-12-05T21:12:08.054Z">2026-12-05T21:12:08.054Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Only T7 is open. Let me look at the login code.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-08-680Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-08-680Z" class="timestamp-link"><time datetime="2026-12-05T21:12:08.680Z" data-timestamp="2026-12-05T21:12:08.680Z">2026-12-05T21:12:08.680Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Bd71ppTn6fRs6CAB8Lzjhz">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls src/modules/identity tests/db/identity tests/unit/identity; wc -l src/modules/identity/*; grep -n &#34;password\|LoginBody\|254\|normalize&#34; src/modules/identity/*.ts | head -80</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-08-731Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-08-731Z" class="timestamp-link"><time datetime="2026-12-05T21:12:08.731Z" data-timestamp="2026-12-05T21:12:08.731Z">2026-12-05T21:12:08.731Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/identity:
+auth-routes.ts
+index.ts
+lockout.ts
+member-routes.ts
+org-routes.ts
+ownership-losses.ts
+password.ts
+schemas.ts
+
+tests/db/identity:
+auth.test.ts
+harness.ts
+orgs.test.ts
+owner-race.test.ts
+
+tests/unit/identity:
+ownership-losses.test.ts
+password.test.ts
+schemas.test.ts
+      96 src/modules/identity/auth-routes.ts
+      10 src/modules/identity/index.ts
+      61 src/modules/identity/lockout.ts
+     157 src/modules/identity/member-routes.ts
+      78 src/modules/identity/org-routes.ts
+      66 src/modules/identity/ownership-losses.ts
+      57 src/modules/identity/password.ts
+      45 src/modules/identity/schemas.ts
+     570 total
+src/modules/identity/auth-routes.ts:9:import { dummyHash, hashPassword, verifyPassword } from &quot;./password.ts&quot;;
+src/modules/identity/auth-routes.ts:10:import { EMAIL_MAX, LoginBody, RegisterBody } from &quot;./schemas.ts&quot;;
+src/modules/identity/auth-routes.ts:12:const LOGIN_FAILED = &quot;Invalid email or password&quot;;
+src/modules/identity/auth-routes.ts:27:      const passwordHash = await hashPassword(body.password);
+src/modules/identity/auth-routes.ts:32:            `INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4) RETURNING ${USER_COLUMNS}`,
+src/modules/identity/auth-routes.ts:33:            [newId(), body.email, body.name, passwordHash],
+src/modules/identity/auth-routes.ts:51:    schema: { tags: [&quot;auth&quot;], summary: &quot;Log in&quot;, security: [], body: LoginBody },
+src/modules/identity/auth-routes.ts:53:      const body = parse(LoginBody, req.body);
+src/modules/identity/auth-routes.ts:55:        await verifyPassword(body.password, await dummyHash());
+src/modules/identity/auth-routes.ts:59:      const row = await one&lt;UserRow &amp; { password_hash: string }&gt;(
+src/modules/identity/auth-routes.ts:61:        `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
+src/modules/identity/auth-routes.ts:64:      const ok = (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) &amp;&amp; row !== undefined;
+src/modules/identity/schemas.ts:6:export const EMAIL_MAX = 254;
+src/modules/identity/schemas.ts:17:  password: Type.String({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX }),
+src/modules/identity/schemas.ts:21:export const LoginBody = Type.Object({
+src/modules/identity/schemas.ts:23:  password: Type.String(),
+src/modules/identity/lockout.ts:20:export async function settleLoginAttempt(db: Pool, email: string, passwordOk: boolean): Promise&lt;LoginOutcome&gt; {
+src/modules/identity/lockout.ts:21:  if (passwordOk) return (await isLockedOut(db, email)) ? &quot;locked&quot; : &quot;succeeded&quot;;
+src/modules/identity/password.ts:14:function derive(password: string, salt: Buffer, params: ScryptParams, keyLength: number): Promise&lt;Buffer&gt; {
+src/modules/identity/password.ts:16:    scrypt(password.normalize(&quot;NFC&quot;), salt, keyLength, { ...params, maxmem: MAX_MEM }, (err, key) =&gt; (err ? reject(err) : resolve(key)));
+src/modules/identity/password.ts:20:export async function hashPassword(password: string): Promise&lt;string&gt; {
+src/modules/identity/password.ts:22:  const key = await derive(password, salt, SCRYPT_PARAMS, KEY_LENGTH);
+src/modules/identity/password.ts:44:export async function verifyPassword(password: string, encoded: string): Promise&lt;boolean&gt; {
+src/modules/identity/password.ts:48:  const key = await derive(password, d.salt, d.params, d.key.length);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-09-768Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-09-768Z" class="timestamp-link"><time datetime="2026-12-05T21:12:09.768Z" data-timestamp="2026-12-05T21:12:09.768Z">2026-12-05T21:12:09.768Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014yDRje6tDXRz8kgfu1oK4F">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/modules/identity/auth-routes.ts src/modules/identity/schemas.ts src/modules/identity/lockout.ts src/modules/identity/password.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-09-795Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-09-795Z" class="timestamp-link"><time datetime="2026-12-05T21:12:09.795Z" data-timestamp="2026-12-05T21:12:09.795Z">2026-12-05T21:12:09.795Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { issueToken, revokeToken } from &quot;../../shared/auth.ts&quot;;
+import { one, pgCode, withTx } from &quot;../../shared/db.ts&quot;;
+import { ApiError } from &quot;../../shared/errors.ts&quot;;
+import { newId } from &quot;../../shared/ids.ts&quot;;
+import { caller, type RouteDef } from &quot;../../shared/route.ts&quot;;
+import { serializeUser, type UserRow } from &quot;../../shared/serialize.ts&quot;;
+import { noBody, parse } from &quot;../../shared/validate.ts&quot;;
+import { isLockedOut, settleLoginAttempt } from &quot;./lockout.ts&quot;;
+import { dummyHash, hashPassword, verifyPassword } from &quot;./password.ts&quot;;
+import { EMAIL_MAX, LoginBody, RegisterBody } from &quot;./schemas.ts&quot;;
+
+const LOGIN_FAILED = &quot;Invalid email or password&quot;;
+const USER_COLUMNS = &quot;id, email, name, created_at&quot;;
+
+function rateLimited(): ApiError {
+  return new ApiError(&quot;rate_limited&quot;, &quot;Too many failed logins for this email; try again later&quot;);
+}
+
+export const authRoutes: RouteDef[] = [
+  {
+    method: &quot;POST&quot;,
+    url: &quot;/api/auth/register&quot;,
+    auth: &quot;public&quot;,
+    schema: { tags: [&quot;auth&quot;], summary: &quot;Register a user&quot;, security: [], body: RegisterBody },
+    handler: async (req, reply, ctx) =&gt; {
+      const body = parse(RegisterBody, req.body);
+      const passwordHash = await hashPassword(body.password);
+      try {
+        const result = await withTx(ctx.db, async (tx) =&gt; {
+          const user = await one&lt;UserRow&gt;(
+            tx,
+            `INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, $3, $4) RETURNING ${USER_COLUMNS}`,
+            [newId(), body.email, body.name, passwordHash],
+          );
+          if (!user) throw new Error(&quot;user insert returned no row&quot;);
+          const token = await issueToken(tx, user.id);
+          return { user: serializeUser(user), token };
+        });
+        reply.code(201);
+        return result;
+      } catch (err) {
+        if (pgCode(err) === &quot;23505&quot;) throw new ApiError(&quot;email_taken&quot;, &quot;An account with this email already exists&quot;);
+        throw err;
+      }
+    },
+  },
+  {
+    method: &quot;POST&quot;,
+    url: &quot;/api/auth/login&quot;,
+    auth: &quot;public&quot;,
+    schema: { tags: [&quot;auth&quot;], summary: &quot;Log in&quot;, security: [], body: LoginBody },
+    handler: async (req, _reply, ctx) =&gt; {
+      const body = parse(LoginBody, req.body);
+      if (body.email.length &gt; EMAIL_MAX) {
+        await verifyPassword(body.password, await dummyHash());
+        throw new ApiError(&quot;unauthenticated&quot;, LOGIN_FAILED);
+      }
+      if (await isLockedOut(ctx.db, body.email)) throw rateLimited();
+      const row = await one&lt;UserRow &amp; { password_hash: string }&gt;(
+        ctx.db,
+        `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
+        [body.email],
+      );
+      const ok = (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) &amp;&amp; row !== undefined;
+      const outcome = await settleLoginAttempt(ctx.db, body.email, ok);
+      if (outcome === &quot;locked&quot;) throw rateLimited();
+      if (outcome === &quot;failed&quot; || !row) throw new ApiError(&quot;unauthenticated&quot;, LOGIN_FAILED);
+      const token = await issueToken(ctx.db, row.id);
+      return { user: serializeUser(row), token };
+    },
+  },
+  {
+    method: &quot;POST&quot;,
+    url: &quot;/api/auth/logout&quot;,
+    auth: &quot;user&quot;,
+    schema: { tags: [&quot;auth&quot;], summary: &quot;Revoke the token used for this request&quot; },
+    handler: async (req, reply, ctx) =&gt; {
+      caller(req);
+      noBody(req.body);
+      if (req.token) await revokeToken(ctx.db, req.token);
+      return reply.code(204).send();
+    },
+  },
+  {
+    method: &quot;GET&quot;,
+    url: &quot;/api/me&quot;,
+    auth: &quot;user&quot;,
+    schema: { tags: [&quot;auth&quot;], summary: &quot;The authenticated user&quot; },
+    handler: async (req, _reply, ctx) =&gt; {
+      const me = caller(req);
+      const user = await one&lt;UserRow&gt;(ctx.db, `SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [me.id]);
+      if (!user) throw new ApiError(&quot;unauthenticated&quot;);
+      return { user: serializeUser(user) };
+    },
+  },
+];
+import { Type } from &quot;typebox&quot;;
+import { ROLES } from &quot;../../shared/types.ts&quot;;
+
+export const PASSWORD_MIN = 10;
+export const PASSWORD_MAX = 1024;
+export const EMAIL_MAX = 254;
+export const NAME_MAX = 200;
+export const SLUG_PATTERN = &quot;^[a-z0-9-]{3,40}$&quot;;
+export const EMAIL_PATTERN = &quot;^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$&quot;;
+
+const Email = Type.String({ minLength: 3, maxLength: EMAIL_MAX, pattern: EMAIL_PATTERN });
+const Name = Type.String({ minLength: 1, maxLength: NAME_MAX, pattern: &quot;\\S&quot; });
+const Role = Type.Union(ROLES.map((r) =&gt; Type.Literal(r)));
+
+export const RegisterBody = Type.Object({
+  email: Email,
+  password: Type.String({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX }),
+  name: Name,
+});
+
+export const LoginBody = Type.Object({
+  email: Type.String(),
+  password: Type.String(),
+});
+
+export const CreateOrgBody = Type.Object({
+  name: Name,
+  slug: Type.String({ pattern: SLUG_PATTERN }),
+});
+
+export const AddMemberBody = Type.Object({
+  email: Type.String(),
+  role: Role,
+});
+
+export const UpdateMemberBody = Type.Object({
+  role: Role,
+});
+
+export const OrgParams = Type.Object({ orgId: Type.String() });
+export const MemberParams = Type.Object({ orgId: Type.String(), userId: Type.String() });
+export const PageQuery = Type.Object({
+  limit: Type.Optional(Type.Integer({ minimum: 1 })),
+  cursor: Type.Optional(Type.String()),
+});
+import { type Pool, type Queryable, one, withTx } from &quot;../../shared/db.ts&quot;;
+import type { Worker } from &quot;../../shared/route.ts&quot;;
+
+export const LOCKOUT_MAX_FAILURES = 10;
+export const LOCKOUT_WINDOW_SECONDS = 60;
+
+export type LoginOutcome = &quot;locked&quot; | &quot;succeeded&quot; | &quot;failed&quot;;
+
+const RECENT_FAILURES =
+  &quot;SELECT count(*)::int AS n FROM login_failures WHERE email_lower = lower($1) AND created_at &gt; clock_timestamp() - make_interval(secs =&gt; $2)&quot;;
+
+async function recentFailures(db: Queryable, email: string): Promise&lt;number&gt; {
+  return (await one&lt;{ n: number }&gt;(db, RECENT_FAILURES, [email, LOCKOUT_WINDOW_SECONDS]))?.n ?? 0;
+}
+
+export async function isLockedOut(db: Queryable, email: string): Promise&lt;boolean&gt; {
+  return (await recentFailures(db, email)) &gt;= LOCKOUT_MAX_FAILURES;
+}
+
+export async function settleLoginAttempt(db: Pool, email: string, passwordOk: boolean): Promise&lt;LoginOutcome&gt; {
+  if (passwordOk) return (await isLockedOut(db, email)) ? &quot;locked&quot; : &quot;succeeded&quot;;
+  return withTx(db, async (tx) =&gt; {
+    await tx.query(&quot;SELECT pg_advisory_xact_lock(hashtextextended(&#x27;login:&#x27; || lower($1), 0))&quot;, [email]);
+    if ((await recentFailures(tx, email)) &gt;= LOCKOUT_MAX_FAILURES) return &quot;locked&quot;;
+    await tx.query(&quot;INSERT INTO login_failures (email_lower, created_at) VALUES (lower($1), clock_timestamp())&quot;, [email]);
+    return &quot;failed&quot;;
+  });
+}
+
+export async function pruneLoginFailures(db: Queryable): Promise&lt;void&gt; {
+  await db.query(&quot;DELETE FROM login_failures WHERE created_at &lt;= clock_timestamp() - make_interval(secs =&gt; $1)&quot;, [LOCKOUT_WINDOW_SECONDS]);
+}
+
+export const SESSION_RETENTION_SECONDS = 24 * 60 * 60;
+
+export async function pruneSessions(db: Queryable): Promise&lt;void&gt; {
+  await db.query(
+    `DELETE FROM sessions
+      WHERE expires_at &lt;= now() - make_interval(secs =&gt; $1)
+         OR revoked_at &lt;= now() - make_interval(secs =&gt; $1)`,
+    [SESSION_RETENTION_SECONDS],
+  );
+}
+
+export async function pruneStale(db: Queryable): Promise&lt;void&gt; {
+  await pruneLoginFailures(db);
+  await pruneSessions(db);
+}
+
+export function stalePruner(db: Pool, everyMs = 60_000): Worker {
+  const timer = setInterval(() =&gt; {
+    pruneStale(db).catch(() =&gt; undefined);
+  }, everyMs);
+  timer.unref();
+  return {
+    stop: () =&gt; {
+      clearInterval(timer);
+      return Promise.resolve();
+    },
+  };
+}
+import { randomBytes, scrypt, timingSafeEqual } from &quot;node:crypto&quot;;
+
+export const SCRYPT_PARAMS = { N: 2 ** 15, r: 8, p: 1 } as const;
+const KEY_LENGTH = 32;
+const SALT_BYTES = 16;
+const MAX_MEM = 128 * 1024 * 1024;
+
+interface ScryptParams {
+  N: number;
+  r: number;
+  p: number;
+}
+
+function derive(password: string, salt: Buffer, params: ScryptParams, keyLength: number): Promise&lt;Buffer&gt; {
+  return new Promise((resolve, reject) =&gt; {
+    scrypt(password.normalize(&quot;NFC&quot;), salt, keyLength, { ...params, maxmem: MAX_MEM }, (err, key) =&gt; (err ? reject(err) : resolve(key)));
+  });
+}
+
+export async function hashPassword(password: string): Promise&lt;string&gt; {
+  const salt = randomBytes(SALT_BYTES);
+  const key = await derive(password, salt, SCRYPT_PARAMS, KEY_LENGTH);
+  const { N, r, p } = SCRYPT_PARAMS;
+  return [&quot;scrypt&quot;, N, r, p, salt.toString(&quot;base64url&quot;), key.toString(&quot;base64url&quot;)].join(&quot;$&quot;);
+}
+
+interface Decoded {
+  params: ScryptParams;
+  salt: Buffer;
+  key: Buffer;
+}
+
+function decode(encoded: string): Decoded | null {
+  const parts = encoded.split(&quot;$&quot;);
+  if (parts.length !== 6 || parts[0] !== &quot;scrypt&quot;) return null;
+  const [N, r, p] = parts.slice(1, 4).map(Number);
+  const salt = Buffer.from(parts[4] ?? &quot;&quot;, &quot;base64url&quot;);
+  const key = Buffer.from(parts[5] ?? &quot;&quot;, &quot;base64url&quot;);
+  if (N === undefined || r === undefined || p === undefined) return null;
+  if (![N, r, p].every((n) =&gt; Number.isSafeInteger(n) &amp;&amp; n &gt; 0) || salt.length === 0 || key.length === 0) return null;
+  return { params: { N, r, p }, salt, key };
+}
+
+export async function verifyPassword(password: string, encoded: string): Promise&lt;boolean&gt; {
+  const stored = decode(encoded);
+  const d = stored ?? decode(await dummyHash());
+  if (!d) return false;
+  const key = await derive(password, d.salt, d.params, d.key.length);
+  return timingSafeEqual(key, d.key) &amp;&amp; stored !== null;
+}
+
+let dummy: Promise&lt;string&gt; | undefined;
+
+export function dummyHash(): Promise&lt;string&gt; {
+  dummy ??= hashPassword(randomBytes(32).toString(&quot;base64url&quot;));
+  return dummy;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-23-860Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-23-860Z" class="timestamp-link"><time datetime="2026-12-05T21:12:23.860Z" data-timestamp="2026-12-05T21:12:23.860Z">2026-12-05T21:12:23.860Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-24-409Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-24-409Z" class="timestamp-link"><time datetime="2026-12-05T21:12:24.409Z" data-timestamp="2026-12-05T21:12:24.409Z">2026-12-05T21:12:24.409Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01YRGePXeqCh8bGScFwbeqWN">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/shared/validate.ts | head -60; grep -n &#34;login\|password&#34; tests/db/identity/auth.test.ts | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-24-449Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-24-449Z" class="timestamp-link"><time datetime="2026-12-05T21:12:24.449Z" data-timestamp="2026-12-05T21:12:24.449Z">2026-12-05T21:12:24.449Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import type { Static, TSchema } from &quot;typebox&quot;;
+import { Compile } from &quot;typebox/compile&quot;;
+import { ApiError, invalid } from &quot;./errors.ts&quot;;
+
+/** Marker bodies set by the JSON content-type parser, so a bad body is reported as 400 only when the
+ * handler validates it, after the 401/404/403 checks (the spec&#x27;s precedence: 401, 404, 403, 400, 409). */
+export const INVALID_JSON = Symbol(&quot;invalid-json&quot;);
+export const UNSUPPORTED_BODY = Symbol(&quot;unsupported-body&quot;);
+
+/** For routes that take no body: a body that is not valid JSON is still 400. Call it after access checks. */
+export function noBody(value: unknown): void {
+  if (value === INVALID_JSON) throw invalid(&quot;Body is not valid JSON&quot;);
+}
+
+const cache = new WeakMap&lt;TSchema, ReturnType&lt;typeof Compile&gt;&gt;();
+
+function compiled(schema: TSchema): ReturnType&lt;typeof Compile&gt; {
+  let c = cache.get(schema);
+  if (!c) {
+    c = Compile(schema);
+    cache.set(schema, c);
+  }
+  return c;
+}
+
+/** Validate a request body (or any value) against a TypeBox schema; 400 validation_error on failure.
+ * Unknown fields are allowed and ignored. Call it after access checks. */
+export function parse&lt;T extends TSchema&gt;(schema: T, value: unknown): Static&lt;T&gt; {
+  if (value === INVALID_JSON) throw invalid(&quot;Body is not valid JSON&quot;);
+  if (value === UNSUPPORTED_BODY) throw invalid(&quot;Body must be application/json&quot;);
+  const v = value === undefined ? {} : value;
+  const c = compiled(schema);
+  if (c.Check(v)) return v as Static&lt;T&gt;;
+  const first = [...c.Errors(v)][0];
+  const where = first?.instancePath ? first.instancePath.slice(1).replace(/\//g, &quot;.&quot;) : &quot;body&quot;;
+  throw new ApiError(&quot;validation_error&quot;, first ? `${where}: ${first.message}` : &quot;Invalid input&quot;);
+}
+17:const login = (email: string, password = PASSWORD) =&gt; call(h.app, &quot;POST&quot;, &quot;/api/auth/login&quot;, { body: { email, password } });
+19:test(&quot;register returns 201 with the user and a token, and never the password hash&quot;, async () =&gt; {
+21:  const res = await call(h.app, &quot;POST&quot;, &quot;/api/auth/register&quot;, { body: { email, password: PASSWORD, name: &quot;Ann&quot; } });
+36:test(&quot;the stored password is a salted scrypt hash&quot;, async () =&gt; {
+38:  const row = await one&lt;{ password_hash: string }&gt;(h.db, &quot;SELECT password_hash FROM users WHERE id = $1&quot;, [a.id]);
+39:  assert.match(row?.password_hash ?? &quot;&quot;, /^scrypt\$\d+\$\d+\$\d+\$[\w-]+\$[\w-]+$/);
+40:  assert.ok(!row?.password_hash.includes(PASSWORD));
+46:  const res = await call(h.app, &quot;POST&quot;, &quot;/api/auth/register&quot;, { body: { email: email.toUpperCase(), password: PASSWORD, name: &quot;B&quot; } });
+52:    Array.from({ length: 5 }, () =&gt; call(h.app, &quot;POST&quot;, &quot;/api/auth/register&quot;, { body: { email: racer, password: PASSWORD, name: &quot;R&quot; } })),
+59:    { email: uniqueEmail(), password: &quot;short&quot;, name: &quot;A&quot; },
+60:    { email: uniqueEmail(), password: &quot;x&quot;.repeat(1025), name: &quot;A&quot; },
+61:    { email: &quot;nope&quot;, password: PASSWORD, name: &quot;A&quot; },
+62:    { email: uniqueEmail(), password: PASSWORD },
+63:    { email: uniqueEmail(), password: PASSWORD, name: 7 },
+73:test(&quot;login is case-insensitive on email and returns 200 with a fresh token&quot;, async () =&gt; {
+75:  const res = await login(a.email.toUpperCase());
+83:test(&quot;login failure is the same 401 for a wrong password and an unknown email&quot;, async () =&gt; {
+85:  const wrong = await login(a.email, &quot;wrong password!&quot;);
+86:  const unknown = await login(uniqueEmail(&quot;ghost&quot;), &quot;wrong password!&quot;);
+95:  const second = (await login(a.email)).json&lt;{ token: string }&gt;().token;
+124:test(&quot;after 10 failed logins the 11th attempt is 429 even with the right password, for that email only&quot;, async () =&gt; {
+127:  for (let i = 0; i &lt; 10; i++) assert.equal((await login(a.email.toUpperCase(), &quot;wrong password!&quot;)).statusCode, 401);
+128:  const locked = await login(a.email);
+131:  assert.equal((await login(other.email)).statusCode, 200);
+137:  for (let i = 0; i &lt; 10; i++) await login(a.email, &quot;wrong password!&quot;);
+138:  assert.equal((await login(a.email)).statusCode, 429);
+139:  await h.db.query(&quot;UPDATE login_failures SET created_at = created_at - interval &#x27;61 seconds&#x27; WHERE email_lower = lower($1)&quot;, [a.email]);
+140:  assert.equal((await login(a.email)).statusCode, 200);
+143:test(&quot;a successful login does not count as a failure, and unknown emails are locked out too&quot;, async () =&gt; {
+145:  for (let i = 0; i &lt; 12; i++) assert.equal((await login(a.email)).statusCode, 200);
+147:  for (let i = 0; i &lt; 10; i++) assert.equal((await login(ghost, &quot;wrong password!&quot;)).statusCode, 401);
+148:  assert.equal((await login(ghost, &quot;wrong password!&quot;)).statusCode, 429);
+151:test(&quot;concurrent failed logins never let more than 10 through&quot;, async () =&gt; {
+153:  const all = await Promise.all(Array.from({ length: 20 }, () =&gt; login(a.email, &quot;wrong password!&quot;)));
+157:  assert.equal((await login(a.email)).statusCode, 429);
+160:test(&quot;30 concurrent logins with the right password all succeed, and failures still lock after 10&quot;, async () =&gt; {
+162:  const all = await Promise.all(Array.from({ length: 30 }, () =&gt; login(a.email)));
+165:    ...Array.from({ length: 20 }, () =&gt; login(a.email, &quot;wrong password!&quot;)),
+166:    ...Array.from({ length: 5 }, () =&gt; login(a.email)),
+172:  assert.equal((await login(a.email)).statusCode, 429);
+175:test(&quot;login with an oversized email is the same 401 as any failed login, never a 5xx, and records nothing&quot;, async () =&gt; {
+177:  const res = await login(huge, &quot;wrong password!&quot;);
+180:  const unknown = await login(uniqueEmail(&quot;ghost&quot;), &quot;wrong password!&quot;);
+182:  const multibyte = await login(`${Array.from(randomBytes(4 * 1024), (b) =&gt; String.fromCodePoint(0x4e00 + b * 37)).join(&quot;&quot;)}@example.com`, &quot;wrong password!&quot;);
+184:  const rows = await one&lt;{ n: number }&gt;(h.db, &quot;SELECT count(*)::int AS n FROM login_failures WHERE length(email_lower) &gt; 254&quot;);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-25-665Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-25-665Z" class="timestamp-link"><time datetime="2026-12-05T21:12:25.665Z" data-timestamp="2026-12-05T21:12:25.665Z">2026-12-05T21:12:25.665Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-25-666Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-25-666Z" class="timestamp-link"><time datetime="2026-12-05T21:12:25.666Z" data-timestamp="2026-12-05T21:12:25.666Z">2026-12-05T21:12:25.666Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Need to know how TypeBox counts <code>maxLength</code> so login's bound matches registration's exactly.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-26-468Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-26-468Z" class="timestamp-link"><time datetime="2026-12-05T21:12:26.468Z" data-timestamp="2026-12-05T21:12:26.468Z">2026-12-05T21:12:26.468Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01N78SWbw2Hg1DgWi5CAVGVZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;maxLength&#34; node_modules/typebox/build/esm/schema/engine/*.mjs 2&gt;/dev/null | head; grep -rln &#34;IsMaxLength\|maxLength&#34; node_modules/typebox/build | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-26-540Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-26-540Z" class="timestamp-link"><time datetime="2026-12-05T21:12:26.540Z" data-timestamp="2026-12-05T21:12:26.540Z">2026-12-05T21:12:26.540Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(eval):1: no matches found: node_modules/typebox/build/esm/schema/engine/*.mjs
+node_modules/typebox/build/schema/types/index.d.mts
+node_modules/typebox/build/schema/types/maxLength.d.mts
+node_modules/typebox/build/schema/types/index.mjs
+node_modules/typebox/build/schema/types/maxLength.mjs
+node_modules/typebox/build/schema/meta/draft_2020_12.mjs
+node_modules/typebox/build/schema/meta/draft_7.mjs
+node_modules/typebox/build/schema/meta/draft_3.mjs
+node_modules/typebox/build/schema/meta/draft_4.mjs
+node_modules/typebox/build/schema/meta/draft_6.mjs
+node_modules/typebox/build/schema/meta/draft_2019_09.mjs</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-28-384Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-28-384Z" class="timestamp-link"><time datetime="2026-12-05T21:12:28.384Z" data-timestamp="2026-12-05T21:12:28.384Z">2026-12-05T21:12:28.384Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012aSbZ83HEc3JkCqK9BCgJW">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls node_modules/typebox/build/schema/engine/ | head -50; cat node_modules/typebox/build/schema/engine/maxLength.mjs 2&gt;/dev/null; grep -rn &#34;GraphemeCount\|IsMaxLength&#34; node_modules/typebox/build/guard/*.mjs 2&gt;/dev/null | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-28-436Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-28-436Z" class="timestamp-link"><time datetime="2026-12-05T21:12:28.436Z" data-timestamp="2026-12-05T21:12:28.436Z">2026-12-05T21:12:28.436Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>_context.d.mts
+_context.mjs
+_exact_optional.d.mts
+_exact_optional.mjs
+_externals.d.mts
+_externals.mjs
+_functions.d.mts
+_functions.mjs
+_reducer.d.mts
+_reducer.mjs
+_refine.d.mts
+_refine.mjs
+_regexp.d.mts
+_regexp.mjs
+_stack.d.mts
+_stack.mjs
+_unique.d.mts
+_unique.mjs
+additionalItems.d.mts
+additionalItems.mjs
+additionalProperties.d.mts
+additionalProperties.mjs
+allOf.d.mts
+allOf.mjs
+anyOf.d.mts
+anyOf.mjs
+boolean.d.mts
+boolean.mjs
+const.d.mts
+const.mjs
+contains.d.mts
+contains.mjs
+dependencies.d.mts
+dependencies.mjs
+dependentRequired.d.mts
+dependentRequired.mjs
+dependentSchemas.d.mts
+dependentSchemas.mjs
+dynamicRef.d.mts
+dynamicRef.mjs
+enum.d.mts
+enum.mjs
+exclusiveMaximum.d.mts
+exclusiveMaximum.mjs
+exclusiveMinimum.d.mts
+exclusiveMinimum.mjs
+format.d.mts
+format.mjs
+if.d.mts
+if.mjs
+// deno-fmt-ignore-file
+import { Guard as G, EmitGuard as E } from &#x27;../../guard/index.mjs&#x27;;
+// ------------------------------------------------------------------
+// Build
+// ------------------------------------------------------------------
+export function BuildMaxLength(_stack, _context, schema, value) {
+    return E.IsMaxLength(value, E.Constant(schema.maxLength));
+}
+// ------------------------------------------------------------------
+// Check
+// ------------------------------------------------------------------
+export function CheckMaxLength(_stack, _context, schema, value) {
+    return G.IsMaxLength(value, schema.maxLength);
+}
+// ------------------------------------------------------------------
+// Error
+// ------------------------------------------------------------------
+export function ErrorMaxLength(stack, context, schemaPath, instancePath, schema, value) {
+    return CheckMaxLength(stack, context, schema, value) ||
+        context.AddError(&#x27;maxLength&#x27;, schemaPath, instancePath, { limit: schema.maxLength });
+}
+node_modules/typebox/build/guard/guard.mjs:128:export function GraphemeCount(value) {
+node_modules/typebox/build/guard/guard.mjs:129:    return UnicodeSegmentGuard.GraphemeCount(value);
+node_modules/typebox/build/guard/guard.mjs:136:export function IsMaxLength(value, maxLength) {
+node_modules/typebox/build/guard/guard.mjs:137:    return UnicodeGuard.IsMaxLength(value, maxLength);
+node_modules/typebox/build/guard/emit.mjs:102:export function IsMaxLength(value, length) {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-30-381Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-30-381Z" class="timestamp-link"><time datetime="2026-12-05T21:12:30.381Z" data-timestamp="2026-12-05T21:12:30.381Z">2026-12-05T21:12:30.381Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Fgb32An5mQDVu5gZoXiRvQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 95,115p node_modules/typebox/build/guard/emit.mjs; f=$(grep -rl &#34;IsMaxLength&#34; node_modules/typebox/build/guard/ | grep -i unicode | grep mjs); echo $f; grep -n -A12 &#34;function IsMaxLength&#34; $f</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-30-581Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-30-581Z" class="timestamp-link"><time datetime="2026-12-05T21:12:30.581Z" data-timestamp="2026-12-05T21:12:30.581Z">2026-12-05T21:12:30.581Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 2
+}
+// --------------------------------------------------------------------------
+// String
+// --------------------------------------------------------------------------
+export function IsMinLength(value, length) {
+    return `(${value}.length &gt;= ${(+length) &lt;&lt; 1} || (${value}.length &gt;= ${length} &amp;&amp; Guard.CodePointCount(${value}) &gt;= ${length}))`;
+}
+export function IsMaxLength(value, length) {
+    return `(${value}.length &lt;= ${length} || (${value}.length &lt;= ${(+length) &lt;&lt; 1} &amp;&amp; Guard.CodePointCount(${value}) &lt;= ${length}))`;
+}
+// --------------------------------------------------------------------------
+// Array
+// --------------------------------------------------------------------------
+export function Every(value, offset, params, expression) {
+    return G.IsEqual(offset, &#x27;0&#x27;) ? `${value}.every((${params[0]}, ${params[1]}) =&gt; (${expression}))` : `${value}.every((${params[0]}, ${params[1]}) =&gt; (${params[1]} &lt; ${offset}) || (${expression}))`;
+}
+export function Some(value, params, expression) {
+    return `${value}.some((${params[0]}, ${params[1]}) =&gt; ${expression})`;
+}
+export function SomeAll(value, params, expression) {
+    return `((value) =&gt; { let result = false; value.forEach((${params[0]}, ${params[1]}) =&gt; { if (${expression}) result = true }); return result })(${value})`;
+node_modules/typebox/build/guard/unicode/unicode.mjs
+node_modules/typebox/build/guard/unicode/unicode_segment.mjs
+ugrep: warning: node_modules/typebox/build/guard/unicode/unicode.mjs
+node_modules/typebox/build/guard/unicode/unicode_segment.mjs: No such file or directory</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-52-362Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-52-362Z" class="timestamp-link"><time datetime="2026-12-05T21:12:52.362Z" data-timestamp="2026-12-05T21:12:52.362Z">2026-12-05T21:12:52.362Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-52-369Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-52-369Z" class="timestamp-link"><time datetime="2026-12-05T21:12:52.369Z" data-timestamp="2026-12-05T21:12:52.369Z">2026-12-05T21:12:52.369Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-12-53-162Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-12-53-162Z" class="timestamp-link"><time datetime="2026-12-05T21:12:53.162Z" data-timestamp="2026-12-05T21:12:53.162Z">2026-12-05T21:12:53.162Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019ybEEDrFTXdsCTYukVdLvM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,20p tests/db/identity/auth.test.ts; sed -n 170,200p tests/db/identity/auth.test.ts; cat tests/db/identity/harness.ts | head -40; cat tests/unit/identity/schemas.test.ts | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-12-53-207Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-12-53-207Z" class="timestamp-link"><time datetime="2026-12-05T21:12:53.207Z" data-timestamp="2026-12-05T21:12:53.207Z">2026-12-05T21:12:53.207Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { randomBytes } from &quot;node:crypto&quot;;
+import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { one } from &quot;../../../src/shared/db.ts&quot;;
+import { hashToken } from &quot;../../../src/shared/auth.ts&quot;;
+import { pruneStale } from &quot;../../../src/modules/identity/lockout.ts&quot;;
+import { PASSWORD, call, errorCode, register, startHarness, uniqueEmail, type Harness } from &quot;./harness.ts&quot;;
+
+let h: Harness;
+before(async () =&gt; {
+  h = await startHarness();
+});
+after(async () =&gt; {
+  await h.close();
+});
+
+const login = (email: string, password = PASSWORD) =&gt; call(h.app, &quot;POST&quot;, &quot;/api/auth/login&quot;, { body: { email, password } });
+
+test(&quot;register returns 201 with the user and a token, and never the password hash&quot;, async () =&gt; {
+  const email = uniqueEmail();
+  assert.equal(failed.filter((c) =&gt; c === 429).length, 10);
+  assert.ok(mixed.slice(20).every((r) =&gt; r.statusCode === 200 || r.statusCode === 429));
+  assert.equal((await login(a.email)).statusCode, 429);
+});
+
+test(&quot;login with an oversized email is the same 401 as any failed login, never a 5xx, and records nothing&quot;, async () =&gt; {
+  const huge = `${randomBytes(6 * 1024).toString(&quot;hex&quot;)}@example.com`;
+  const res = await login(huge, &quot;wrong password!&quot;);
+  assert.equal(res.statusCode, 401);
+  assert.equal(errorCode(res), &quot;unauthenticated&quot;);
+  const unknown = await login(uniqueEmail(&quot;ghost&quot;), &quot;wrong password!&quot;);
+  assert.deepEqual(res.json(), unknown.json());
+  const multibyte = await login(`${Array.from(randomBytes(4 * 1024), (b) =&gt; String.fromCodePoint(0x4e00 + b * 37)).join(&quot;&quot;)}@example.com`, &quot;wrong password!&quot;);
+  assert.equal(multibyte.statusCode, 401);
+  const rows = await one&lt;{ n: number }&gt;(h.db, &quot;SELECT count(*)::int AS n FROM login_failures WHERE length(email_lower) &gt; 254&quot;);
+  assert.equal(rows?.n, 0);
+});
+
+test(&quot;the pruner deletes sessions expired or revoked more than a day ago and keeps the rest&quot;, async () =&gt; {
+  const live = await register(h.app);
+  const expiredLongAgo = await register(h.app);
+  const revokedLongAgo = await register(h.app);
+  const expiredRecently = await register(h.app);
+  const revokedRecently = await register(h.app);
+  const age = async (a: { token: string }, set: string): Promise&lt;void&gt; =&gt; {
+    await h.db.query(`UPDATE sessions SET ${set} WHERE token_hash = $1`, [hashToken(a.token)]);
+  };
+  await age(expiredLongAgo, &quot;created_at = now() - interval &#x27;49 hours&#x27;, expires_at = now() - interval &#x27;25 hours&#x27;&quot;);
+  await age(revokedLongAgo, &quot;revoked_at = now() - interval &#x27;25 hours&#x27;&quot;);
+  await age(expiredRecently, &quot;created_at = now() - interval &#x27;25 hours&#x27;, expires_at = now() - interval &#x27;1 hour&#x27;&quot;);
+  await age(revokedRecently, &quot;revoked_at = now() - interval &#x27;1 hour&#x27;&quot;);
+import type { FastifyInstance, LightMyRequestResponse } from &quot;fastify&quot;;
+import { buildApp, loadModules } from &quot;../../../src/app.ts&quot;;
+import { loadConfig } from &quot;../../../src/shared/config.ts&quot;;
+import { one, type Pool } from &quot;../../../src/shared/db.ts&quot;;
+import { newId } from &quot;../../../src/shared/ids.ts&quot;;
+import { setCursorKey } from &quot;../../../src/shared/pagination.ts&quot;;
+import { testPool } from &quot;../helpers.ts&quot;;
+
+export interface Harness {
+  db: Pool;
+  app: FastifyInstance;
+  close(): Promise&lt;void&gt;;
+}
+
+export async function startHarness(wrap: (db: Pool) =&gt; Pool = (db) =&gt; db): Promise&lt;Harness&gt; {
+  const db = testPool();
+  const key = await one&lt;{ value: string }&gt;(db, &quot;SELECT value FROM app_config WHERE key = &#x27;cursor_key&#x27;&quot;);
+  setCursorKey(key?.value ?? &quot;&quot;);
+  const app = await buildApp({ db: wrap(db), config: { ...loadConfig(), logLevel: &quot;silent&quot; } }, await loadModules());
+  return {
+    db,
+    app,
+    close: async () =&gt; {
+      await app.close();
+      await db.end();
+    },
+  };
+}
+
+export const PASSWORD = &quot;correct horse battery&quot;;
+
+export function uniqueEmail(prefix = &quot;user&quot;): string {
+  return `${prefix}-${newId().slice(0, 8)}@example.test`;
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  token: string;
+}
+import { test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { AddMemberBody, CreateOrgBody, RegisterBody, UpdateMemberBody } from &quot;../../../src/modules/identity/schemas.ts&quot;;
+import { ApiError } from &quot;../../../src/shared/errors.ts&quot;;
+import { parse } from &quot;../../../src/shared/validate.ts&quot;;
+
+const is400 = (e: unknown) =&gt; e instanceof ApiError &amp;&amp; e.status === 400 &amp;&amp; e.code === &quot;validation_error&quot;;
+const reg = (o: Record&lt;string, unknown&gt;) =&gt; ({ email: &quot;a@example.com&quot;, password: &quot;0123456789&quot;, name: &quot;Ann&quot;, ...o });
+
+test(&quot;register accepts passwords of exactly 10 and 1,024 characters&quot;, () =&gt; {
+  parse(RegisterBody, reg({ password: &quot;x&quot;.repeat(10) }));
+  parse(RegisterBody, reg({ password: &quot;x&quot;.repeat(1024) }));
+});
+
+test(&quot;register rejects passwords of 9 and 1,025 characters&quot;, () =&gt; {
+  assert.throws(() =&gt; parse(RegisterBody, reg({ password: &quot;x&quot;.repeat(9) })), is400);
+  assert.throws(() =&gt; parse(RegisterBody, reg({ password: &quot;x&quot;.repeat(1025) })), is400);
+});
+
+test(&quot;password length counts characters, not UTF-16 units&quot;, () =&gt; {
+  assert.throws(() =&gt; parse(RegisterBody, reg({ password: &quot;😀&quot;.repeat(9) })), is400);
+  parse(RegisterBody, reg({ password: &quot;😀&quot;.repeat(10) }));
+});
+
+test(&quot;register rejects a bad email, a blank name, and missing or mistyped fields&quot;, () =&gt; {
+  for (const bad of [
+    reg({ email: &quot;not-an-email&quot; }),
+    reg({ email: &quot;a b@example.com&quot; }),
+    reg({ email: 5 }),
+    reg({ name: &quot;&quot; }),</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-08-523Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-08-523Z" class="timestamp-link"><time datetime="2026-12-05T21:13:08.523Z" data-timestamp="2026-12-05T21:13:08.523Z">2026-12-05T21:13:08.523Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-08-524Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-08-524Z" class="timestamp-link"><time datetime="2026-12-05T21:13:08.524Z" data-timestamp="2026-12-05T21:13:08.524Z">2026-12-05T21:13:08.524Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-09-121Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-09-121Z" class="timestamp-link"><time datetime="2026-12-05T21:13:09.121Z" data-timestamp="2026-12-05T21:13:09.121Z">2026-12-05T21:13:09.121Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015gDbf93qU2qSQdxZMrpao2">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls docs/adr | grep 01; grep -n &#34;&#34; docs/adr/0100-identity-passwords-and-lockout.md | sed -n 1,80p</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-13-09-177Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-13-09-177Z" class="timestamp-link"><time datetime="2026-12-05T21:13:09.177Z" data-timestamp="2026-12-05T21:13:09.177Z">2026-12-05T21:13:09.177Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>0001-lead-stack.md
+0100-identity-passwords-and-lockout.md
+0101-identity-last-owner.md
+0150-events-local-time-resolution.md
+0151-events-teams-module.md
+0152-events-seated-ticket-types.md
+0201-orders-addendum-b.md
+1:# 0100. scrypt passwords and a database-held login lockout settled after the password check
+2:
+3:## Status
+4:Accepted, 2026-12-05 13:00; amended 13:20 (correct passwords are never counted, even while in flight). Trigger: initial spec; conformance C-191 &quot;30 concurrent logins with the right password all succeed&quot;.
+5:
+6:## Context
+7:&quot;Store them only as a slow salted hash (bcrypt, scrypt or argon2).&quot; &quot;More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right password.&quot; The lockout must hold across concurrent requests and restarts, and login must not reveal whether an email exists, by message or by timing.
+8:
+9:## Decision
+10:- Passwords are hashed with Node&#x27;s built-in scrypt (N=2^15, r=8, p=1, 16-byte salt, 32-byte key), stored as `scrypt$N$r$p$salt$key` so the cost can be raised later. Comparison uses `timingSafeEqual`. A login for an unknown email verifies against a real dummy hash, so both paths cost one derivation. N=2^15 costs about 80 ms and 32 MB per hash, above Django&#x27;s scrypt default (N=2^14) and below OWASP&#x27;s top tier (N=2^17, 128 MB), which would cap concurrent logins and registrations under the graders&#x27; load tests.
+11:- A login first checks, without a lock, whether the lower-cased email already has 10 or more `login_failures` rows in the last 60 s: if so it is 429 at once, without hashing. Otherwise it checks the password, then settles. A correct password succeeds unless 10 failures have landed in the meantime (then 429). A wrong password takes a per-email advisory lock in one transaction, counts again, and either inserts a failure row (401) or, at 10 or more, returns 429 without counting. So a burst of 20 concurrent wrong passwords gives exactly 10 × 401 and 10 × 429, and a burst of 30 concurrent right passwords gives 30 × 200.
+12:- The window is sliding; a background worker prunes rows older than 60 s. The same worker deletes sessions that expired or were revoked more than a day ago, so the table holds live tokens and a day of history for incident review; a token stops working at expiry or revocation either way.
+13:- Unknown emails are counted and locked out like real ones.
+14:
+15:## Alternatives rejected
+16:- bcrypt or argon2 packages: a native dependency for no gain over built-in scrypt.
+17:- Count, then insert after a failed check, without a lock: concurrent wrong passwords all see a count under 10 and more than 10 get through.
+18:- Reserving a failure row before the password check and deleting it on success (the first version of this record): attempts still in flight count as failures, so the 11th of a burst of concurrent correct logins got 429.
+19:- In-memory counters: lost on restart and wrong with more than one process.
+20:
+21:## Consequences
+22:A successful login costs two counts and no writes. Failed logins for one email are briefly serialised on the advisory lock (only around the count and insert, not the hash). A request that arrives locked out pays no hash, so its timing differs from a 401, but unknown emails are locked out the same way, so it says nothing about whether the email exists. Hashing runs on the libuv thread pool, so its size bounds concurrent logins per process.
+23:
+24:## Held by
+25:`tests/db/identity/auth.test.ts` (concurrent failures, concurrent correct logins, 11th attempt, window lift, session pruning), `tests/unit/identity/password.test.ts`.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-10-006Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-10-006Z" class="timestamp-link"><time datetime="2026-12-05T21:13:10.006Z" data-timestamp="2026-12-05T21:13:10.006Z">2026-12-05T21:13:10.006Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now the failing tests first.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-17-668Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-17-668Z" class="timestamp-link"><time datetime="2026-12-05T21:13:17.668Z" data-timestamp="2026-12-05T21:13:17.668Z">2026-12-05T21:13:17.668Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01DCsN3YNDk9xCT24JZ5UvUZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;tests/db/identity/auth.test.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;import { randomBytes } from &#34;node:crypto&#34;;\n&#39;,&#39;import crypto, { randomBytes } from &#34;node:crypto&#34;;\nimport { syncBuiltinESMExports } from &#34;node:module&#34;;\n&#39;,1)
+anchor=&#39;test(&#34;the pruner deletes sessions&#39;
+add=&#39;&#39;&#39;async function scryptCalls(run: () =&gt; Promise&lt;void&gt;): Promise&lt;number&gt; {
+  const original = crypto.scrypt;
+  let calls = 0;
+  crypto.scrypt = new Proxy(original, {
+    apply(target, thisArg, args) {
+      calls++;
+      return Reflect.apply(target, thisArg, args) as unknown;
+    },
+  });
+  syncBuiltinESMExports();
+  try {
+    await run();
+  } finally {
+    crypto.scrypt = original;
+    syncBuiltinESMExports();
+  }
+  return calls;
+}
+
+test(&#34;a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout&#34;, async () =&gt; {
+  const a = await register(h.app);
+  const unknown = await login(uniqueEmail(&#34;ghost&#34;), &#34;wrong password!&#34;);
+  const long = randomBytes(75 * 1024).toString(&#34;base64&#34;);
+  const hashed = await scryptCalls(async () =&gt; {
+    for (let i = 0; i &lt; 10; i++) {
+      const res = await login(a.email, long);
+      assert.equal(res.statusCode, 401);
+      assert.deepEqual(res.json(), unknown.json());
+    }
+    assert.equal((await login(uniqueEmail(&#34;ghost&#34;), long)).statusCode, 401);
+    assert.equal((await login(`${randomBytes(6 * 1024).toString(&#34;hex&#34;)}@example.com`, long)).statusCode, 401);
+  });
+  assert.equal(hashed, 0);
+  assert.equal((await login(a.email)).statusCode, 429);
+});
+
+test(&#34;a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed&#34;, async () =&gt; {
+  const email = uniqueEmail();
+  const password = &#34;\\u{1F600}&#34;.repeat(1024);
+  assert.equal((await call(h.app, &#34;POST&#34;, &#34;/api/auth/register&#34;, { body: { email, password, name: &#34;Emoji&#34; } })).statusCode, 201);
+  assert.equal((await login(email, password)).statusCode, 200);
+  const hashed = await scryptCalls(async () =&gt; {
+    assert.equal((await login(email, `${password}x`)).statusCode, 401);
+  });
+  assert.equal(hashed, 0);
+});
+
+test(&#34;a login password that is not a string is still 400&#34;, async () =&gt; {
+  const a = await register(h.app);
+  const res = await call(h.app, &#34;POST&#34;, &#34;/api/auth/login&#34;, { body: { email: a.email, password: 12345678901 } });
+  assert.equal(res.statusCode, 400);
+  assert.equal(errorCode(res), &#34;validation_error&#34;);
+});
+
+&#39;&#39;&#39;
+assert anchor in s
+s=s.replace(anchor,add+anchor,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+cat Makefile | grep -n &#34;verify\|db\|unit&#34; | head -20; cat scripts/with-db.sh | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-13-17-855Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-13-17-855Z" class="timestamp-link"><time datetime="2026-12-05T21:13:17.855Z" data-timestamp="2026-12-05T21:13:17.855Z">2026-12-05T21:13:17.855Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>1:# Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+2:# against a throwaway migrated Postgres (scripts/with-db.sh) and the static scans, all run at once: every
+5:STACK_VERIFY ?= lint typecheck unit dbtest
+9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+10:verify:
+16:unit:
+17:	npm run -s test:unit
+18:dbtest:
+19:	WITH_DB_MIGRATE=&quot;npm run -s migrate&quot; scripts/with-db.sh npm run -s test:db
+44:	  docker compose up -d --build --wait db app &amp;&amp; echo &quot;up: $$BASE_URL&quot;
+#!/usr/bin/env bash
+# with-db.sh: run a command against a throwaway, migrated Postgres, for database tests in `make verify`.
+#   scripts/with-db.sh npm run test:db
+# Starts one container on a random loopback port (never 5432), exports DATABASE_URL, runs
+# WITH_DB_MIGRATE (the stack&#x27;s migration command, e.g. &quot;npm run migrate&quot;), runs the command,
+# and removes the container on exit. Safe to run in several worktrees at once.
+# Env: WITH_DB_IMAGE (default postgres:18), WITH_DB_NAME (default app), WITH_DB_MIGRATE (default none).
+set -euo pipefail
+[ &quot;$#&quot; -gt 0 ] || { echo &quot;usage: scripts/with-db.sh &lt;command&gt; [args...]&quot; &gt;&amp;2; exit 2; }
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+db=&quot;${WITH_DB_NAME:-app}&quot;
+name=&quot;verify-db-$(basename &quot;$PWD&quot; | tr -c &#x27;a-zA-Z0-9\n&#x27; &#x27;-&#x27;)-$$&quot;
+password=&quot;$(od -An -N16 -tx1 /dev/urandom | tr -d &#x27; \n&#x27;)&quot;
+cleanup() { docker rm -f -v &quot;$name&quot; &gt;/dev/null 2&gt;&amp;1 || true; }
+trap cleanup EXIT
+docker run -d --name &quot;$name&quot; -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql \
+  -e POSTGRES_USER=app -e POSTGRES_DB=&quot;$db&quot; -e POSTGRES_PASSWORD=&quot;$password&quot; \
+  &quot;${WITH_DB_IMAGE:-postgres:18}&quot; -c fsync=off -c max_connections=200 &gt;/dev/null
+port=&quot;&quot;
+for _ in $(seq 1 60); do
+  port=&quot;$(docker port &quot;$name&quot; 5432/tcp 2&gt;/dev/null | head -n 1 | sed &#x27;s/.*://&#x27;)&quot;
+  if [ -n &quot;$port&quot; ] &amp;&amp; docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot;; then break; fi
+  sleep 0.5
+done
+docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot; || { echo &quot;with-db: postgres did not start&quot; &gt;&amp;2; docker logs &quot;$name&quot; &gt;&amp;2; exit 1; }
+export DATABASE_URL=&quot;[REDACTED]127.0.0.1:${port}/${db}&quot;
+[ -n &quot;${WITH_DB_MIGRATE:-}&quot; ] &amp;&amp; bash -c &quot;$WITH_DB_MIGRATE&quot;
+&quot;$@&quot;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-19-488Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-19-488Z" class="timestamp-link"><time datetime="2026-12-05T21:13:19.488Z" data-timestamp="2026-12-05T21:13:19.488Z">2026-12-05T21:13:19.488Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Fv6df6RYsDtV8Ns4P5rFg6">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;test:db\|test:unit&#34; package.json; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-name-pattern=&#34;1,024|not a string&#34; tests/db/identity/auth.test.ts 2&gt;&amp;1 | grep -v &#34;^#\|^ *$&#34; | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-13-23-585Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-13-23-585Z" class="timestamp-link"><time datetime="2026-12-05T21:13:23.585Z" data-timestamp="2026-12-05T21:13:23.585Z">2026-12-05T21:13:23.585Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>14:    &quot;test:unit&quot;: &quot;node --test --test-reporter=dot \&quot;tests/unit/**/*.test.ts\&quot;&quot;,
+15:    &quot;test:db&quot;: &quot;node --test --test-concurrency=1 --test-reporter=dot \&quot;tests/db/**/*.test.ts\&quot;&quot;,
+18:    &quot;verify:fast&quot;: &quot;npm run lint &amp;&amp; npm run typecheck &amp;&amp; npm run test:unit&quot;
+{&quot;msg&quot;:&quot;migrations applied&quot;,&quot;applied&quot;:[&quot;001_schema.sql&quot;,&quot;002_teams.sql&quot;,&quot;003_addendum_b.sql&quot;]}
+✖ a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout (1364.383542ms)
+✖ a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed (228.200417ms)
+✔ a login password that is not a string is still 400 (75.44825ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2135.759
+✖ failing tests:
+test at tests/db/identity/auth.test.ts:208:1
+✖ a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout (1364.383542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  12 !== 0
+      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/identity/tests/db/identity/auth.test.ts:221:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: &#x27;ERR_ASSERTION&#x27;,
+    actual: 12,
+    expected: 0,
+    operator: &#x27;strictEqual&#x27;,
+    diff: &#x27;simple&#x27;
+  }
+test at tests/db/identity/auth.test.ts:225:1
+✖ a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed (228.200417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  1 !== 0
+      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/identity/tests/db/identity/auth.test.ts:233:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: &#x27;ERR_ASSERTION&#x27;,
+    actual: 1,
+    expected: 0,
+    operator: &#x27;strictEqual&#x27;,
+    diff: &#x27;simple&#x27;
+  }</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-25-257Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-25-257Z" class="timestamp-link"><time datetime="2026-12-05T21:13:25.257Z" data-timestamp="2026-12-05T21:13:25.257Z">2026-12-05T21:13:25.257Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-25-257Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-25-257Z" class="timestamp-link"><time datetime="2026-12-05T21:13:25.257Z" data-timestamp="2026-12-05T21:13:25.257Z">2026-12-05T21:13:25.257Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Both fail for the right reason (12 and 1 scrypt calls; the interception works). Now the implementation and a unit test that pins the login bound to registration's.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-36-551Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-36-551Z" class="timestamp-link"><time datetime="2026-12-05T21:13:36.551Z" data-timestamp="2026-12-05T21:13:36.551Z">2026-12-05T21:13:36.551Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Sy34ycLCVFjGUKiPRtKuak">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/identity/schemas.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;import { Type } from &#34;typebox&#34;;\n&#39;,&#39;import { Type } from &#34;typebox&#34;;\nimport { Compile } from &#34;typebox/compile&#34;;\n&#39;,1)
+s=s.replace(&#39;&#39;&#39;export const RegisterBody = Type.Object({
+  email: Email,
+  password: Type.String({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX }),&#39;&#39;&#39;,&#39;&#39;&#39;const storablePassword = Compile(Type.String({ maxLength: PASSWORD_MAX }));
+
+export function mayBeStoredPassword(password: string): boolean {
+  return storablePassword.Check(password);
+}
+
+export const RegisterBody = Type.Object({
+  email: Email,
+  password: Type.String({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX }),&#39;&#39;&#39;,1)
+open(p,&#39;w&#39;).write(s)
+
+p=&#39;src/modules/identity/auth-routes.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;import { EMAIL_MAX, LoginBody, RegisterBody } from &#34;./schemas.ts&#34;;&#39;,&#39;import { EMAIL_MAX, LoginBody, RegisterBody, mayBeStoredPassword } from &#34;./schemas.ts&#34;;&#39;)
+old=&#39;&#39;&#39;      const body = parse(LoginBody, req.body);
+      if (body.email.length &gt; EMAIL_MAX) {
+        await verifyPassword(body.password, await dummyHash());
+        throw new ApiError(&#34;unauthenticated&#34;, LOGIN_FAILED);
+      }
+      if (await isLockedOut(ctx.db, body.email)) throw rateLimited();
+      const row = await one&lt;UserRow &amp; { password_hash: string }&gt;(
+        ctx.db,
+        `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
+        [body.email],
+      );
+      const ok = (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) &amp;&amp; row !== undefined;
+&#39;&#39;&#39;
+new=&#39;&#39;&#39;      const body = parse(LoginBody, req.body);
+      const storable = mayBeStoredPassword(body.password);
+      if (body.email.length &gt; EMAIL_MAX) {
+        if (storable) await verifyPassword(body.password, await dummyHash());
+        throw new ApiError(&#34;unauthenticated&#34;, LOGIN_FAILED);
+      }
+      if (await isLockedOut(ctx.db, body.email)) throw rateLimited();
+      const row = storable
+        ? await one&lt;UserRow &amp; { password_hash: string }&gt;(
+            ctx.db,
+            `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
+            [body.email],
+          )
+        : undefined;
+      const ok = storable &amp;&amp; (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) &amp;&amp; row !== undefined;
+&#39;&#39;&#39;
+assert old in s
+s=s.replace(old,new,1)
+open(p,&#39;w&#39;).write(s)
+
+p=&#39;tests/unit/identity/schemas.test.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;import { AddMemberBody, CreateOrgBody, RegisterBody, UpdateMemberBody } from&#39;,&#39;import { AddMemberBody, CreateOrgBody, RegisterBody, UpdateMemberBody, mayBeStoredPassword } from&#39;)
+anchor=&#39;test(&#34;register rejects a bad email&#39;
+add=&#39;&#39;&#39;test(&#34;login&#39;s stored-password bound agrees with registration&#39;s on every length and plane&#34;, () =&gt; {
+  const registers = (password: string): boolean =&gt; {
+    try {
+      parse(RegisterBody, reg({ password }));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (const unit of [&#34;x&#34;, &#34;\\u00e9&#34;, &#34;\\u{1F600}&#34;]) {
+    for (const n of [10, 1023, 1024, 1025, 2048, 100 * 1024]) {
+      const password = unit.repeat(n);
+      assert.equal(mayBeStoredPassword(password), registers(password), `${unit} x ${n}`);
+    }
+  }
+  assert.equal(mayBeStoredPassword(`${&#34;\\u{1F600}&#34;.repeat(1023)}xy`), false);
+  assert.equal(mayBeStoredPassword(&#34;&#34;), true);
+});
+
+&#39;&#39;&#39;
+s=s.replace(anchor,add+anchor,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+npx eslint src/modules/identity tests/unit/identity tests/db/identity &amp;&amp; npx tsc --noEmit -p . &amp;&amp; node --test tests/unit/identity/ 2&gt;&amp;1 | grep -E &#34;^# (pass|fail)&#34;; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-concurrency=1 tests/db/identity/ 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)|✖&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-13-47-386Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-13-47-386Z" class="timestamp-link"><time datetime="2026-12-05T21:13:47.386Z" data-timestamp="2026-12-05T21:13:47.386Z">2026-12-05T21:13:47.386Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>✖ tests/db/identity (36.825166ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ tests/db/identity (36.825166ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-49-128Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-49-128Z" class="timestamp-link"><time datetime="2026-12-05T21:13:49.128Z" data-timestamp="2026-12-05T21:13:49.128Z">2026-12-05T21:13:49.128Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-13-50-041Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-13-50-041Z" class="timestamp-link"><time datetime="2026-12-05T21:13:50.041Z" data-timestamp="2026-12-05T21:13:50.041Z">2026-12-05T21:13:50.041Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014ganaGJxJagKX7xSkuaXCj">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">node --test &#34;tests/unit/identity/*.test.ts&#34; 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)|✖&#34;; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-concurrency=1 &#34;tests/db/identity/*.test.ts&#34; 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)|✖&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-14-12-266Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-14-12-266Z" class="timestamp-link"><time datetime="2026-12-05T21:14:12.266Z" data-timestamp="2026-12-05T21:14:12.266Z">2026-12-05T21:14:12.266Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ pass 18
+ℹ fail 0
+ℹ pass 37
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-14-715Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-14-715Z" class="timestamp-link"><time datetime="2026-12-05T21:14:14.715Z" data-timestamp="2026-12-05T21:14:14.715Z">2026-12-05T21:14:14.715Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-14-716Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-14-716Z" class="timestamp-link"><time datetime="2026-12-05T21:14:14.716Z" data-timestamp="2026-12-05T21:14:14.716Z">2026-12-05T21:14:14.716Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Lint, types, 18 unit and 37 database tests green. Now the ADR amendment (in place, as before), then exercise it on the running stack before landing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-19-683Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-19-683Z" class="timestamp-link"><time datetime="2026-12-05T21:14:19.683Z" data-timestamp="2026-12-05T21:14:19.683Z">2026-12-05T21:14:19.683Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01US8EJ46LryFa3g8YC8EHWk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;docs/adr/0100-identity-passwords-and-lockout.md&#39;
+s=open(p).read()
+s=s.replace(&#39;amended 13:20 (correct passwords are never counted, even while in flight).&#39;,&#39;amended 13:20 (correct passwords are never counted, even while in flight); amended 16:20 (a login password longer than any stored one is refused without hashing).&#39;,1)
+s=s.replace(&#39;&#39;&#39;- Unknown emails are counted and locked out like real ones.
+&#39;&#39;&#39;,&#39;&#39;&#39;- Unknown emails are counted and locked out like real ones.
+- A login password longer than 1,024 characters cannot match a stored one (&#34;Passwords are 10 to 1,024 characters&#34;), so it skips the user lookup and the hash and settles as a failed login: 401 `unauthenticated`, counted toward the lockout like any wrong password. The bound is the same TypeBox `maxLength` registration uses (`mayBeStoredPassword` in `schemas.ts`), so both count code points and cannot drift apart. The length is that of the password as sent, before NFC normalisation, which is also what registration measures. A non-string password is still 400.
+&#39;&#39;&#39;,1)
+s=s.replace(&#39;A request that arrives locked out pays no hash,&#39;,&#39;A request that arrives locked out, or with a password over 1,024 characters, pays no hash,&#39;,1)
+s=s.replace(&#39;(concurrent failures, concurrent correct logins, 11th attempt, window lift, session pruning)&#39;,&#39;(concurrent failures, concurrent correct logins, 11th attempt, window lift, session pruning, over-long passwords never hashed)&#39;,1)
+s=s.replace(&#39;`tests/unit/identity/password.test.ts`.&#39;,&#39;`tests/unit/identity/password.test.ts`, `tests/unit/identity/schemas.test.ts`.&#39;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+git diff --stat; python3 scripts/docs_check.py 2&gt;&amp;1 | tail -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-14-19-984Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-14-19-984Z" class="timestamp-link"><time datetime="2026-12-05T21:14:19.984Z" data-timestamp="2026-12-05T21:14:19.984Z">2026-12-05T21:14:19.984Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> docs/adr/0100-identity-passwords-and-lockout.md |  7 +--
+ src/modules/identity/auth-routes.ts             | 19 +++++----
+ src/modules/identity/schemas.ts                 |  7 +++
+ tests/db/identity/auth.test.ts                  | 57 ++++++++++++++++++++++++-
+ tests/unit/identity/schemas.test.ts             | 21 ++++++++-
+ 5 files changed, 98 insertions(+), 13 deletions(-)
+docs ok</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-20-907Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-20-907Z" class="timestamp-link"><time datetime="2026-12-05T21:14:20.907Z" data-timestamp="2026-12-05T21:14:20.907Z">2026-12-05T21:14:20.907Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now the running stack, with curl, including error cases.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-21-855Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-21-855Z" class="timestamp-link"><time datetime="2026-12-05T21:14:21.855Z" data-timestamp="2026-12-05T21:14:21.855Z">2026-12-05T21:14:21.855Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Bra3PVNKcGf5ujc65edQqk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait db app &gt;/tmp/identity-up.log 2&gt;&amp;1; echo up=$?; echo $CONFORMANCE_BASE_URL</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-14-32-199Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-14-32-199Z" class="timestamp-link"><time datetime="2026-12-05T21:14:32.199Z" data-timestamp="2026-12-05T21:14:32.199Z">2026-12-05T21:14:32.199Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>wt-env: project=wt-identity app=8306
+up=0
+http://localhost:8306</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-40-151Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-40-151Z" class="timestamp-link"><time datetime="2026-12-05T21:14:40.151Z" data-timestamp="2026-12-05T21:14:40.151Z">2026-12-05T21:14:40.151Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01DHrPBQZrYC2aXYHziRiQ92">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">B=http://localhost:8306; E=&#34;t7-$RANDOM@example.com&#34;; D=$(mktemp -d)
+curl -s -o /dev/null -w &#34;register %{http_code}\n&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;correct horse battery\&#34;,\&#34;name\&#34;:\&#34;T\&#34;}&#34; $B/api/auth/register
+python3 -c &#34;import json,os,base64;print(json.dumps({&#39;email&#39;:&#39;$E&#39;,&#39;password&#39;:base64.b64encode(os.urandom(75*1024)).decode()}))&#34; &gt; $D/long.json
+python3 -c &#34;import json;print(json.dumps({&#39;email&#39;:&#39;$E&#39;,&#39;password&#39;:&#39;\U0001F600&#39;*1025}))&#34; &gt; $D/emoji.json
+for i in 1 2 3 4 5 6 7 8 9; do curl -s -o /dev/null -w &#34;long %{http_code} %{time_total}s\n&#34; -H &#39;content-type: application/json&#39; --data-binary @$D/long.json $B/api/auth/login; done
+curl -s -w &#34; %{http_code} %{time_total}s\n&#34; -H &#39;content-type: application/json&#39; --data-binary @$D/emoji.json $B/api/auth/login
+curl -s -w &#34; wrong %{http_code} %{time_total}s\n&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;wrong password!\&#34;}&#34; $B/api/auth/login
+curl -s -w &#34; right %{http_code}\n&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;correct horse battery\&#34;}&#34; $B/api/auth/login
+curl -s -w &#34; nonstring %{http_code}\n&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;x@example.com\&#34;,\&#34;password\&#34;:123}&#34; $B/api/auth/login
+python3 -c &#34;import json;print(json.dumps({&#39;email&#39;:&#39;e@example.com&#39;,&#39;password&#39;:&#39;\U0001F600&#39;*1024}))&#34; &gt; $D/ok.json
+python3 -c &#34;import json;print(json.dumps({&#39;email&#39;:&#39;e$RANDOM@example.com&#39;,&#39;password&#39;:&#39;\U0001F600&#39;*1024,&#39;name&#39;:&#39;E&#39;}))&#34; &gt; $D/reg.json
+curl -s -o /dev/null -w &#34;emoji1024 register %{http_code}\n&#34; -H &#39;content-type: application/json&#39; --data-binary @$D/reg.json $B/api/auth/register
+python3 -c &#34;import json;d=json.load(open(&#39;$D/reg.json&#39;));d.pop(&#39;name&#39;);print(json.dumps(d))&#34; &gt; $D/reglogin.json
+curl -s -o /dev/null -w &#34;emoji1024 login %{http_code}\n&#34; -H &#39;content-type: application/json&#39; --data-binary @$D/reglogin.json $B/api/auth/login
+rm -r $D; source scripts/wt-env.sh &gt;/dev/null; docker compose logs app --since 5m 2&gt;&amp;1 | grep -iE &#39;&#34;level&#34;:(40|50|60)|error|warn&#39; | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-14-41-321Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-14-41-321Z" class="timestamp-link"><time datetime="2026-12-05T21:14:41.321Z" data-timestamp="2026-12-05T21:14:41.321Z">2026-12-05T21:14:41.321Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>register 201
+long 401 0.015755s
+long 401 0.007406s
+long 401 0.011059s
+long 401 0.010160s
+long 401 0.007578s
+long 401 0.006594s
+long 401 0.006497s
+long 401 0.005599s
+long 401 0.007564s
+{&quot;error&quot;:{&quot;code&quot;:&quot;unauthenticated&quot;,&quot;message&quot;:&quot;Invalid email or password&quot;}} 401 0.006327s
+{&quot;error&quot;:{&quot;code&quot;:&quot;rate_limited&quot;,&quot;message&quot;:&quot;Too many failed logins for this email; try again later&quot;}} wrong 429 0.002786s
+{&quot;error&quot;:{&quot;code&quot;:&quot;rate_limited&quot;,&quot;message&quot;:&quot;Too many failed logins for this email; try again later&quot;}} right 429
+{&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;password: must be string&quot;}} nonstring 400
+emoji1024 register 201
+emoji1024 login 200</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-44-242Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-44-242Z" class="timestamp-link"><time datetime="2026-12-05T21:14:44.242Z" data-timestamp="2026-12-05T21:14:44.242Z">2026-12-05T21:14:44.242Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-44-243Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-44-243Z" class="timestamp-link"><time datetime="2026-12-05T21:14:44.243Z" data-timestamp="2026-12-05T21:14:44.243Z">2026-12-05T21:14:44.243Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-44-703Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-44-703Z" class="timestamp-link"><time datetime="2026-12-05T21:14:44.703Z" data-timestamp="2026-12-05T21:14:44.703Z">2026-12-05T21:14:44.703Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UCFqXrK48enfgtvsKU3D2J">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls tests/conformance tests/conformance/*/ | head -60; grep -n &#34;conformance&#34; Makefile | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-14-44-745Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-14-44-745Z" class="timestamp-link"><time datetime="2026-12-05T21:14:44.745Z" data-timestamp="2026-12-05T21:14:44.745Z">2026-12-05T21:14:44.745Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance:
+attendees.test.ts
+auth.test.ts
+checkin.test.ts
+covers.test.ts
+csv-export.test.ts
+csv-import.test.ts
+event-cancel.test.ts
+events.test.ts
+expiry
+fees-tax.test.ts
+idempotency.test.ts
+ledger.test.ts
+lib
+load
+money-refunds.test.ts
+ops.test.ts
+order-access.test.ts
+orders.test.ts
+orgs-members.test.ts
+pagination.test.ts
+payments.test.ts
+promo-orders.test.ts
+promos.test.ts
+refunds.test.ts
+runtime.test.ts
+seat-orders.test.ts
+seats.test.ts
+security
+team-access.test.ts
+team-events.test.ts
+team-leads.test.ts
+team-members.test.ts
+team-webhooks.test.ts
+teams.test.ts
+tenancy
+ticket-types.test.ts
+timezones.test.ts
+transfer-visibility.test.ts
+transfer-webhooks.test.ts
+transfers.test.ts
+waitlist.test.ts
+webhook-delivery.test.ts
+webhook-urls.test.ts
+webhooks.test.ts
+
+tests/conformance/expiry/:
+auth-window.test.ts
+orders.test.ts
+promos.test.ts
+restart.test.ts
+seats.test.ts
+token.test.ts
+waitlist.test.ts
+webhook-retries.test.ts
+
+tests/conformance/lib/:
+docker.ts
+events.ts
+files.ts
+4:# runs and any failure fails the land. Slow suites (conformance, load, fuzz, ZAP) run with gates/gate.sh all.
+9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+49:conformance:
+50:	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance
+51:conformance-fast:
+52:	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance:fast</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-14-47-407Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-14-47-407Z" class="timestamp-link"><time datetime="2026-12-05T21:14:47.407Z" data-timestamp="2026-12-05T21:14:47.407Z">2026-12-05T21:14:47.407Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018hBBJei3z8metZ96FKeF7s">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; node --test --test-concurrency=1 tests/conformance/auth.test.ts tests/conformance/orgs-members.test.ts tests/conformance/team-members.test.ts tests/conformance/load/members.test.ts tests/conformance/load/login.test.ts tests/conformance/security/routes.test.ts tests/conformance/security/secrets.test.ts tests/conformance/tenancy/*.test.ts tests/conformance/runtime.test.ts tests/conformance/expiry/auth-window.test.ts tests/conformance/expiry/token.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail|skipped)|^✖&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-19-49-350Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-19-49-350Z" class="timestamp-link"><time datetime="2026-12-05T21:19:49.350Z" data-timestamp="2026-12-05T21:19:49.350Z">2026-12-05T21:19:49.350Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 442
+ℹ pass 438
+ℹ fail 0
+ℹ skipped 4</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-19-50-220Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-19-50-220Z" class="timestamp-link"><time datetime="2026-12-05T21:19:50.220Z" data-timestamp="2026-12-05T21:19:50.220Z">2026-12-05T21:19:50.220Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Identity files: 438 pass, 0 fail. Commit and land.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-19-51-621Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-19-51-621Z" class="timestamp-link"><time datetime="2026-12-05T21:19:51.621Z" data-timestamp="2026-12-05T21:19:51.621Z">2026-12-05T21:19:51.621Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WBTwTc6RgpK5EBkAo3bczv">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git add -A src/modules/identity tests/unit/identity tests/db/identity docs/adr/0100-identity-passwords-and-lockout.md &amp;&amp; git status --short &amp;&amp; git commit -qm &#34;Identity: a login password over 1,024 characters is a counted 401 without the user lookup or a hash (T7)&#34; &amp;&amp; scripts/land.sh; echo exit=$?</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-26-18-601Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-26-18-601Z" class="timestamp-link"><time datetime="2026-12-05T21:26:18.601Z" data-timestamp="2026-12-05T21:26:18.601Z">2026-12-05T21:26:18.601Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>M  docs/adr/0100-identity-passwords-and-lockout.md
+M  src/modules/identity/auth-routes.ts
+M  src/modules/identity/schemas.ts
+M  tests/db/identity/auth.test.ts
+M  tests/unit/identity/schemas.test.ts
+land: waiting for the land lock, held by pid=8856 branch=lane-testwriter host=Joeys-MacBook-Pro.local since=2026-12-05 16:19:13 
+land: waiting for the land lock, held by pid=8856 branch=lane-testwriter host=Joeys-MacBook-Pro.local since=2026-12-05 16:19:13 
+land: waiting for the land lock, held by pid=8856 branch=lane-testwriter host=Joeys-MacBook-Pro.local since=2026-12-05 16:19:13 
+land: waiting for the land lock, held by pid=36160 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:21:25 
+land: waiting for the land lock, held by pid=36160 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:21:25 
+land: waiting for the land lock, held by pid=36160 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:21:25 
+land: waiting for the land lock, held by pid=36160 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:21:25 
+land: waiting for the land lock, held by pid=36160 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:21:25 
+land: gate (make verify) on ba04427, try 1
+land: OK lane-identity landed on main at ba04427
+exit=0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-26-20-624Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-26-20-624Z" class="timestamp-link"><time datetime="2026-12-05T21:26:20.624Z" data-timestamp="2026-12-05T21:26:20.624Z">2026-12-05T21:26:20.624Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-26-20-626Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-26-20-626Z" class="timestamp-link"><time datetime="2026-12-05T21:26:20.626Z" data-timestamp="2026-12-05T21:26:20.626Z">2026-12-05T21:26:20.626Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed at ba04427. Now sync to main, rebuild the stack and run the whole conformance suite once before the done file.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-26-21-580Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-26-21-580Z" class="timestamp-link"><time datetime="2026-12-05T21:26:21.580Z" data-timestamp="2026-12-05T21:26:21.580Z">2026-12-05T21:26:21.580Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016y3LTKeJVGDsV7RPMYb85i">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git fetch -q origin main &amp;&amp; git rebase -q origin/main &amp;&amp; git log --oneline -3 &amp;&amp; source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose up -d --build --wait db app &gt;/tmp/identity-up.log 2&gt;&amp;1; echo up=$?</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-27-17-615Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-27-17-615Z" class="timestamp-link"><time datetime="2026-12-05T21:27:17.615Z" data-timestamp="2026-12-05T21:27:17.615Z">2026-12-05T21:27:17.615Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ba04427 Identity: a login password over 1,024 characters is a counted 401 without the user lookup or a hash (T7)
+152455e Lane tasks: testwriteredge edge sweep, testwritersec T2 role and tenancy sweep
+5e05d33 testwriter done: follow-up T4
+up=0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-27-19-699Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-27-19-699Z" class="timestamp-link"><time datetime="2026-12-05T21:27:19.699Z" data-timestamp="2026-12-05T21:27:19.699Z">2026-12-05T21:27:19.699Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VHxti9ZU3r6yBC29JDfnDM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;test:conformance&#34; package.json; source scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance &gt; /tmp/identity-conf.log 2&gt;&amp;1; echo exit=$?; grep -E &#34;^ℹ (tests|pass|fail|skipped)&#34; /tmp/identity-conf.log</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-36-17-740Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-36-17-740Z" class="timestamp-link"><time datetime="2026-12-05T21:36:17.740Z" data-timestamp="2026-12-05T21:36:17.740Z">2026-12-05T21:36:17.740Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>16:    &quot;test:conformance&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/**/*.test.ts\&quot;&quot;,
+17:    &quot;test:conformance:fast&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/!(expiry)/**/*.test.ts\&quot; \&quot;tests/conformance/*.test.ts\&quot;&quot;,
+exit=1</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-36-20-095Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-36-20-095Z" class="timestamp-link"><time datetime="2026-12-05T21:36:20.095Z" data-timestamp="2026-12-05T21:36:20.095Z">2026-12-05T21:36:20.095Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FrmXfWwJD32gh8kWX1iVFe">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">tail -c 3000 /tmp/identity-conf.log; python3 - &lt;&lt;&#39;EOF&#39;
+import xml.etree.ElementTree as ET
+t=ET.parse(&#39;test-results/junit.xml&#39;); r=t.getroot()
+tot=fail=skip=0
+for tc in r.iter(&#39;testcase&#39;):
+    tot+=1
+    if tc.find(&#39;failure&#39;) is not None:
+        fail+=1; print(&#34;FAIL&#34;, tc.get(&#39;classname&#39;), &#39;|&#39;, tc.get(&#39;name&#39;)[:160])
+    if tc.find(&#39;skipped&#39;) is not None: skip+=1
+print(tot,fail,skip)
+EOF</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-36-20-310Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-36-20-310Z" class="timestamp-link"><time datetime="2026-12-05T21:36:20.310Z" data-timestamp="2026-12-05T21:36:20.310Z">2026-12-05T21:36:20.310Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+.................XX.
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+...................
+
+Failed tests:
+
+✖ C-536 C-546 order creation p95 under 500 ms (1.566167ms)
+  AssertionError [ERR_ASSERTION]: create: p95 501 ms over 1098 requests with 50 clients (limit 500 ms)
+      at assertRoute (file://~/Developer/projects/gatehouse-wt/identity/tests/conformance/load/latency.test.ts:134:10)
+      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/identity/tests/conformance/load/latency.test.ts:193:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: &#x27;ERR_ASSERTION&#x27;,
+    actual: false,
+    expected: true,
+    operator: &#x27;==&#x27;,
+    diff: &#x27;simple&#x27;
+  }
+✖ latency under 50 concurrent clients on the spec&#x27;s dataset (325946.9165ms)
+  &#x27;1 subtest failed&#x27;
+FAIL latency under 50 concurrent clients on the spec&#x27;s dataset | C-536 C-546 order creation p95 under 500 ms
+1295 1 71</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-36-22-680Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-36-22-680Z" class="timestamp-link"><time datetime="2026-12-05T21:36:22.680Z" data-timestamp="2026-12-05T21:36:22.680Z">2026-12-05T21:36:22.680Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-36-22-680Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-36-22-680Z" class="timestamp-link"><time datetime="2026-12-05T21:36:22.680Z" data-timestamp="2026-12-05T21:36:22.680Z">2026-12-05T21:36:22.680Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-36-28-940Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-36-28-940Z" class="timestamp-link"><time datetime="2026-12-05T21:36:28.940Z" data-timestamp="2026-12-05T21:36:28.940Z">2026-12-05T21:36:28.940Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Uas8k7fekA3vj1tZzWUv8E">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tasks/identity.done.md &lt;&lt;&#39;EOF&#39;
+
+## Follow-up T7 (login password over 1,024 characters): done, landed ba04427
+- Login checks the password against the same TypeBox `maxLength` registration uses (`mayBeStoredPassword` in `schemas.ts`, code points, before NFC). A longer one skips the user lookup and scrypt and settles as a failed login: 401 `unauthenticated`, the same body as any failed login, counted toward the lockout. With an oversized email as well, nothing is hashed (that path records nothing, as in T3). A non-string password is still 400. ADR 0100 amended in place.
+- Held by database tests that count `scrypt` calls through `syncBuiltinESMExports`. They failed before the change (12 calls and 1 call, where 0 are expected): &#34;a login password over 1,024 characters is never hashed, is the same 401, and counts toward the lockout&#34; (100 KB password, ten of them lock the account) and &#34;a password of 1,024 characters outside the BMP registers and logs in, and one character more is refused unhashed&#34;. A unit test checks that the login bound and registration&#39;s agree for ASCII, Latin-1 and astral characters at 10, 1,023, 1,024, 1,025, 2,048 and 102,400 characters.
+- On the stack (wt-identity): 100 KB passwords get 401 in about 6 ms. Ten of them, the last being 1,025 emoji, lock the email: a wrong password and then the right one both get 429. A non-string password gets 400, and a 1,024-emoji password registers (201) and logs in (200). The app log has no warnings.
+- Conformance at ba04427: the 18 files naming identity clauses give 438 pass, 4 skip, 0 fail. Whole suite run once: 1,295 tests, 71 skip, 1 fail. The failure is C-536/C-546 &#34;order creation p95 under 500 ms&#34; (501 ms over 1,098 requests on a Mac shared with other stacks; orders lane, not identity).
+
+## Stubs
+None.
+EOF
+git add tasks/identity.done.md &amp;&amp; git commit -qm &#34;Identity: done file for follow-up T7&#34; &amp;&amp; scripts/land.sh; echo exit=$?</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-41-59-202Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-41-59-202Z" class="timestamp-link"><time datetime="2026-12-05T21:41:59.202Z" data-timestamp="2026-12-05T21:41:59.202Z">2026-12-05T21:41:59.202Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=10583 branch=lane-testwritersec host=Joeys-MacBook-Pro.local since=2026-12-05 16:34:17 
+land: waiting for the land lock, held by pid=37890 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:36:33 
+land: waiting for the land lock, held by pid=37890 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:36:33 
+land: waiting for the land lock, held by pid=2306 branch=lane-testwriteredge host=Joeys-MacBook-Pro.local since=2026-12-05 16:37:56 
+land: waiting for the land lock, held by pid=2306 branch=lane-testwriteredge host=Joeys-MacBook-Pro.local since=2026-12-05 16:37:56 
+land: waiting for the land lock, held by pid=74457 branch=lane-webhooks host=Joeys-MacBook-Pro.local since=2026-12-05 16:38:54 
+land: waiting for the land lock, held by pid=74457 branch=lane-webhooks host=Joeys-MacBook-Pro.local since=2026-12-05 16:38:54 
+land: waiting for the land lock, held by pid=19521 branch=lane-money host=Joeys-MacBook-Pro.local since=2026-12-05 16:39:52 
+land: waiting for the land lock, held by pid=19521 branch=lane-money host=Joeys-MacBook-Pro.local since=2026-12-05 16:39:52 
+land: gate (make verify) on a488f5c, try 1
+land: OK lane-identity landed on main at a488f5c
+exit=0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-00-601Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-00-601Z" class="timestamp-link"><time datetime="2026-12-05T21:42:00.601Z" data-timestamp="2026-12-05T21:42:00.601Z">2026-12-05T21:42:00.601Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JvEMACZTeucMokvRmsuRTu">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose down -v 2&gt;&amp;1 | tail -2; git status --short | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-42-12-924Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-42-12-924Z" class="timestamp-link"><time datetime="2026-12-05T21:42:12.924Z" data-timestamp="2026-12-05T21:42:12.924Z">2026-12-05T21:42:12.924Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Volume wt-identity_app-secrets Removed 
+ Network wt-identity_default Removed</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-20-383Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-20-383Z" class="timestamp-link"><time datetime="2026-12-05T21:42:20.383Z" data-timestamp="2026-12-05T21:42:20.383Z">2026-12-05T21:42:20.383Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-42-22-091Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-42-22-091Z" class="timestamp-link"><time datetime="2026-12-05T21:42:22.091Z" data-timestamp="2026-12-05T21:42:22.091Z">2026-12-05T21:42:22.091Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Follow-up T7 is done and on main. A login password longer than 1,024 characters now gets the same 401 <code>unauthenticated</code> as any failed login without being hashed, and it counts toward the lockout.</p>
+<p><strong>Landed</strong>
+- <strong>ba04427</strong>: the fix, its tests, and an in-place amendment to ADR 0100.
+  - Login uses the same length check as registration, so the two limits can't disagree (characters, counted before Unicode normalisation).
+  - An over-long password skips the user lookup and the hash, and is recorded as a failed login.
+  - A password that isn't a string is still 400.
+  - The two new database tests count actual password-hash calls, so "never hashed" doesn't rely on timing. They failed before the fix: one saw 12 hash calls and the other 1, where 0 are expected.
+  - A unit test checks that login and registration agree at the 1,024 boundary, including emoji passwords.
+- <strong>a488f5c</strong>: T7 section added to <code>tasks/identity.done.md</code>.</p>
+<p><strong>Checked on the running stack with curl</strong>
+- 100 KB passwords got 401 in about 6 ms.
+- Ten over-long attempts locked the email: a wrong password and then the right one both got 429.
+- A password that isn't a string got 400.
+- A 1,024-emoji password registered and logged in.
+- The app log showed no warnings.</p>
+<p><strong>Conformance at ba04427</strong>
+- The 18 files naming identity clauses: 438 pass, 4 skip, 0 fail.
+- Whole suite, run once: 1,295 tests, 71 skip, 1 fail. The failure is C-536/C-546 "order creation p95 under 500 ms" (501 ms). That belongs to the orders lane, and the run shared the Mac with other stacks.</p>
+<p><strong>Still open:</strong> nothing for identity. My stack is down (<code>docker compose down -v</code>), there are no stubs, and I added nothing to <code>tasks/identity.needs.md</code>.</p>
+<p><strong>Where the harness was unclear</strong>
+- T7 is a performance fix: a wrong password already got 401 and already counted toward the lockout. So no plain status-code test could fail before the change, as "a bug fix lands with a test that failed before it" requires. I counted hash calls instead. A note in the gates or CLAUDE.md on testing "work not done" would help the next lane in this spot.
+- The <code>node --test tests/db/identity/</code> form fails at once (0 tests, 1 failure); only a quoted glob (<code>"tests/db/identity/*.test.ts"</code>) works. The lane instructions suggest <code>node --test &lt;those files&gt;</code> without saying so.
+- Each land waited behind four or five other lanes on the land lock. It worked, but it was most of the wall-clock time for this follow-up.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

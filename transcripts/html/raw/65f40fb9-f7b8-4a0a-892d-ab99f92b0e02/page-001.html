@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T19-28-12-508Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T19-28-12-508Z" class="timestamp-link"><time datetime="2026-12-05T19:28:12.508Z" data-timestamp="2026-12-05T19:28:12.508Z">2026-12-05T19:28:12.508Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "webhooks", in your worktree (~/Developer/projects/gatehouse-wt/webhooks, branch lane-webhooks). Read CLAUDE.md, PARALLEL.md, tasks/webhooks.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/webhooks.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/webhooks.md. Write tasks/webhooks.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/webhooks.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/webhooks). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-13-777Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-13-777Z" class="timestamp-link"><time datetime="2026-12-05T19:28:13.777Z" data-timestamp="2026-12-05T19:28:13.777Z">2026-12-05T19:28:13.777Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-14-252Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-14-252Z" class="timestamp-link"><time datetime="2026-12-05T19:28:14.252Z" data-timestamp="2026-12-05T19:28:14.252Z">2026-12-05T19:28:14.252Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Ux2wFmrBP1UfB3jTuYSZuU">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/webhooks.md &amp;&amp; git log --oneline | head -20 &amp;&amp; git status</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-14-420Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-14-420Z" class="timestamp-link"><time datetime="2026-12-05T19:28:14.420Z" data-timestamp="2026-12-05T19:28:14.420Z">2026-12-05T19:28:14.420Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: webhooks
+
+- Goal: webhook registration, signed asynchronous delivery with retries and exactly-once logical delivery, the deliveries list, and the SSRF block, as SPEC.md &quot;Webhooks&quot; states.
+- Owns: `src/modules/webhooks/` `tests/unit/webhooks/` `tests/db/webhooks/`
+- Reads: docs/spec/SPEC.md (Webhooks; Runtime contract env vars), docs/spec/contract.md (webhook and delivery attempt shapes, delivery body), src/shared/ (outbox.ts: other lanes enqueue into webhook_deliveries; config.ts webhookAllowedHosts and webhookRetryBaseSeconds; serialize.ts webhook/attempt), db/migrations/001_schema.sql (webhooks, webhook_deliveries, webhook_attempts).
+- Acceptance: every conformance test naming a Webhooks clause passes; `make verify` green; unit tests for the address classifier (IPv4 and IPv6 loopback, private, link-local, unique-local, CGNAT, unspecified, IPv4-mapped IPv6, 169.254.169.254 and other metadata addresses) and for the signature.
+- Out of scope: deciding when events fire (each lane enqueues its own); the outbox insert itself (src/shared/outbox.ts).
+- Notes:
+  - Routes: create (owner; secret returned only there), list (no secrets), delete, deliveries list (attempts, `status_code` null when no response).
+  - URL rules at registration and at every delivery attempt: http or https only; resolve the host and refuse if any resolved address is blocked; connect to the address you checked (no second lookup, so DNS rebinding cannot swap it); never follow redirects; a hostname in `WEBHOOK_ALLOWED_HOSTS` (exact, case-insensitive) skips the address block.
+  - Worker (`module.workers`): claims due `webhook_deliveries` rows with `FOR UPDATE SKIP LOCKED` and a lease (`locked_until`), so concurrent workers and restarts never double-send; 5 s timeout; non-2xx, redirect or no response is a failure; up to 5 attempts, waiting `WEBHOOK_RETRY_BASE_SECONDS * 2^(attempt-1)`; every attempt is a `webhook_attempts` row.
+  - Headers `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex HMAC-SHA256 of timestamp + &quot;.&quot; + raw body&gt;`. The body sent is exactly the stored payload, serialized once.
+  - Delivery never runs inside an API request. Secrets never appear in logs or list responses.
+- ADR: 0350-0399
+
+## Follow-up T1 (lead, 12:08)
+- Registration must accept a URL whose host does not resolve (201), per docs/spec/ambiguities.md; a host that resolves to any blocked address is still 400, and `WEBHOOK_ALLOWED_HOSTS` still exempts. Every delivery attempt resolves again and blocks as before: an unresolvable host is a failed attempt with `status_code` null, never a connection. Add a database or unit test for each half, and keep the DNS-rebinding guarantee (connect only to the address you checked). Same Owns.
+
+## Follow-up T2 (lead, 12:13)
+- C-143: staff calling an owner-only webhook route (create, list, delete, deliveries) get 403 `forbidden` even when the webhook id does not exist; check membership (404), then role (403), then the webhook&#x27;s existence (404). See docs/spec/ambiguities.md, &quot;Owner-only routes on a sub-resource&quot;.
+
+## Follow-up T3 (from triage, 12:35): undo T2, 404 before 403 again
+- SPEC.md: &quot;When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.&quot; Staff naming a webhook id that does not exist have two problems, so the answer is 404 (conformance C-052, and `orgs-members.test.ts` &quot;C-132 staff managing webhooks get 403&quot; expects 404 for staff on `DELETE /webhooks/{GHOST}`). Put the webhook lookup back before `requireOwner` on delete and deliveries; staff on a webhook that exists still get 403. The ambiguities.md entry &quot;Owner-only routes on a sub-resource&quot; is withdrawn. Update or remove the T2 tests to match. Same Owns.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `src/modules/webhooks/routes.ts` onto the policy in `src/shared/access.ts`: owners manage every webhook as before; a lead (staff who lead at least one team) creates webhooks that belong to them (`webhooks.lead_user_id`), lists, deletes and reads deliveries of their own only (another&#x27;s is 404); anyone else 403. Fan-out is in `src/shared/outbox.ts` (lead): a lead&#x27;s webhook gets a delivery only if its lead leads the event when the action commits. The worker is unchanged. Acceptance: C-604, C-651 to C-657, C-672, C-680 to C-683.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Follow-up T4 (triage, 14:25; Gemini audit 14:15 item 7): loopback names that only resolve on some hosts
+- `http://localhost.localdomain/hook` is 201: the name is not on the internal list, and in the container it does not resolve, so registration accepts it as unresolvable. On many hosts it resolves to 127.0.0.1. Add `localhost.localdomain` and the `.localdomain` suffix to the names refused at registration (400), and the other `/etc/hosts` loopback aliases (`ip6-localhost`, `ip6-loopback`) if absent. Unit test in tests/unit/webhooks.
+a2165e7 Bodyless-route check reads the typed route schema
+3592975 Ambiguities: removing a user who is not in the team is 404 before the manage 403 (C-052)
+37e53ae Member removal, webhook delete and waitlist join and leave refuse a malformed JSON body after their access checks; a check holds every bodyless route to it
+ffcaf6a ADR 0152: seated ticket types, fee and tax fields on events
+09f494e Transfers: holder-only ticket read and transfer, one conditional update decides races with check-in, refund and transfer (C-828 to C-865, ADR 0700)
+c5f09df Events: tax_rate_bps on events, fee_cents on ticket types, seated ticket types created from labels (C-744 to C-751, C-769, C-770, C-782 to C-795)
+e5c5fcb Triage pass 13: Gemini audit 14:15 routed (events T1, money T4, webhooks T4, lead items)
+380c1f5 Gemini audit: 1 report(s)
+c976271 ADR 0151: the lead limits now live in the shared access policy
+751ee33 Contract: Addendum B schema, error codes, serializers, pricing and seams
+4e57316 Triage: ADR row 0252; money T3 done
+02eb349 Triage: money twist 1 done noted
+78f5da3 Money: done file for follow-up T3
+97047c7 Refund of a refunded order is 409 invalid_order_state; a replayed key answers before the state check (C-378, T3, ADR 0252)
+4f0d8f6 Conformance: tenancy fixtures survive a 5 s hold: the buyer acts on a fresh order, and a &#x27;nothing changes&#x27; check repeats its refused requests once the world&#x27;s held order has expired
+ddceced Conformance: tenancy suite retagged from superseded v1 role cells to their twist-1 successors C-668 to C-683; retired tags 33 to 9 (the 9 left name twist-2 superseded clauses)
+42aba1b Money: done file for Twist 1
+bde8b23 Intake: Addendum B (spec v3), promo codes, fees and tax, reserved seats, transfers
+613ef04 Triage: NUL query fix ticked (32ded4a)
+32ded4a Ambiguities: NUL in query values matches nothing
+On branch lane-webhooks
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-15-565Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-15-565Z" class="timestamp-link"><time datetime="2026-12-05T19:28:15.565Z" data-timestamp="2026-12-05T19:28:15.565Z">2026-12-05T19:28:15.565Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-16-644Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-16-644Z" class="timestamp-link"><time datetime="2026-12-05T19:28:16.644Z" data-timestamp="2026-12-05T19:28:16.644Z">2026-12-05T19:28:16.644Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WpQZqt9oqJ7i2wXbDvxTEa">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls tasks/ ; cat tasks/webhooks.done.md tasks/webhooks.needs.md 2&gt;/dev/null; ls -R src/modules/webhooks tests/unit/webhooks tests/db/webhooks; git fetch -q origin main &amp;&amp; git log --oneline HEAD..origin/main | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-17-218Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-17-218Z" class="timestamp-link"><time datetime="2026-12-05T19:28:17.218Z" data-timestamp="2026-12-05T19:28:17.218Z">2026-12-05T19:28:17.218Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.md
+seats.md
+testwriter.md
+testwriter.needs.md
+testwritersec.done.md
+testwritersec.md
+testwritersec.needs.md
+transfers.md
+transfers.needs.md
+triage.log.md
+twist.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+# webhooks lane: done
+
+## Twist 1 (Addendum A, teams)
+Landed on main: d59fb97. The webhook routes decide through `orgAccess` and `requireOwnerOrLead`. Owners manage every webhook and create org-wide ones (`lead_user_id` null, also when the owner leads teams). A staff lead creates webhooks that belong to them, and lists, deletes and reads deliveries of their own only; another user&#x27;s webhook is 404 to them. Anyone who leads no team (team member, staff in no team, former lead) gets 403, after a 404 for an unknown webhook id. Ownership is a SQL condition in every query. Lead list cursors are bound to the lead&#x27;s own list. ADR 0352. Fan-out stays in `src/shared/outbox.ts`; the worker is unchanged. This lane no longer calls `requireMember` or `requireOwner`.
+
+Acceptance, checked on this worktree&#x27;s stack built from main after cb5c244 (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- team-webhooks, webhooks, orgs-members and security/routes conformance files: 98 pass, 0 fail, none skipped (C-604, C-651 to C-657, C-672, C-680 to C-683).
+- Full suite: 944 tests, 1 failure, 14 skipped (expiry/restart/token-lifetime env gates). The failure is &quot;C-049 C-452 C-453 C-556 injection strings in ?q= and ?org= return nothing extra and never 5xx&quot; (`q=a b matched 1`), outside this lane; that file passes 9/9 run alone, so it looks like another concurrent test&#x27;s event text matching the search.
+- `CONFORMANCE_RESTART=1` expiry/restart.test.ts: C-524 and C-017 pass.
+- curl on the stack: owner/lead create 201, member and plain staff 403 (also with a bad body), lead with a metadata URL 400, lead list shows only their own, owner list shows all, lead on another lead&#x27;s webhook 404 for delete and deliveries, plain staff 403 on an existing webhook and 404 on an unknown one, anonymous 401. No `whsec_` secret and no errors in the app log.
+- `make verify` green on the land; 24 database tests in tests/db/webhooks (5 new for teams).
+
+Earlier work (v1 and follow-ups T1 to T3): 32bfd8c, 5bf3001, 9acc1d0, b0a4f90, 99acd7b. The C-530 dispute is resolved by the testwriter.
+
+Stubs: none. Open requests: tasks/webhooks.needs.md item 7 (ADR index row for 0352).
+# webhooks lane: requests to the lead
+
+1. **ADR index row.** Please add to `docs/adr/README.md` (webhooks table): `| [0350](0350-webhooks-delivery-and-ssrf.md) | Webhook delivery from a leased outbox, pinned to the checked address | initial spec | tests/db/webhooks/webhooks.test.ts, tests/unit/webhooks/ |`. docs_check warns until it is there.
+2. **DECISIONS.md lines** (lead-owned), for the judges:
+   - Webhook `events` duplicates are accepted and stored once, in first-seen order; the stored `url` is the string sent.
+   - URLs with credentials (`http://user:pw@host/`) are 400.
+   - An attempt refused at delivery time by the address block is recorded as a failed attempt with `status_code: null` and retried on the normal schedule.
+   - Documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32) are not blocked; everything not globally reachable that could reach an internal service is (ADR 0350).
+3. **Unresolvable hosts (answered 12:11, done).** Follow-up T1 landed: an unresolvable host is 201 at registration and a failed attempt at delivery. To keep the registration-time 400 for inward-pointing names independent of the grader&#x27;s DNS, an unresolvable name that marks itself internal (`metadata.google.internal`, `*.nip.io` embedding a blocked address, `localhost`, `.internal`) is still 400 (ADR 0351).
+4. **ADR index row for 0351.** Please add to `docs/adr/README.md` (webhooks table): `| [0351](0351-webhooks-unresolvable-hosts.md) | Unresolvable webhook hosts: accepted at registration unless the name marks them internal | organiser answer 12:11 | tests/unit/webhooks/names.test.ts, tests/unit/webhooks/target.test.ts, tests/db/webhooks/webhooks.test.ts |`.
+5. **DECISIONS.md line** to replace the old reading if present: &quot;A webhook host that does not resolve is accepted at registration (unless its name marks it internal) and every delivery attempt to it fails with `status_code` null.&quot;
+6. **Conformance C-530 is stale** against the 12:11 answer; dispute filed in `docs/spec-disputes/webhooks.md` for the testwriter.
+7. **ADR index row for 0352 (Twist 1).** Please add to `docs/adr/README.md` (webhooks table): `| [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | tests/db/webhooks/webhooks.test.ts |`. Twist 1 call sites in `src/modules/webhooks/routes.ts` are moved onto `orgAccess` and `requireOwnerOrLead`; this lane no longer calls `requireMember` or `requireOwner`.
+src/modules/webhooks:
+address.ts
+index.ts
+names.ts
+routes.ts
+send.ts
+signature.ts
+target.ts
+worker.ts
+
+tests/db/webhooks:
+webhooks.test.ts
+
+tests/unit/webhooks:
+address.test.ts
+names.test.ts
+send.test.ts
+signature.test.ts
+target.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-18-705Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-18-705Z" class="timestamp-link"><time datetime="2026-12-05T19:28:18.705Z" data-timestamp="2026-12-05T19:28:18.705Z">2026-12-05T19:28:18.705Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-19-355Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-19-355Z" class="timestamp-link"><time datetime="2026-12-05T19:28:19.355Z" data-timestamp="2026-12-05T19:28:19.355Z">2026-12-05T19:28:19.355Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Q1cQcWcbRY6HNiK1rHmFeh">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/modules/webhooks/names.ts &amp;&amp; cat tests/unit/webhooks/names.test.ts | head -80</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-19-412Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-19-412Z" class="timestamp-link"><time datetime="2026-12-05T19:28:19.412Z" data-timestamp="2026-12-05T19:28:19.412Z">2026-12-05T19:28:19.412Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { isIP } from &quot;node:net&quot;;
+import { blockReason } from &quot;./address.ts&quot;;
+
+const INTERNAL_NAMES: ReadonlySet&lt;string&gt; = new Set([
+  &quot;localhost&quot;,
+  &quot;localtest.me&quot;,
+  &quot;lvh.me&quot;,
+  &quot;vcap.me&quot;,
+  &quot;metadata&quot;,
+  &quot;metadata.google.internal&quot;,
+  &quot;metadata.goog&quot;,
+  &quot;instance-data&quot;,
+  &quot;instance-data.ec2.internal&quot;,
+]);
+
+const INTERNAL_SUFFIXES: readonly string[] = [&quot;.localhost&quot;, &quot;.localtest.me&quot;, &quot;.lvh.me&quot;, &quot;.vcap.me&quot;, &quot;.internal&quot;, &quot;.local&quot;, &quot;.home.arpa&quot;, &quot;.lan&quot;, &quot;.intranet&quot;, &quot;.corp&quot;];
+
+function blockedLiteral(candidate: string): boolean {
+  return isIP(candidate) !== 0 &amp;&amp; blockReason(candidate) !== null;
+}
+
+function embeddedAddresses(labels: readonly string[]): string[] {
+  const found: string[] = [];
+  for (let i = 0; i + 4 &lt;= labels.length; i++) {
+    const quad = labels.slice(i, i + 4);
+    if (quad.every((l) =&gt; /^\d{1,3}$/.test(l))) found.push(quad.join(&quot;.&quot;));
+  }
+  for (const label of labels) {
+    for (const m of label.matchAll(/(?:^|[^\d])(\d{1,3}-\d{1,3}-\d{1,3}-\d{1,3})(?=$|[^\d])/g)) {
+      if (m[1]) found.push(m[1].replaceAll(&quot;-&quot;, &quot;.&quot;));
+    }
+    if (/^[0-9a-f]{8}$/.test(label)) {
+      const n = Number.parseInt(label, 16);
+      found.push([24, 16, 8, 0].map((s) =&gt; String((n &gt;&gt;&gt; s) &amp; 0xff)).join(&quot;.&quot;));
+    }
+    if (label.includes(&quot;--&quot;) || label.split(&quot;-&quot;).length &gt; 4) found.push(label.replaceAll(&quot;-&quot;, &quot;:&quot;));
+  }
+  return found;
+}
+
+export function namesInternalTarget(host: string): boolean {
+  const name = host.toLowerCase().replace(/\.$/, &quot;&quot;);
+  if (INTERNAL_NAMES.has(name)) return true;
+  if (INTERNAL_SUFFIXES.some((s) =&gt; name.endsWith(s))) return true;
+  return embeddedAddresses(name.split(&quot;.&quot;)).some(blockedLiteral);
+}
+
+export function imitatesAllowedHost(host: string, allowedHosts: ReadonlySet&lt;string&gt;): boolean {
+  const name = host.toLowerCase().replace(/\.$/, &quot;&quot;);
+  return [...allowedHosts].some((allowed) =&gt; allowed !== &quot;&quot; &amp;&amp; allowed !== name &amp;&amp; name.includes(allowed));
+}
+import { test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { namesInternalTarget } from &quot;../../../src/modules/webhooks/names.ts&quot;;
+
+test(&quot;reserved and well-known internal names are internal, in any case and with a trailing dot&quot;, () =&gt; {
+  for (const name of [
+    &quot;localhost&quot;,
+    &quot;api.localhost&quot;,
+    &quot;LOCALHOST.&quot;,
+    &quot;localtest.me&quot;,
+    &quot;x.localtest.me&quot;,
+    &quot;lvh.me&quot;,
+    &quot;metadata&quot;,
+    &quot;metadata.google.internal&quot;,
+    &quot;Metadata.Google.Internal.&quot;,
+    &quot;metadata.goog&quot;,
+    &quot;instance-data.ec2.internal&quot;,
+    &quot;db.internal&quot;,
+    &quot;printer.local&quot;,
+    &quot;router.home.arpa&quot;,
+  ]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
+});
+
+test(&quot;a name embedding a blocked address in dotted, dashed, hex or IPv6-dashed form is internal&quot;, () =&gt; {
+  for (const name of [
+    &quot;127.0.0.1.nip.io&quot;,
+    &quot;10.0.0.1.nip.io&quot;,
+    &quot;magic.192.168.1.10.nip.io&quot;,
+    &quot;169.254.169.254.nip.io&quot;,
+    &quot;127-0-0-1.sslip.io&quot;,
+    &quot;app-10-1-2-3.nip.io&quot;,
+    &quot;7f000001.nip.io&quot;,
+    &quot;a9fea9fe.nip.io&quot;,
+    &quot;--1.sslip.io&quot;,
+    &quot;fe80--1.sslip.io&quot;,
+    &quot;fd00-ec2--254.sslip.io&quot;,
+  ]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
+});
+
+test(&quot;ordinary names, and names embedding only public addresses, are not internal&quot;, () =&gt; {
+  for (const name of [
+    &quot;example.com&quot;,
+    &quot;hooks.example.org&quot;,
+    &quot;does-not-exist.invalid&quot;,
+    &quot;no-such-host-gatehouse.invalid&quot;,
+    &quot;93.184.215.14.nip.io&quot;,
+    &quot;8-8-8-8.sslip.io&quot;,
+    &quot;deadbeef.example.com&quot;,
+    &quot;local.example.com&quot;,
+    &quot;internal-api.example.com&quot;,
+    &quot;2001-db8--1.sslip.io&quot;,
+    &quot;my-very-long-service-name.example.com&quot;,
+    &quot;1.2.3.example.com&quot;,
+    &quot;1234.5.6.7.example.com&quot;,
+  ]) {
+    assert.equal(namesInternalTarget(name), false, name);
+  }
+});</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-21-250Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-21-250Z" class="timestamp-link"><time datetime="2026-12-05T19:28:21.250Z" data-timestamp="2026-12-05T19:28:21.250Z">2026-12-05T19:28:21.250Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-21-866Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-21-866Z" class="timestamp-link"><time datetime="2026-12-05T19:28:21.866Z" data-timestamp="2026-12-05T19:28:21.866Z">2026-12-05T19:28:21.866Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012bmakC3B8DX5xSbLH1iRV3">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n -i &#34;webhook&#34; docs/spec/SPEC.md | head -60; ls docs/spec/</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-21-932Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-21-932Z" class="timestamp-link"><time datetime="2026-12-05T19:28:21.932Z" data-timestamp="2026-12-05T19:28:21.932Z">2026-12-05T19:28:21.932Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>45:| `WEBHOOK_RETRY_BASE_SECONDS` | `2` | Base delay for webhook retry backoff |
+46:| `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) |
+101:| Webhook | org, url, event types, secret |
+112:| Manage members and webhooks | Yes | No | No |
+185:- **Cancelling an event** voids every ticket that isn&#x27;t already void (checked-in tickets included), refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks), cancels pending orders and clears the waitlist. It then fires `event.cancelled`. Drafts and events that have already started can be cancelled. Cancelling is permanent.
+270:- When inventory is released (cancel, expiry, refund), the first person in line automatically gets a `pending` order for 1 ticket, holding it for `ORDER_HOLD_SECONDS`. They are removed from the waitlist, and a `waitlist.promoted` webhook fires. If the ticket type&#x27;s price is 0, the order is `paid` instead, as for any free order.
+315:## Webhooks
+319:| `POST /api/orgs/{orgId}/webhooks` | Owner | `url`, `events: [...]` | `201 {webhook, secret}`. The secret is shown only here. |
+320:| `GET /api/orgs/{orgId}/webhooks` | Owner | (none) | `200` paginated list, without secrets |
+321:| `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` | Owner | (none) | `204` |
+322:| `GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries` | Owner | (none) | `200` paginated list of attempts, each with `status_code` (null if there was no response) and `created_at` |
+329:- `data` holds the objects the API returns for that resource, such as `{&quot;order&quot;: {...}}`. Ticket codes are never sent in webhooks.
+330:- Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &quot;.&quot; + raw_body`, keyed with the webhook secret.
+332:- Any non-2xx response, a redirect, or no response within 5 seconds is a failure. Redirects are never followed. Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.
+333:- Every triggering action produces exactly one logical delivery per subscribed webhook, even under concurrency and across a restart of the app.
+339:- The one exception is hostnames listed in `WEBHOOK_ALLOWED_HOSTS`, matched exactly and ignoring case. The test suite sets this to point at its own receiver.
+346:- No secrets (passwords, tokens, webhook secrets, card numbers) appear in logs or API responses where they don&#x27;t belong.
+399:5. A team `lead` can additionally issue refunds, view the ledger and manage webhooks, but only for events they lead (see &quot;Leads&quot; below).
+427:- A lead can create, list and delete webhooks, using the existing webhook routes. A lead&#x27;s webhook belongs to that lead: it only receives events for events the lead leads when the event fires, and the lead only sees and deletes their own webhooks. Webhooks created by an org owner receive everything, as before.
+428:- A lead whose team membership is removed keeps their webhooks, which receive nothing until they lead events again.
+592:- A transfer fires a `ticket.transferred` webhook. Its `data` holds the ticket without its code, plus `from_email` and `to_email`.
+612:## New webhook event type
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-23-831Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-23-831Z" class="timestamp-link"><time datetime="2026-12-05T19:28:23.831Z" data-timestamp="2026-12-05T19:28:23.831Z">2026-12-05T19:28:23.831Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_013H37mw1h5PkCLh9EcLE1Jb">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 600,640p docs/spec/SPEC.md; grep -n &#34;event types\|EVENT_TYPES\|ticket.transferred&#34; -r src/shared src/modules/webhooks | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-23-904Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-23-904Z" class="timestamp-link"><time datetime="2026-12-05T19:28:23.904Z" data-timestamp="2026-12-05T19:28:23.904Z">2026-12-05T19:28:23.904Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>### Races
+
+The tests run transfers at the same moment as check-ins, refunds and other transfers of the same ticket. In every case, exactly one action wins, and the others fail as if it had already happened:
+
+- Transfer and check-in with the old code: either the ticket is checked in and the transfer gets 409 `ticket_checked_in`, or the ticket is transferred and the check-in gets 404.
+- Transfer and refund: either the ticket is void and the transfer gets 409 `ticket_void`, or the ticket is transferred and then refunded.
+- Two transfers of the same ticket: exactly one succeeds. The other gets 404, because its caller is no longer the holder.
+
+### Refunds of transferred tickets
+
+- Refunds still go to the order&#x27;s buyer, and work as before. A transferred ticket that is refunded becomes `void` for its new holder.
+
+## New webhook event type
+
+`ticket.transferred`
+
+## New error codes
+
+| Status | Codes |
+| --- | --- |
+| 400 | `invalid_promo_code` |
+| 409 | `promo_code_taken`, `promo_code_exhausted`, `promo_code_already_used`, `max_redemptions_below_used`, `seat_unavailable`, `transfer_closed`, `transfer_limit_reached` |
+src/shared/types.ts:28:export const WEBHOOK_EVENT_TYPES = [&quot;order.paid&quot;, &quot;order.refunded&quot;, &quot;ticket.checked_in&quot;, &quot;waitlist.promoted&quot;, &quot;event.cancelled&quot;, &quot;ticket.transferred&quot;] as const;
+src/shared/types.ts:29:export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+src/modules/webhooks/routes.ts:9:import { WEBHOOK_EVENT_TYPES, type WebhookEventType } from &quot;../../shared/types.ts&quot;;
+src/modules/webhooks/routes.ts:16:  events: Type.Array(Type.Union(WEBHOOK_EVENT_TYPES.map((t) =&gt; Type.Literal(t))), { minItems: 1, maxItems: 50 }),
+src/shared/serialize.ts:266:/** `ticket.transferred` webhook data: the ticket never carries its code. */</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-25-735Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-25-735Z" class="timestamp-link"><time datetime="2026-12-05T19:28:25.735Z" data-timestamp="2026-12-05T19:28:25.735Z">2026-12-05T19:28:25.735Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-25-736Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-25-736Z" class="timestamp-link"><time datetime="2026-12-05T19:28:25.736Z" data-timestamp="2026-12-05T19:28:25.736Z">2026-12-05T19:28:25.736Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Picking up open follow-up T4: adding the loopback alias names (<code>localhost.localdomain</code>, <code>.localdomain</code>, <code>ip6-localhost</code>, <code>ip6-loopback</code>) to the blocked set. Test first.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-28-816Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-28-816Z" class="timestamp-link"><time datetime="2026-12-05T19:28:28.816Z" data-timestamp="2026-12-05T19:28:28.816Z">2026-12-05T19:28:28.816Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017BoFntj9erXbX8Y4pvC5i5">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tests/unit/webhooks/names.test.ts &lt;&lt;&#39;EOF&#39;
+
+test(&#34;/etc/hosts loopback aliases and the .localdomain suffix are internal (T4)&#34;, () =&gt; {
+  for (const name of [
+    &#34;localhost.localdomain&#34;,
+    &#34;LOCALHOST.LOCALDOMAIN.&#34;,
+    &#34;localdomain&#34;,
+    &#34;host.localdomain&#34;,
+    &#34;ip6-localhost&#34;,
+    &#34;ip6-loopback&#34;,
+    &#34;IP6-LOCALHOST.&#34;,
+    &#34;localhost6&#34;,
+    &#34;localhost6.localdomain6&#34;,
+  ]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
+});
+
+test(&#34;names that only contain a loopback alias as a substring are not internal&#34;, () =&gt; {
+  for (const name of [&#34;mylocaldomain.example.com&#34;, &#34;ip6-localhost.example.com&#34;, &#34;localdomain.example.org&#34;]) {
+    assert.equal(namesInternalTarget(name), false, name);
+  }
+});
+EOF
+node --test tests/unit/webhooks/names.test.ts 2&gt;&amp;1 | grep -E &#34;^# (pass|fail)|not ok&#34; </pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-30-169Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-30-169Z" class="timestamp-link"><time datetime="2026-12-05T19:28:30.169Z" data-timestamp="2026-12-05T19:28:30.169Z">2026-12-05T19:28:30.169Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-32-224Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-32-224Z" class="timestamp-link"><time datetime="2026-12-05T19:28:32.224Z" data-timestamp="2026-12-05T19:28:32.224Z">2026-12-05T19:28:32.224Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Cgbs34SEFyeoFBLV8eqsx8">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;test\b\|unit&#34; Makefile package.json | head; node --test tests/unit/webhooks/names.test.ts 2&gt;&amp;1 | tail -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-33-133Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-33-133Z" class="timestamp-link"><time datetime="2026-12-05T19:28:33.133Z" data-timestamp="2026-12-05T19:28:33.133Z">2026-12-05T19:28:33.133Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>package.json:14:    &quot;test:unit&quot;: &quot;node --test --test-reporter=dot \&quot;tests/unit/**/*.test.ts\&quot;&quot;,
+package.json:15:    &quot;test:db&quot;: &quot;node --test --test-concurrency=1 --test-reporter=dot \&quot;tests/db/**/*.test.ts\&quot;&quot;,
+package.json:16:    &quot;test:conformance&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/**/*.test.ts\&quot;&quot;,
+package.json:17:    &quot;test:conformance:fast&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/!(expiry)/**/*.test.ts\&quot; \&quot;tests/conformance/*.test.ts\&quot;&quot;,
+package.json:18:    &quot;verify:fast&quot;: &quot;npm run lint &amp;&amp; npm run typecheck &amp;&amp; npm run test:unit&quot;
+Makefile:1:# Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+Makefile:5:STACK_VERIFY ?= lint typecheck unit dbtest
+Makefile:9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+Makefile:16:unit:
+Makefile:17:	npm run -s test:unit
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116.210333
+
+✖ failing tests:
+
+test at tests/unit/webhooks/names.test.ts:64:1
+✖ /etc/hosts loopback aliases and the .localdomain suffix are internal (T4) (0.5855ms)
+  AssertionError [ERR_ASSERTION]: localhost.localdomain
+  
+  false !== true
+  
+      at TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/webhooks/tests/unit/webhooks/names.test.ts:76:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: &#x27;ERR_ASSERTION&#x27;,
+    actual: false,
+    expected: true,
+    operator: &#x27;strictEqual&#x27;,
+    diff: &#x27;simple&#x27;
+  }</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-34-842Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-34-842Z" class="timestamp-link"><time datetime="2026-12-05T19:28:34.842Z" data-timestamp="2026-12-05T19:28:34.842Z">2026-12-05T19:28:34.842Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-36-733Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-36-733Z" class="timestamp-link"><time datetime="2026-12-05T19:28:36.733Z" data-timestamp="2026-12-05T19:28:36.733Z">2026-12-05T19:28:36.733Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Bc57463gnE2vZss1MgL91Q">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/webhooks/names.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;&#39;&#39;  &#34;localhost&#34;,
+  &#34;localtest.me&#34;,&#39;&#39;&#39;,&#39;&#39;&#39;  &#34;localhost&#34;,
+  &#34;localhost6&#34;,
+  &#34;localdomain&#34;,
+  &#34;localdomain6&#34;,
+  &#34;ip6-localhost&#34;,
+  &#34;ip6-loopback&#34;,
+  &#34;localtest.me&#34;,&#39;&#39;&#39;)
+s=s.replace(&#39;[&#34;.localhost&#34;, &#39;,&#39;[&#34;.localhost&#34;, &#34;.localdomain&#34;, &#34;.localdomain6&#34;, &#39;)
+open(p,&#39;w&#39;).write(s)
+EOF
+node --test tests/unit/webhooks/ 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-37-522Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-37-522Z" class="timestamp-link"><time datetime="2026-12-05T19:28:37.522Z" data-timestamp="2026-12-05T19:28:37.522Z">2026-12-05T19:28:37.522Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ pass 0
+ℹ fail 1</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-39-108Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-39-108Z" class="timestamp-link"><time datetime="2026-12-05T19:28:39.108Z" data-timestamp="2026-12-05T19:28:39.108Z">2026-12-05T19:28:39.108Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01YM977U9BLrYGFjVFbgvqTw">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">node --test &#34;tests/unit/webhooks/*.test.ts&#34; 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-41-395Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-41-395Z" class="timestamp-link"><time datetime="2026-12-05T19:28:41.395Z" data-timestamp="2026-12-05T19:28:41.395Z">2026-12-05T19:28:41.395Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ pass 89
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-43-361Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-43-361Z" class="timestamp-link"><time datetime="2026-12-05T19:28:43.361Z" data-timestamp="2026-12-05T19:28:43.361Z">2026-12-05T19:28:43.361Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-44-278Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-44-278Z" class="timestamp-link"><time datetime="2026-12-05T19:28:44.278Z" data-timestamp="2026-12-05T19:28:44.278Z">2026-12-05T19:28:44.278Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014YetbjuvRJU9H7xTARCWke">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;namesInternalTarget&#34; src | grep -v &#34;^src/modules/webhooks/names.ts&#34;; grep -n -i &#34;localhost\|suffix&#34; docs/adr/0351-webhooks-unresolvable-hosts.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-44-461Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-44-461Z" class="timestamp-link"><time datetime="2026-12-05T19:28:44.461Z" data-timestamp="2026-12-05T19:28:44.461Z">2026-12-05T19:28:44.461Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/webhooks/target.ts:4:import { imitatesAllowedHost, namesInternalTarget } from &quot;./names.ts&quot;;
+src/modules/webhooks/target.ts:55:  const suspectName = !allowed &amp;&amp; (namesInternalTarget(host) || imitatesAllowedHost(host, allowedHosts));
+12:- A host that does not resolve is `blocked` when its name marks it internal (`src/modules/webhooks/names.ts`): `localhost` and `*.localhost`, the cloud metadata names, the private-use suffixes (`.internal`, `.local`, `.home.arpa`, `.lan`, `.intranet`, `.corp`), well-known loopback wildcard domains, and any name that embeds a blocked address in the forms wildcard-DNS services read (dotted `10.0.0.1.nip.io`, dashed `127-0-0-1.sslip.io`, 8-digit hex `7f000001.nip.io`, IPv6 with dashes `--1.sslip.io`). Otherwise it is `unresolved`.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-47-446Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-47-446Z" class="timestamp-link"><time datetime="2026-12-05T19:28:47.446Z" data-timestamp="2026-12-05T19:28:47.446Z">2026-12-05T19:28:47.446Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NmQma4apoTp2Rs1jT7PqPB">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 50,70p src/modules/webhooks/target.ts &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;docs/adr/0351-webhooks-unresolvable-hosts.md&#39;
+s=open(p).read()
+s=s.replace(&#34;`localhost` and `*.localhost`, the cloud&#34;,&#34;`localhost` and `*.localhost`, the `/etc/hosts` loopback aliases (`localhost.localdomain` and any `*.localdomain`, `localhost6`, `ip6-localhost`, `ip6-loopback`) that resolve to loopback on many hosts but not in the container, the cloud&#34;)
+open(p,&#39;w&#39;).write(s)
+EOF
+git diff --stat</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-28-47-687Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-28-47-687Z" class="timestamp-link"><time datetime="2026-12-05T19:28:47.687Z" data-timestamp="2026-12-05T19:28:47.687Z">2026-12-05T19:28:47.687Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>};
+
+export async function checkTarget(url: URL, allowedHosts: ReadonlySet&lt;string&gt;, resolve: Resolver): Promise&lt;TargetCheck&gt; {
+  const host = hostOf(url);
+  const allowed = allowedHosts.has(host.toLowerCase());
+  const suspectName = !allowed &amp;&amp; (namesInternalTarget(host) || imitatesAllowedHost(host, allowedHosts));
+  const unresolved: TargetCheck = suspectName ? { ok: false, reason: &quot;blocked&quot; } : { ok: false, reason: &quot;unresolved&quot; };
+  let addresses: ResolvedAddress[];
+  try {
+    addresses = await resolve(host);
+  } catch {
+    return unresolved;
+  }
+  if (!allowed &amp;&amp; addresses.some((a) =&gt; blockReason(a.address) !== null)) return { ok: false, reason: &quot;blocked&quot; };
+  const preferred = [...addresses].sort((a, b) =&gt; a.family - b.family)[0];
+  if (!preferred) return unresolved;
+  return { ok: true, address: preferred };
+}
+
+export function acceptableAtRegistration(check: TargetCheck): boolean {
+  return check.ok || check.reason === &quot;unresolved&quot;;
+ docs/adr/0351-webhooks-unresolvable-hosts.md |  2 +-
+ src/modules/webhooks/names.ts                |  7 ++++++-
+ tests/unit/webhooks/names.test.ts            | 22 ++++++++++++++++++++++
+ 3 files changed, 29 insertions(+), 2 deletions(-)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-50-234Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-50-234Z" class="timestamp-link"><time datetime="2026-12-05T19:28:50.234Z" data-timestamp="2026-12-05T19:28:50.234Z">2026-12-05T19:28:50.234Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-50-235Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-50-235Z" class="timestamp-link"><time datetime="2026-12-05T19:28:50.235Z" data-timestamp="2026-12-05T19:28:50.235Z">2026-12-05T19:28:50.235Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Fix is in and unit tests pass (89/89). Committing and landing via <code>scripts/land.sh</code>.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-28-51-441Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-28-51-441Z" class="timestamp-link"><time datetime="2026-12-05T19:28:51.441Z" data-timestamp="2026-12-05T19:28:51.441Z">2026-12-05T19:28:51.441Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01QP6n5iDvuHZEEx23e8wzsk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git add -A &amp;&amp; git commit -qm &#34;Webhooks: localhost.localdomain, *.localdomain, localhost6, ip6-localhost and ip6-loopback are refused at registration (T4)&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -15; echo EXIT=$?</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-30-21-303Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-30-21-303Z" class="timestamp-link"><time datetime="2026-12-05T19:30:21.303Z" data-timestamp="2026-12-05T19:30:21.303Z">2026-12-05T19:30:21.303Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=29786 branch=triage host=Joeys-MacBook-Pro.local since=2026-12-05 14:28:00 
+land: gate (make verify) on e8594ad, try 1
+land: OK lane-webhooks landed on main at e8594ad
+EXIT=0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-23-007Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-23-007Z" class="timestamp-link"><time datetime="2026-12-05T19:30:23.007Z" data-timestamp="2026-12-05T19:30:23.007Z">2026-12-05T19:30:23.007Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-23-010Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-23-010Z" class="timestamp-link"><time datetime="2026-12-05T19:30:23.010Z" data-timestamp="2026-12-05T19:30:23.010Z">2026-12-05T19:30:23.010Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed at e8594ad. Next I'm starting my stack to check it with curl and run the webhook conformance files.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-24-608Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-24-608Z" class="timestamp-link"><time datetime="2026-12-05T19:30:24.608Z" data-timestamp="2026-12-05T19:30:24.608Z">2026-12-05T19:30:24.608Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011Vj35gaAmvzpTgr9LXtZnd">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1 &amp;&amp; docker compose up -d --build --wait 2&gt;&amp;1 | tail -3; echo $CONFORMANCE_BASE_URL; grep -l -i &#34;webhook&#34; tests/conformance/**/*.test.ts tests/conformance/*.test.ts 2&gt;/dev/null</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-30-45-126Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-30-45-126Z" class="timestamp-link"><time datetime="2026-12-05T19:30:45.126Z" data-timestamp="2026-12-05T19:30:45.126Z">2026-12-05T19:30:45.126Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-webhooks-db-1 Healthy 
+ Container wt-webhooks-migrate-1 Exited 
+ Container wt-webhooks-app-1 Healthy 
+http://localhost:8153
+tests/conformance/event-cancel.test.ts
+tests/conformance/expiry/restart.test.ts
+tests/conformance/expiry/webhook-retries.test.ts
+tests/conformance/load/webhooks.test.ts
+tests/conformance/orgs-members.test.ts
+tests/conformance/runtime.test.ts
+tests/conformance/refunds.test.ts
+tests/conformance/security/secrets.test.ts
+tests/conformance/security/routes.test.ts
+tests/conformance/ops.test.ts
+tests/conformance/tenancy/escalation.test.ts
+tests/conformance/security/malformed.test.ts
+tests/conformance/pagination.test.ts
+tests/conformance/security/injection.test.ts
+tests/conformance/webhook-urls.test.ts
+tests/conformance/team-access.test.ts
+tests/conformance/team-webhooks.test.ts
+tests/conformance/webhook-delivery.test.ts
+tests/conformance/event-cancel.test.ts
+tests/conformance/orgs-members.test.ts
+tests/conformance/ops.test.ts
+tests/conformance/pagination.test.ts
+tests/conformance/team-access.test.ts
+tests/conformance/team-webhooks.test.ts
+tests/conformance/runtime.test.ts
+tests/conformance/tenancy/precedence.test.ts
+tests/conformance/tenancy/isolation.test.ts
+tests/conformance/waitlist.test.ts
+tests/conformance/waitlist.test.ts
+tests/conformance/webhooks.test.ts
+tests/conformance/refunds.test.ts
+tests/conformance/webhook-delivery.test.ts
+tests/conformance/webhook-urls.test.ts
+tests/conformance/webhooks.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-47-337Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-47-337Z" class="timestamp-link"><time datetime="2026-12-05T19:30:47.337Z" data-timestamp="2026-12-05T19:30:47.337Z">2026-12-05T19:30:47.337Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011ZqPPWs62u38HsDHesT14t">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; B=$CONFORMANCE_BASE_URL; ls tests/conformance/*.ts | head -3; grep -rn &#34;register\|signup&#34; tests/conformance/helpers* 2&gt;/dev/null | head -5; grep -n &#34;/api/auth&#34; docs/spec/SPEC.md | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-30-48-028Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-30-48-028Z" class="timestamp-link"><time datetime="2026-12-05T19:30:48.028Z" data-timestamp="2026-12-05T19:30:48.028Z">2026-12-05T19:30:48.028Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/attendees.test.ts
+tests/conformance/auth.test.ts
+tests/conformance/checkin.test.ts
+(eval):1: no matches found: tests/conformance/helpers*
+127:| `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` |
+128:| `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` |
+129:| `POST /api/auth/logout` | Authenticated | (none) | `204` |</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-53-593Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-53-593Z" class="timestamp-link"><time datetime="2026-12-05T19:30:53.593Z" data-timestamp="2026-12-05T19:30:53.593Z">2026-12-05T19:30:53.593Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XsqfMjFTTzfvvnf7WoYvby">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; B=$CONFORMANCE_BASE_URL; grep -n &#34;POST /api/orgs\b\|POST /api/orgs |&#34; docs/spec/SPEC.md | head -3
+E=&#34;wh$RANDOM@example.com&#34;
+T=$(curl -s -XPOST $B/api/auth/register -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;correct-horse-9\&#34;,\&#34;name\&#34;:\&#34;W\&#34;}&#34; | python3 -c &#39;import sys,json;print(json.load(sys.stdin)[&#34;token&#34;])&#39;)
+O=$(curl -s -XPOST $B/api/orgs -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#39;{&#34;name&#34;:&#34;WH Org&#34;}&#39; | python3 -c &#39;import sys,json;d=json.load(sys.stdin);print(d.get(&#34;org&#34;,d)[&#34;id&#34;])&#39;)
+for u in http://localhost.localdomain/h http://LOCALHOST.LOCALDOMAIN./h http://ip6-localhost/h http://ip6-loopback/h http://foo.localdomain/h http://localhost6/h http://no-such-host-gatehouse.invalid/h https://example.com/h; do
+ printf &#34;%s -&gt; &#34; $u; curl -s -o /tmp/wh.out -w &#34;%{http_code} &#34; -XPOST $B/api/orgs/$O/webhooks -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;url\&#34;:\&#34;$u\&#34;,\&#34;events\&#34;:[\&#34;order.paid\&#34;]}&#34;; head -c 120 /tmp/wh.out; echo; done
+docker compose logs app 2&gt;&amp;1 | grep -ci &#34;whsec_\|error&#34; </pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-30-57-549Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-30-57-549Z" class="timestamp-link"><time datetime="2026-12-05T19:30:57.549Z" data-timestamp="2026-12-05T19:30:57.549Z">2026-12-05T19:30:57.549Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>131:| `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner |
+135:| `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` |
+155:| `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status `draft` |
+Traceback (most recent call last):
+  File &quot;&lt;string&gt;&quot;, line 1, in &lt;module&gt;
+    import sys,json;d=json.load(sys.stdin);print(d.get(&quot;org&quot;,d)[&quot;id&quot;])
+                                                 ~~~~~~~~~~~~~~^^^^^^
+KeyError: &#x27;id&#x27;
+http://localhost.localdomain/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://LOCALHOST.LOCALDOMAIN./h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://ip6-localhost/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://ip6-loopback/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://foo.localdomain/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://localhost6/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+http://no-such-host-gatehouse.invalid/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+https://example.com/h -&gt; 404 {&quot;error&quot;:{&quot;code&quot;:&quot;not_found&quot;,&quot;message&quot;:&quot;Not found&quot;}}
+0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-30-59-045Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-30-59-045Z" class="timestamp-link"><time datetime="2026-12-05T19:30:59.045Z" data-timestamp="2026-12-05T19:30:59.045Z">2026-12-05T19:30:59.045Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Org creation needs a slug; retrying.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-03-740Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-03-740Z" class="timestamp-link"><time datetime="2026-12-05T19:31:03.740Z" data-timestamp="2026-12-05T19:31:03.740Z">2026-12-05T19:31:03.740Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01W7L5EKnE4LExZh3ZDkmp3m">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; B=$CONFORMANCE_BASE_URL
+E=&#34;wh$RANDOM@example.com&#34;
+T=$(curl -s -XPOST $B/api/auth/register -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;correct-horse-9\&#34;,\&#34;name\&#34;:\&#34;W\&#34;}&#34; | python3 -c &#39;import sys,json;print(json.load(sys.stdin)[&#34;token&#34;])&#39;)
+O=$(curl -s -XPOST $B/api/orgs -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;name\&#34;:\&#34;WH Org\&#34;,\&#34;slug\&#34;:\&#34;wh-$RANDOM\&#34;}&#34; | python3 -c &#39;import sys,json;d=json.load(sys.stdin);print(d[&#34;org&#34;][&#34;id&#34;])&#39;)
+for u in http://localhost.localdomain/h http://LOCALHOST.LOCALDOMAIN./h http://ip6-localhost/h http://ip6-loopback/h http://foo.localdomain/h http://localhost6/h http://no-such-host-gatehouse.invalid/h https://example.com/h ftp://example.com/h; do
+ printf &#34;%s -&gt; &#34; $u; curl -s -o /tmp/wh.out -w &#34;%{http_code} &#34; -XPOST $B/api/orgs/$O/webhooks -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;url\&#34;:\&#34;$u\&#34;,\&#34;events\&#34;:[\&#34;order.paid\&#34;]}&#34;; head -c 100 /tmp/wh.out; echo; done
+curl -s -o /dev/null -w &#34;anon %{http_code}\n&#34; -XPOST $B/api/orgs/$O/webhooks -H &#39;content-type: application/json&#39; -d &#39;{&#34;url&#34;:&#34;http://ip6-localhost/&#34;,&#34;events&#34;:[&#34;order.paid&#34;]}&#39;
+docker compose logs app 2&gt;&amp;1 | grep -ci &#34;whsec_\|\&#34;level\&#34;:50&#34; </pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-05-101Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-05-101Z" class="timestamp-link"><time datetime="2026-12-05T19:31:05.101Z" data-timestamp="2026-12-05T19:31:05.101Z">2026-12-05T19:31:05.101Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>http://localhost.localdomain/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://LOCALHOST.LOCALDOMAIN./h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://ip6-localhost/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://ip6-loopback/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://foo.localdomain/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://localhost6/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url is not allowed: the host is internal or resolves 
+http://no-such-host-gatehouse.invalid/h -&gt; 201 {&quot;webhook&quot;:{&quot;id&quot;:&quot;7b4539cd-18ba-4b0b-bb11-fe1b4f04b970&quot;,&quot;org_id&quot;:&quot;b54ed3cb-5981-43e0-9999-71f5438572
+https://example.com/h -&gt; 201 {&quot;webhook&quot;:{&quot;id&quot;:&quot;2ef18798-8162-4c4c-812a-cca415889dbd&quot;,&quot;org_id&quot;:&quot;b54ed3cb-5981-43e0-9999-71f5438572
+ftp://example.com/h -&gt; 400 {&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;url must be an absolute http or https URL without cre
+anon 401
+0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-06-381Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-06-381Z" class="timestamp-link"><time datetime="2026-12-05T19:31:06.381Z" data-timestamp="2026-12-05T19:31:06.381Z">2026-12-05T19:31:06.381Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Running stack behaves as intended. Now the webhook conformance files against it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-08-457Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-08-457Z" class="timestamp-link"><time datetime="2026-12-05T19:31:08.457Z" data-timestamp="2026-12-05T19:31:08.457Z">2026-12-05T19:31:08.457Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Wz8C9Q3xSpXFr7275WQ7gG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; node --test --test-concurrency=4 tests/conformance/webhooks.test.ts tests/conformance/webhook-urls.test.ts tests/conformance/webhook-delivery.test.ts tests/conformance/team-webhooks.test.ts tests/conformance/orgs-members.test.ts tests/conformance/security/routes.test.ts tests/conformance/security/secrets.test.ts tests/conformance/expiry/webhook-retries.test.ts tests/conformance/load/webhooks.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail|skipped)|^not ok|✖&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-23-505Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-23-505Z" class="timestamp-link"><time datetime="2026-12-05T19:31:23.505Z" data-timestamp="2026-12-05T19:31:23.505Z">2026-12-05T19:31:23.505Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 141
+ℹ pass 100
+ℹ fail 0
+ℹ skipped 41</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-25-082Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-25-082Z" class="timestamp-link"><time datetime="2026-12-05T19:31:25.082Z" data-timestamp="2026-12-05T19:31:25.082Z">2026-12-05T19:31:25.082Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-26-899Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-26-899Z" class="timestamp-link"><time datetime="2026-12-05T19:31:26.899Z" data-timestamp="2026-12-05T19:31:26.899Z">2026-12-05T19:31:26.899Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WNr3wP6a1zbpBVuYHn9eUd">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; node --test tests/conformance/expiry/webhook-retries.test.ts tests/conformance/load/webhooks.test.ts 2&gt;&amp;1 | grep -iE &#34;skip&#34; | head; grep -n &#34;process.env\.[A-Z_]*&#34; -o tests/conformance/expiry/webhook-retries.test.ts tests/conformance/load/webhooks.test.ts tests/conformance/_lib/*.ts 2&gt;/dev/null | sort -u | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-28-160Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-28-160Z" class="timestamp-link"><time datetime="2026-12-05T19:31:28.160Z" data-timestamp="2026-12-05T19:31:28.160Z">2026-12-05T19:31:28.160Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ skipped 3
+(eval):1: no matches found: tests/conformance/_lib/*.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-30-222Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-30-222Z" class="timestamp-link"><time datetime="2026-12-05T19:31:30.222Z" data-timestamp="2026-12-05T19:31:30.222Z">2026-12-05T19:31:30.222Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01To7mYn81nd5pZuH7NFCKxL">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rhoE &#34;CONFORMANCE_[A-Z_]+&#34; tests/conformance | sort | uniq -c; grep -n &#34;skip&#34; tests/conformance/expiry/webhook-retries.test.ts tests/conformance/load/webhooks.test.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-30-294Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-30-294Z" class="timestamp-link"><time datetime="2026-12-05T19:31:30.294Z" data-timestamp="2026-12-05T19:31:30.294Z">2026-12-05T19:31:30.294Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>   2 CONFORMANCE_BASE_URL
+   1 CONFORMANCE_CONNECT_RETRY_MS
+   1 CONFORMANCE_LOAD_SECONDS
+   2 CONFORMANCE_RESTART
+   1 CONFORMANCE_WEBHOOK_HOST
+tests/conformance/expiry/webhook-retries.test.ts:14:    { skip: WEBHOOKS_SKIP, timeout: (total + RETRY_BASE_S * 16 + 90) * 1000 },
+tests/conformance/expiry/webhook-retries.test.ts:49:    { skip: WEBHOOKS_SKIP, timeout: (total + 90) * 1000 },
+tests/conformance/load/webhooks.test.ts:12:  test(&quot;C-523 C-521 C-522 concurrent payments and check-ins give exactly one delivery per action per subscribed webhook&quot;, { skip: WEBHOOKS_SKIP, timeout: 120_000 }, async () =&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-32-162Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-32-162Z" class="timestamp-link"><time datetime="2026-12-05T19:31:32.162Z" data-timestamp="2026-12-05T19:31:32.162Z">2026-12-05T19:31:32.162Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JncGFLa6NaaksAMZgg14Vy">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;WEBHOOKS_SKIP\s*=&#34; -A6 tests/conformance | head -20; grep -rn &#34;CONFORMANCE_WEBHOOK_HOST&#34; tests/conformance | head -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-32-250Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-32-250Z" class="timestamp-link"><time datetime="2026-12-05T19:31:32.250Z" data-timestamp="2026-12-05T19:31:32.250Z">2026-12-05T19:31:32.250Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/lib/webhooks.ts:9:  process.env.CONFORMANCE_WEBHOOK_HOST || ALLOWED_HOSTS.find((h) =&gt; h.toLowerCase() === &quot;host.docker.internal&quot;) || ALLOWED_HOSTS[0] || &quot;host.docker.internal&quot;;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-33-831Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-33-831Z" class="timestamp-link"><time datetime="2026-12-05T19:31:33.831Z" data-timestamp="2026-12-05T19:31:33.831Z">2026-12-05T19:31:33.831Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JpKCkWKnKtnDZHNjSwEhA1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,40p tests/conformance/lib/webhooks.ts | grep -n &#34;SKIP\|ALLOWED\|RETRY&#34; </pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-31-33-893Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-31-33-893Z" class="timestamp-link"><time datetime="2026-12-05T19:31:33.893Z" data-timestamp="2026-12-05T19:31:33.893Z">2026-12-05T19:31:33.893Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>7:export const ALLOWED_HOSTS = (process.env.WEBHOOK_ALLOWED_HOSTS ?? &quot;&quot;).split(&quot;,&quot;).map((h) =&gt; h.trim()).filter(Boolean);
+9:  process.env.CONFORMANCE_WEBHOOK_HOST || ALLOWED_HOSTS.find((h) =&gt; h.toLowerCase() === &quot;host.docker.internal&quot;) || ALLOWED_HOSTS[0] || &quot;host.docker.internal&quot;;
+10:export const WEBHOOKS_SKIP: string | false = ALLOWED_HOSTS.length
+12:  : &quot;webhook delivery needs a stack and suite started with WEBHOOK_ALLOWED_HOSTS=host.docker.internal (the receiver&#x27;s host)&quot;;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-35-406Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-35-406Z" class="timestamp-link"><time datetime="2026-12-05T19:31:35.406Z" data-timestamp="2026-12-05T19:31:35.406Z">2026-12-05T19:31:35.406Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>I need the env vars exported in the test process too. Rerunning with them set.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-31-38-059Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-31-38-059Z" class="timestamp-link"><time datetime="2026-12-05T19:31:38.059Z" data-timestamp="2026-12-05T19:31:38.059Z">2026-12-05T19:31:38.059Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01E6W2X8HL8oetNsbJ6K8Pp4">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1; node --test --test-concurrency=4 tests/conformance/webhooks.test.ts tests/conformance/webhook-urls.test.ts tests/conformance/webhook-delivery.test.ts tests/conformance/team-webhooks.test.ts tests/conformance/orgs-members.test.ts tests/conformance/security/routes.test.ts tests/conformance/security/secrets.test.ts tests/conformance/expiry/webhook-retries.test.ts tests/conformance/load/webhooks.test.ts tests/conformance/event-cancel.test.ts tests/conformance/refunds.test.ts tests/conformance/waitlist.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail|skipped)|^not ok|✖&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-33-08-094Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-33-08-094Z" class="timestamp-link"><time datetime="2026-12-05T19:33:08.094Z" data-timestamp="2026-12-05T19:33:08.094Z">2026-12-05T19:33:08.094Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 233
+ℹ pass 233
+ℹ fail 0
+ℹ skipped 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-33-09-879Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-33-09-879Z" class="timestamp-link"><time datetime="2026-12-05T19:33:09.879Z" data-timestamp="2026-12-05T19:33:09.879Z">2026-12-05T19:33:09.879Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-33-09-882Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-33-09-882Z" class="timestamp-link"><time datetime="2026-12-05T19:33:09.882Z" data-timestamp="2026-12-05T19:33:09.882Z">2026-12-05T19:33:09.882Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All 233 pass. Now the full suite once, before writing the done file.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-33-11-660Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-33-11-660Z" class="timestamp-link"><time datetime="2026-12-05T19:33:11.660Z" data-timestamp="2026-12-05T19:33:11.660Z">2026-12-05T19:33:11.660Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_013xYzJjZvQouzfj6zUyDy8q">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1; npm run -s test:conformance 2&gt;&amp;1 &gt; /tmp/wh-full.txt; grep -E &#34;^ℹ (tests|pass|fail|skipped)&#34; /tmp/wh-full.txt; grep -E &#34;^✖|^  ✖&#34; /tmp/wh-full.txt | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-36-54-024Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-36-54-024Z" class="timestamp-link"><time datetime="2026-12-05T19:36:54.024Z" data-timestamp="2026-12-05T19:36:54.024Z">2026-12-05T19:36:54.024Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-36-55-554Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-36-55-554Z" class="timestamp-link"><time datetime="2026-12-05T19:36:55.554Z" data-timestamp="2026-12-05T19:36:55.554Z">2026-12-05T19:36:55.554Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014g23uFo8hN4UZjwf2JvesU">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">tail -c 3000 /tmp/wh-full.txt; ls test-results/</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-36-55-611Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-36-55-611Z" class="timestamp-link"><time datetime="2026-12-05T19:36:55.611Z" data-timestamp="2026-12-05T19:36:55.611Z">2026-12-05T19:36:55.611Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+....................
+.
+junit.xml</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-36-57-900Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-36-57-900Z" class="timestamp-link"><time datetime="2026-12-05T19:36:57.900Z" data-timestamp="2026-12-05T19:36:57.900Z">2026-12-05T19:36:57.900Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016FbwnYXn39mCUXY3RvZNx9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -c &#34;&lt;testcase&#34; test-results/junit.xml; grep -c &#34;&lt;failure&#34; test-results/junit.xml; grep -c &#34;&lt;skipped&#34; test-results/junit.xml; grep -B2 &#34;&lt;failure&#34; test-results/junit.xml | grep -o &#39;name=&#34;[^&#34;]*&#34;&#39; | head; grep -B1 &#34;&lt;skipped&#34; test-results/junit.xml | grep -o &#39;name=&#34;[^&#34;]*&#34;&#39; | head -20; git status --short</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-36-58-120Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-36-58-120Z" class="timestamp-link"><time datetime="2026-12-05T19:36:58.120Z" data-timestamp="2026-12-05T19:36:58.120Z">2026-12-05T19:36:58.120Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>944
+0
+14
+name=&quot;C-352 C-353 an unpaid order past expires_at becomes expired and its units are released&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-353 C-352 released units can be bought again after expiry without any read of the expired order&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-353 C-273 remaining counts the units back once expires_at has passed, without any read of the order&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-353 C-273 a public read of the event after expires_at shows the released units&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-352 the expired status is reached without the buyer reading the order&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-322 the units stay held until expires_at&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-354 paying after expires_at is 409 invalid_order_state and charges nothing&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-354 a declined card after expires_at is still 409 invalid_order_state&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-355 cancelling after expires_at is 409 invalid_order_state&quot;
+name=&quot;order expiry&quot;
+name=&quot;C-017 C-016 data persists across a restart of the app and health returns within 60 seconds&quot;
+name=&quot;restart&quot;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-37-01-330Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-37-01-330Z" class="timestamp-link"><time datetime="2026-12-05T19:37:01.330Z" data-timestamp="2026-12-05T19:37:01.330Z">2026-12-05T19:37:01.330Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-37-01-332Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-37-01-332Z" class="timestamp-link"><time datetime="2026-12-05T19:37:01.332Z" data-timestamp="2026-12-05T19:37:01.332Z">2026-12-05T19:37:01.332Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Full suite: 944 tests, 0 failures, 14 skipped (the order-expiry and restart env gates, outside this lane). Running the restart test (C-524, exactly-once delivery across a restart) as well.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-37-02-737Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-37-02-737Z" class="timestamp-link"><time datetime="2026-12-05T19:37:02.737Z" data-timestamp="2026-12-05T19:37:02.737Z">2026-12-05T19:37:02.737Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01C8tTLsZHwFgQLZpx2Shcn8">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; export WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1 CONFORMANCE_RESTART=1; node --test tests/conformance/expiry/restart.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail|skipped)|✖&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-37-19-559Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-37-19-559Z" class="timestamp-link"><time datetime="2026-12-05T19:37:19.559Z" data-timestamp="2026-12-05T19:37:19.559Z">2026-12-05T19:37:19.559Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+ℹ skipped 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-37-20-835Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-37-20-835Z" class="timestamp-link"><time datetime="2026-12-05T19:37:20.835Z" data-timestamp="2026-12-05T19:37:20.835Z">2026-12-05T19:37:20.835Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Writing the done-file entry and an ADR index request, then landing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-37-26-463Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-37-26-463Z" class="timestamp-link"><time datetime="2026-12-05T19:37:26.463Z" data-timestamp="2026-12-05T19:37:26.463Z">2026-12-05T19:37:26.463Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WHRNJRoeKjZKBGDwQukw59">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;tasks/webhooks.done.md&#39;
+s=open(p).read()
+s=s.replace(&#34;# webhooks lane: done\n&#34;,&#34;&#34;&#34;# webhooks lane: done
+
+## Follow-up T4 (loopback aliases)
+Landed on main: e8594ad. `localhost.localdomain`, any `*.localdomain` / `*.localdomain6`, `localhost6`, `ip6-localhost` and `ip6-loopback` (any case, trailing dot) are now 400 at registration even when they do not resolve in the container. Names that only contain an alias as a label of a public domain (`ip6-localhost.example.com`) are unaffected. Unit tests in tests/unit/webhooks/names.test.ts failed before the fix. ADR 0351 lists the aliases.
+
+Checked on this worktree&#39;s stack built from e8594ad (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- curl: the six alias forms are 400 `validation_error`, `no-such-host-gatehouse.invalid` and `example.com` stay 201, `ftp://` 400, anonymous 401; no `whsec_` and no error lines in the app log.
+- Webhook conformance files (webhooks, webhook-urls, webhook-delivery, team-webhooks, orgs-members, security/routes, security/secrets, expiry/webhook-retries, load/webhooks, event-cancel, refunds, waitlist): 233 pass, 0 fail, none skipped.
+- Full suite: 944 tests, 0 failures, 14 skipped (order-expiry hold and restart env gates). `CONFORMANCE_RESTART=1` restart.test.ts: 2/2 pass (C-524, C-017).
+
+Stubs: none.
+&#34;&#34;&#34;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+git add -A &amp;&amp; git commit -qm &#34;Webhooks: done file for follow-up T4&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-23-422Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-23-422Z" class="timestamp-link"><time datetime="2026-12-05T19:38:23.422Z" data-timestamp="2026-12-05T19:38:23.422Z">2026-12-05T19:38:23.422Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=25385 branch=lane-gates host=Joeys-MacBook-Pro.local since=2026-12-05 14:36:27 
+land: gate (make verify) on fa9af64, try 1
+land: OK lane-webhooks landed on main at fa9af64</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-26-785Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-26-785Z" class="timestamp-link"><time datetime="2026-12-05T19:38:26.785Z" data-timestamp="2026-12-05T19:38:26.785Z">2026-12-05T19:38:26.785Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-26-790Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-26-790Z" class="timestamp-link"><time datetime="2026-12-05T19:38:26.790Z" data-timestamp="2026-12-05T19:38:26.790Z">2026-12-05T19:38:26.790Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Both landed. One last check: whether Addendum B added webhook clauses that have no conformance test yet.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-29-630Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-29-630Z" class="timestamp-link"><time datetime="2026-12-05T19:38:29.630Z" data-timestamp="2026-12-05T19:38:29.630Z">2026-12-05T19:38:29.630Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01MiyQ9zXrvSKazTaDJEHZXC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git fetch -q origin main &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+import json,subprocess,re
+d=json.load(open(&#39;docs/spec/clauses.json&#39;))
+cl=d[&#39;clauses&#39;] if isinstance(d,dict) and &#39;clauses&#39; in d else d
+print(type(cl), len(cl)); 
+items = cl if isinstance(cl,list) else [dict(id=k,**v) for k,v in cl.items()]
+print(items[0].keys())
+tests=subprocess.run(&#34;git show origin/main:tests/conformance &gt;/dev/null; git grep -ho &#39;C-[0-9]\\+&#39; origin/main -- tests/conformance&#34;,shell=True,capture_output=True,text=True).stdout
+named=set(re.findall(r&#39;C-\d+&#39;,tests))
+for c in items:
+    txt=json.dumps(c).lower()
+    if (&#39;webhook&#39; in txt or &#39;transferred&#39; in txt) and c[&#39;id&#39;] not in named:
+        print(c[&#39;id&#39;], json.dumps(c)[:200])
+EOF</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-30-072Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-30-072Z" class="timestamp-link"><time datetime="2026-12-05T19:38:30.072Z" data-timestamp="2026-12-05T19:38:30.072Z">2026-12-05T19:38:30.072Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>&lt;class &#x27;list&#x27;&gt; 874
+dict_keys([&#x27;id&#x27;, &#x27;section&#x27;, &#x27;text&#x27;, &#x27;kind&#x27;, &#x27;status&#x27;, &#x27;since&#x27;])
+C-132 {&quot;id&quot;: &quot;C-132&quot;, &quot;section&quot;: &quot;Domain model and roles / Permissions&quot;, &quot;text&quot;: &quot;| Manage members and webhooks | Yes | No | No |&quot;, &quot;aspect&quot;: &quot;staff&quot;, &quot;kind&quot;: &quot;security&quot;, &quot;status&quot;: &quot;superseded&quot;, &quot;superseded
+C-487 {&quot;id&quot;: &quot;C-487&quot;, &quot;section&quot;: &quot;Webhooks / routes&quot;, &quot;text&quot;: &quot;| `POST /api/orgs/{orgId}/webhooks` | Owner | `url`, `events: [...]` | `201 {webhook, secret}`. The secret is shown only here. |&quot;, &quot;aspect&quot;: &quot;c
+C-490 {&quot;id&quot;: &quot;C-490&quot;, &quot;section&quot;: &quot;Webhooks / routes&quot;, &quot;text&quot;: &quot;| `GET /api/orgs/{orgId}/webhooks` | Owner | (none) | `200` paginated list, without secrets |&quot;, &quot;aspect&quot;: &quot;caller: owner&quot;, &quot;kind&quot;: &quot;security&quot;, 
+C-492 {&quot;id&quot;: &quot;C-492&quot;, &quot;section&quot;: &quot;Webhooks / routes&quot;, &quot;text&quot;: &quot;| `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` | Owner | (none) | `204` |&quot;, &quot;aspect&quot;: &quot;caller: owner&quot;, &quot;kind&quot;: &quot;security&quot;, &quot;status&quot;: &quot;supers
+C-497 {&quot;id&quot;: &quot;C-497&quot;, &quot;section&quot;: &quot;Webhooks / routes&quot;, &quot;text&quot;: &quot;| `GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries` | Owner | (none) | `200` paginated list of attempts, each with `status_code` (null if
+C-824 {&quot;id&quot;: &quot;C-824&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Reserved seats / Seats and other features&quot;, &quot;text&quot;: &quot;**Transfers:** a transferred ticket keeps its seat.&quot;, &quot;as
+C-836 {&quot;id&quot;: &quot;C-836&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;Only a `valid` ticket can be transferred. A void ticket returns 409 `ticke
+C-837 {&quot;id&quot;: &quot;C-837&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;Only a `valid` ticket can be transferred. A void ticket returns 409 `ticke
+C-843 {&quot;id&quot;: &quot;C-843&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;A ticket can be transferred at most 3 times. The fourth attempt returns 40
+C-851 {&quot;id&quot;: &quot;C-851&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;A transfer fires a `ticket.transferred` webhook. Its `data` holds the tick
+C-852 {&quot;id&quot;: &quot;C-852&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;A transfer fires a `ticket.transferred` webhook. Its `data` holds the tick
+C-853 {&quot;id&quot;: &quot;C-853&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Rules&quot;, &quot;text&quot;: &quot;A transfer fires a `ticket.transferred` webhook. Its `data` holds the tick
+C-861 {&quot;id&quot;: &quot;C-861&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Races&quot;, &quot;text&quot;: &quot;Transfer and check-in with the old code: either the ticket is checked in a
+C-862 {&quot;id&quot;: &quot;C-862&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Races&quot;, &quot;text&quot;: &quot;Transfer and refund: either the ticket is void and the transfer gets 409 `
+C-864 {&quot;id&quot;: &quot;C-864&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Refunds of transferred tickets&quot;, &quot;text&quot;: &quot;Refunds still go to the order&#x27;s buyer, and work a
+C-865 {&quot;id&quot;: &quot;C-865&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / Ticket transfers / Refunds of transferred tickets&quot;, &quot;text&quot;: &quot;A transferred ticket that is refunded becomes `vo
+C-866 {&quot;id&quot;: &quot;C-866&quot;, &quot;section&quot;: &quot;Addendum B: Promo codes, transfers, reserved seats and fees / New webhook event type&quot;, &quot;text&quot;: &quot;`ticket.transferred`&quot;, &quot;aspect&quot;: &quot;webhooks can subscribe to ticket.transferr</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-32-907Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-32-907Z" class="timestamp-link"><time datetime="2026-12-05T19:38:32.907Z" data-timestamp="2026-12-05T19:38:32.907Z">2026-12-05T19:38:32.907Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-32-913Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-32-913Z" class="timestamp-link"><time datetime="2026-12-05T19:38:32.913Z" data-timestamp="2026-12-05T19:38:32.913Z">2026-12-05T19:38:32.913Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>C-866 (subscribing to <code>ticket.transferred</code>) has no conformance test yet. Checking it by hand on the stack:</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-36-563Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-36-563Z" class="timestamp-link"><time datetime="2026-12-05T19:38:36.563Z" data-timestamp="2026-12-05T19:38:36.563Z">2026-12-05T19:38:36.563Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0121NhtHvkn6QvGVQfFTf7VC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; B=$CONFORMANCE_BASE_URL
+E=&#34;wh$RANDOM@example.com&#34;
+T=$(curl -s -XPOST $B/api/auth/register -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;correct-horse-9\&#34;,\&#34;name\&#34;:\&#34;W\&#34;}&#34; | python3 -c &#39;import sys,json;print(json.load(sys.stdin)[&#34;token&#34;])&#39;)
+O=$(curl -s -XPOST $B/api/orgs -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#34;{\&#34;name\&#34;:\&#34;WH Org\&#34;,\&#34;slug\&#34;:\&#34;wh-$RANDOM\&#34;}&#34; | python3 -c &#39;import sys,json;d=json.load(sys.stdin);print(d[&#34;org&#34;][&#34;id&#34;])&#39;)
+curl -s -w &#34; %{http_code}\n&#34; -XPOST $B/api/orgs/$O/webhooks -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#39;{&#34;url&#34;:&#34;https://example.com/h&#34;,&#34;events&#34;:[&#34;ticket.transferred&#34;,&#34;order.paid&#34;]}&#39; | sed &#39;s/&#34;secret&#34;:&#34;[^&#34;]*&#34;/&#34;secret&#34;:&#34;&lt;redacted&gt;&#34;/&#39;
+curl -s -w &#34; %{http_code}\n&#34; -XPOST $B/api/orgs/$O/webhooks -H &#34;authorization: Bearer $T&#34; -H &#39;content-type: application/json&#39; -d &#39;{&#34;url&#34;:&#34;https://example.com/h&#34;,&#34;events&#34;:[&#34;ticket.teleported&#34;]}&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-36-883Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-36-883Z" class="timestamp-link"><time datetime="2026-12-05T19:38:36.883Z" data-timestamp="2026-12-05T19:38:36.883Z">2026-12-05T19:38:36.883Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;webhook&quot;:{&quot;id&quot;:&quot;9e3a1806-14f5-4ab8-8c78-5257c8cf00d9&quot;,&quot;org_id&quot;:&quot;7346975e-b621-483c-b7d9-33ce2656b6a6&quot;,&quot;url&quot;:&quot;https://example.com/h&quot;,&quot;events&quot;:[&quot;ticket.transferred&quot;,&quot;order.paid&quot;],&quot;created_at&quot;:&quot;2026-12-05T19:38:36.841Z&quot;},&quot;secret&quot;:&quot;&lt;redacted&gt;&quot;} 201
+{&quot;error&quot;:{&quot;code&quot;:&quot;validation_error&quot;,&quot;message&quot;:&quot;events.0: must be equal to constant&quot;}} 400</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-39-014Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-39-014Z" class="timestamp-link"><time datetime="2026-12-05T19:38:39.014Z" data-timestamp="2026-12-05T19:38:39.014Z">2026-12-05T19:38:39.014Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-39-015Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-39-015Z" class="timestamp-link"><time datetime="2026-12-05T19:38:39.015Z" data-timestamp="2026-12-05T19:38:39.015Z">2026-12-05T19:38:39.015Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>C-866 works on the stack. Stopping it and waiting in the background (up to 30 min) for Addendum B webhook tests (C-851 to C-853, C-866).</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-39-674Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-39-674Z" class="timestamp-link"><time datetime="2026-12-05T19:38:39.674Z" data-timestamp="2026-12-05T19:38:39.674Z">2026-12-05T19:38:39.674Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LLpcv5dXWyqNNFaN1j3a9z">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; docker compose stop 2&gt;&amp;1 | tail -1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-41-669Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-41-669Z" class="timestamp-link"><time datetime="2026-12-05T19:38:41.669Z" data-timestamp="2026-12-05T19:38:41.669Z">2026-12-05T19:38:41.669Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-webhooks-secrets-1 Stopped</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-45-105Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-45-105Z" class="timestamp-link"><time datetime="2026-12-05T19:38:45.105Z" data-timestamp="2026-12-05T19:38:45.105Z">2026-12-05T19:38:45.105Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017tP75HsmJ53iq5So5ZonxC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">for i in $(seq 1 30); do git fetch -q origin main; if git grep -qE &#34;C-(851|852|853|866)\b&#34; origin/main -- tests/conformance; then echo FOUND; git grep -lE &#34;C-(851|852|853|866)\b&#34; origin/main -- tests/conformance; exit 0; fi; sleep 60; done; echo TIMEOUT</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-45-141Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-45-141Z" class="timestamp-link"><time datetime="2026-12-05T19:38:45.141Z" data-timestamp="2026-12-05T19:38:45.141Z">2026-12-05T19:38:45.141Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bh1c5oups. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-webhooks/65f40fb9-f7b8-4a0a-892d-ab99f92b0e02/tasks/bh1c5oups.output. You will be notified when it completes. To check interim output, use Read on that file path.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-47-412Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-47-412Z" class="timestamp-link"><time datetime="2026-12-05T19:38:47.412Z" data-timestamp="2026-12-05T19:38:47.412Z">2026-12-05T19:38:47.412Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-47-415Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-47-415Z" class="timestamp-link"><time datetime="2026-12-05T19:38:47.415Z" data-timestamp="2026-12-05T19:38:47.415Z">2026-12-05T19:38:47.415Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Nothing else is open in this lane, so I'm waiting for the background fetch loop.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-47-724Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-47-724Z" class="timestamp-link"><time datetime="2026-12-05T19:38:47.724Z" data-timestamp="2026-12-05T19:38:47.724Z">2026-12-05T19:38:47.724Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RNnzXTo98zDEYiBKXjBYua">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">echo waiting</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-47-750Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-47-750Z" class="timestamp-link"><time datetime="2026-12-05T19:38:47.750Z" data-timestamp="2026-12-05T19:38:47.750Z">2026-12-05T19:38:47.750Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>waiting</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-49-821Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-49-821Z" class="timestamp-link"><time datetime="2026-12-05T19:38:49.821Z" data-timestamp="2026-12-05T19:38:49.821Z">2026-12-05T19:38:49.821Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-49-824Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-49-824Z" class="timestamp-link"><time datetime="2026-12-05T19:38:49.824Z" data-timestamp="2026-12-05T19:38:49.824Z">2026-12-05T19:38:49.824Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The fetch loop is running in the background and will wake me when the Addendum B webhook tests land, or after 30 minutes.</p>
+<p><br></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-50-544Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-50-544Z" class="timestamp-link"><time datetime="2026-12-05T19:38:50.544Z" data-timestamp="2026-12-05T19:38:50.544Z">2026-12-05T19:38:50.544Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01HKGwaKAReMKGLaC9vMcwLS">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-webhooks/65f40fb9-f7b8-4a0a-892d-ab99f92b0e02/tasks/bh1c5oups.output</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T19-38-50-572Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T19-38-50-572Z" class="timestamp-link"><time datetime="2026-12-05T19:38:50.572Z" data-timestamp="2026-12-05T19:38:50.572Z">2026-12-05T19:38:50.572Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T19-38-51-569Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T19-38-51-569Z" class="timestamp-link"><time datetime="2026-12-05T19:38:51.569Z" data-timestamp="2026-12-05T19:38:51.569Z">2026-12-05T19:38:51.569Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Still waiting on the loop. I'll pick up when it finishes.</p></div></div></div>
+<div class="message user" id="msg-2026-12-05T20-08-59-493Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-08-59-493Z" class="timestamp-link"><time datetime="2026-12-05T20:08:59.493Z" data-timestamp="2026-12-05T20:08:59.493Z">2026-12-05T20:08:59.493Z</time></a></div><div class="message-content">
+<div class="user-content"><p><task-notification>
+<task-id>bh1c5oups</task-id>
+<tool-use-id>toolu_017tP75HsmJ53iq5So5ZonxC</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-webhooks/65f40fb9-f7b8-4a0a-892d-ab99f92b0e02/tasks/bh1c5oups.output</output-file>
+<status>completed</status></p>
+<summary>Background command "for i in $(seq 1 30); do git fetch -q origin main; if git grep -qE "C-(851|852|853|866)\b" origin/main -- tests/conformance; then echo FOUND; git grep -lE "C-(851|852|853|866)\b" origin/main -- tests/conformance; exit 0; fi; sleep 60; done; echo TIMEOUT" completed (exit code 0)</summary>
+<p></task-notification></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-09-01-302Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-09-01-302Z" class="timestamp-link"><time datetime="2026-12-05T20:09:01.302Z" data-timestamp="2026-12-05T20:09:01.302Z">2026-12-05T20:09:01.302Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-09-01-700Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-09-01-700Z" class="timestamp-link"><time datetime="2026-12-05T20:09:01.700Z" data-timestamp="2026-12-05T20:09:01.700Z">2026-12-05T20:09:01.700Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The 30 minutes ran out with no test for C-851 to C-853 or C-866 on main. Taking the stack down.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-09-02-600Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-09-02-600Z" class="timestamp-link"><time datetime="2026-12-05T20:09:02.600Z" data-timestamp="2026-12-05T20:09:02.600Z">2026-12-05T20:09:02.600Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KdAqHfWAJAZtSfug3AfjsS">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null; docker compose down -v 2&gt;&amp;1 | tail -1; git status --short; git log --oneline -1 origin/main</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-09-10-259Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-09-10-259Z" class="timestamp-link"><time datetime="2026-12-05T20:09:10.259Z" data-timestamp="2026-12-05T20:09:10.259Z">2026-12-05T20:09:10.259Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Network wt-webhooks_default Removed 
+4cd18dc Door needs: csv-export conformance tests still assert the superseded C-471 header</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-09-19-676Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-09-19-676Z" class="timestamp-link"><time datetime="2026-12-05T20:09:19.676Z" data-timestamp="2026-12-05T20:09:19.676Z">2026-12-05T20:09:19.676Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The one open item for this lane, follow-up T4, is fixed and on main. Every conformance test that covers webhooks passes on my stack.</p>
+<p><strong>Landed</strong>
+- <strong>e8594ad</strong>: webhook registration now returns 400 for <code>localhost.localdomain</code>, any <code>*.localdomain</code> or <code>*.localdomain6</code> name, <code>localhost6</code>, <code>ip6-localhost</code> and <code>ip6-loopback</code>, in any case and with or without a trailing dot. Names that only contain an alias as part of a public domain, like <code>ip6-localhost.example.com</code>, are still accepted. The new unit tests in <code>tests/unit/webhooks/names.test.ts</code> failed before the fix, and ADR 0351 now lists these names.
+- <strong>fa9af64</strong>: the done-file entry for T4 in <code>tasks/webhooks.done.md</code>.</p>
+<p><strong>Checked on my stack</strong> (built from e8594ad, with <code>WEBHOOK_ALLOWED_HOSTS=host.docker.internal</code> and <code>WEBHOOK_RETRY_BASE_SECONDS=1</code>):
+- <strong>curl:</strong>
+  - All six alias forms get 400.
+  - An unresolvable <code>.invalid</code> host and <code>example.com</code> still get 201.
+  - <code>ftp://</code> gets 400 and a request with no login gets 401.
+  - Subscribing to <code>ticket.transferred</code> (C-866) gets 201; an unknown event type gets 400.
+  - The app log has no webhook secrets and no error lines.
+- <strong>Webhook-related conformance files:</strong> 233 pass, 0 fail, none skipped.
+- <strong>Full suite:</strong> 944 tests, 0 failures, 14 skipped. The skips are the order-expiry and restart tests, which only run with extra settings and are outside this lane.
+- <strong>Restart test</strong> (<code>CONFORMANCE_RESTART=1</code>): 2 of 2 pass, including C-524 (exactly one delivery per webhook across a restart).</p>
+<p><strong>Still open</strong>
+- Nothing in this lane is failing.
+- There are no conformance tests yet for the Addendum B webhook clauses: C-851 to C-853 (the <code>ticket.transferred</code> payload, which the transfers lane fires) and C-866 (subscribing to <code>ticket.transferred</code>). I waited 30 minutes for them and none arrived. C-866 works when checked by hand.
+- <code>tasks/webhooks.needs.md</code> still asks the lead for the ADR index rows (0350, 0351, 0352) and the <code>DECISIONS.md</code> lines.</p>
+<p>The stack is down (<code>docker compose down -v</code>) and the worktree is clean.</p>
+<p><strong>Where the harness was unclear</strong>
+- <code>scripts/wt-env.sh</code> doesn't set <code>WEBHOOK_ALLOWED_HOSTS</code>. Unless you export it for both the stack and the test process, every delivery test skips silently. My first targeted run showed 41 skipped and no warning. The lane notes should say so, or wt-env.sh should set it.
+- The task notes don't say that <code>POST /api/orgs</code> needs a <code>slug</code>. That cost me one curl attempt; minor.
+- The worker instructions say to run the conformance suite "with the conformance script the contract set up". That script is <code>npm run test:conformance</code>. Its dot reporter prints no totals, so the counts are only in <code>test-results/junit.xml</code>.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

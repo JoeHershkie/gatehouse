@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T16-13-16-391Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T16-13-16-391Z" class="timestamp-link"><time datetime="2026-12-05T16:13:16.391Z" data-timestamp="2026-12-05T16:13:16.391Z">2026-12-05T16:13:16.391Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are writing the spec clause ledger for a hackathon build. Work only in ~/Developer/projects/gatehouse-wt/lead (a git worktree on branch <code>lead</code>). Read <code>.claude/skills/spec-intake/SKILL.md</code> (step 2 is your job), <code>scripts/quote_check.py</code> and <code>scripts/trace_check.py</code>, then <code>docs/spec/SPEC.md</code> (the spec, ~360 lines; never edit it).</p>
+<p>Write <code>docs/spec/clauses.json</code> in exactly the format in step 2 of the skill: <code>{"spec_version": 1, "uncovered_at_most": &lt;count of active clauses&gt;, "retired_tags_at_most": 0, "clauses": [...]}</code>, ids <code>C-001</code> upward in spec order, each clause <code>{"id","section","text","kind","status":"active","since":1}</code> plus <code>"aspect"</code> where a sentence or table row is split into several testable things. <code>section</code> is the spec heading path, e.g. "Runtime contract", "Runtime contract / Error format", "API: orders and payments / Idempotency", "API: auth, orgs and members / routes". <code>kind</code> is one of behavior|error|constraint|nonfunctional|security|ops.</p>
+<p>Rules that matter most:
+- <code>text</code> must be a verbatim substring of SPEC.md (whitespace runs count as one space; markdown like backticks, <code>**</code>, and <code>\_</code> escapes must be copied exactly as they appear in the file). For table rows, quote the row text exactly as in the file, e.g. "| <code>POST /api/auth/register</code> | Anyone | <code>email</code>, <code>password</code>, <code>name</code> | <code>201 {user, token}</code> |", or a contiguous fragment of it.
+- Atomic: one clause is one thing a test could check. Split sentences with "and", lists, defaults, limits. Every route row: split into separate clauses per aspect (status+body shape, who may call it / permission). Every error code mapping is its own clause. Every permission table row × role cell that a test could check is its own clause (quote the row, aspect "owner"/"staff"/"attendee").
+- A value that may change (a range, duration, limit, default such as 600, 2, 10 to 1,024, 24 hours, 10 failed logins in 60 seconds, 1 MB, 5 MB, 1,000 rows, limit 50/100, 5 attempts, 5 seconds, p95 500 ms) gets its own clause, split from the route/behaviour clause.
+- Same text + same section needs distinct <code>aspect</code> values or quote_check fails.
+- Cover EVERYTHING testable: runtime contract (port, /api prefix, health body and 60 s, persistence across restart, reset via down -v, JSON, cents, UTC Z timestamps, opaque IDs, bearer auth), env var table rows (name + default each), every status-code row, the 401/404/403/400/409 precedence, the no-cross-tenant-403 rule, every error code, pagination rules (each separately), domain model fields that tests could see, all permission cells, every route row, every rule bullet in every section, webhooks (delivery shape, headers, HMAC, async, retry schedule, exactly-once, URL rules), non-functional requirements (each separately), submission/ops rules (docker compose up, README/HARNESS/DECISIONS contents, DECISIONS for silent areas). Skip only pure prose with nothing testable (the overview paragraph, scoring table, rules about solo/time/email) — but the submission items 2–5 and the runtime contract are clauses (kind ops).
+- Expect roughly 250–350 clauses. Err on the side of more, atomic clauses.</p>
+<p>Strongly recommended: write a small Python generator in /private/tmp/claude-501/s/667824876191/scratchpad/ (not in the repo) that holds the clause list as tuples and emits the JSON, so ids are sequential and you can rerun. Then from the worktree run <code>python3 scripts/quote_check.py</code> until it prints errors=0, and <code>python3 scripts/trace_check.py</code> must pass (with no tests, uncovered_at_most must equal the active count exactly).</p>
+<p>Then do your own completeness pass: walk SPEC.md line by line and list any sentence or table row with a testable requirement that no clause quotes; add clauses for them. Rerun the checks.</p>
+<p>Do not edit any other file, do not run git commit/add, do not touch Docker. Finish with: the clause count, quote_check output line, and any spec sentences you judged ambiguous (clause id + the two readings) — just list them, do not write ambiguities.md.</p></div></div></div>
+<div class="message user" id="msg-2026-12-05T16-13-16-402Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T16-13-16-402Z" class="timestamp-link"><time datetime="2026-12-05T16:13:16.402Z" data-timestamp="2026-12-05T16:13:16.402Z">2026-12-05T16:13:16.402Z</time></a></div><div class="message-content">
+<div class="user-content"><p><system-reminder>
+Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
+</system-reminder></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-13-17-988Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-13-17-988Z" class="timestamp-link"><time datetime="2026-12-05T16:13:17.988Z" data-timestamp="2026-12-05T16:13:17.988Z">2026-12-05T16:13:17.988Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm going to begin by opening the files and looking at what's in them.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-13-18-120Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-13-18-120Z" class="timestamp-link"><time datetime="2026-12-05T16:13:18.120Z" data-timestamp="2026-12-05T16:13:18.120Z">2026-12-05T16:13:18.120Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RdxkDnbHXJ2ZzM1tuGmQBd">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Read skill and check scripts</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; cat .claude/skills/spec-intake/SKILL.md &amp;&amp; cat scripts/quote_check.py scripts/trace_check.py &amp;&amp; ls docs/spec</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-13-18-171Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-13-18-171Z" class="timestamp-link"><time datetime="2026-12-05T16:13:18.171Z" data-timestamp="2026-12-05T16:13:18.171Z">2026-12-05T16:13:18.171Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>---
+name: spec-intake
+description: Turn a spec (or a spec change) into the clause ledger that every test and plan traces to. Use the moment a spec or twist arrives, before any design or code.
+---
+
+# Spec intake
+
+Run in a session started with `SPEC_ROLE=intake`. The hidden test suite is written from the spec, so the spec&#x27;s own words are the only safe source. Never paraphrase a requirement into the ledger.
+
+1. Save the spec byte for byte as `docs/spec/SPEC-v&lt;N&gt;.md` and copy it to `docs/spec/SPEC.md`. Never change either afterwards; a twist only appends to `SPEC.md` (`spec-twist` skill).
+2. Split it into atomic clauses in `docs/spec/clauses.json`:
+   `{ &quot;spec_version&quot;: N, &quot;uncovered_at_most&quot;: &lt;active clause count&gt;, &quot;retired_tags_at_most&quot;: 0, &quot;clauses&quot;: [{ &quot;id&quot;: &quot;C-001&quot;, &quot;section&quot;: &quot;3.2&quot;, &quot;text&quot;: &quot;&lt;verbatim sentence or table row&gt;&quot;, &quot;aspect&quot;: &quot;&lt;optional: which part of a split sentence&gt;&quot;, &quot;kind&quot;: &quot;behavior|error|constraint|nonfunctional|security|ops&quot;, &quot;status&quot;: &quot;active&quot;, &quot;since&quot;: N }] }`
+   - One clause is one thing a test could check. A sentence with &quot;and&quot;, a list, a table, or a default value is several clauses.
+   - Everything counts: status codes, field names and casing, formats, defaults, limits, ordering, error bodies, ports, env vars, the `docker compose up` rule, performance or security statements, examples (an example request and response is a clause).
+   - A requirement whose text carries a value that may change (a range, a duration, a limit) is split from the route or behaviour clause, so a twist supersedes only the value clause and not every test of the route.
+   - Verbatim fragments may repeat (two clauses can both read &quot;returns 201&quot;); the `section` field tells them apart. Clauses split from one sentence carry an `aspect` naming the part each one tests (`status`, `error code`, `field list`).
+   - Ids never change meaning and are never reused.
+   - `uncovered_at_most` starts at the number of active clauses, so the contract can land through `make verify` before any test exists. The testwriter lowers it with each land, to 0 at the end.
+3. `make trace` runs `scripts/quote_check.py`, which fails on any clause whose text is not verbatim in SPEC.md and on clauses that share text and section without distinct aspects. Then a second pass by a fresh subagent that sees only SPEC.md and clauses.json gives two lists: every sentence of the spec no clause quotes, and every clause that holds more than one testable thing (atomicity). Fix until all checks pass and both lists are empty. If this session cannot spawn a subagent, start a new headless session with the same brief and only those files (`claude -p &quot;&lt;brief&gt;&quot;` in the repo); if that is not possible either, do the pass yourself against this step as a checklist and mark the result &quot;not independent&quot;.
+4. Ambiguities go in `docs/spec/ambiguities.md`: clause id, the readings, the reading chosen (the one a test author reading literally would pick), and why. Give Joey the list as questions to ask the organisers in the room. An answer becomes a clause with `&quot;source&quot;: &quot;organiser, &lt;time&gt;&quot;`.
+5. Write `docs/spec/contract.md`: the external interface exactly as the spec states it (routes, ports, payloads, auth, CLI). Only what the spec says; mark each line with its clause id. Test writers and builders both work from this file.
+6. Run `python3 scripts/trace_check.py --write docs/TRACEABILITY.md`. It passes with every clause uncovered; that is the starting state.
+#!/usr/bin/env python3
+&quot;&quot;&quot;Verbatim check for the clause ledger. Standard library only. Run by `make trace`.
+
+Usage: quote_check.py [--clauses docs/spec/clauses.json] [--spec docs/spec/SPEC.md]
+Fails (exit 1) when a clause&#x27;s text is not a verbatim substring of SPEC.md (runs of whitespace
+count as one space), or when two clauses share the same text and section without distinct
+&quot;aspect&quot; values (a sentence split into several testable things names each part in &quot;aspect&quot;).
+&quot;&quot;&quot;
+import argparse, json, os, re, sys
+
+
+def norm(s):
+    return re.sub(r&quot;\s+&quot;, &quot; &quot;, s).strip()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--clauses&quot;, default=&quot;docs/spec/clauses.json&quot;)
+    ap.add_argument(&quot;--spec&quot;, default=&quot;docs/spec/SPEC.md&quot;)
+    a = ap.parse_args()
+    for path in (a.clauses, a.spec):
+        if not os.path.isfile(path):
+            print(f&quot;ERROR {path} does not exist yet: run the spec-intake skill first&quot;)
+            sys.exit(1)
+    with open(a.spec, encoding=&quot;utf-8&quot;) as f:
+        spec = norm(f.read())
+    with open(a.clauses, encoding=&quot;utf-8&quot;) as f:
+        clauses = json.load(f)[&quot;clauses&quot;]
+    errors, seen = [], {}
+    for c in clauses:
+        text = norm(c.get(&quot;text&quot;, &quot;&quot;))
+        if not text or text not in spec:
+            errors.append(f&quot;ERROR {c[&#x27;id&#x27;]} text is not verbatim in {a.spec}: quote the spec exactly&quot;)
+        key = (text, c.get(&quot;section&quot;, &quot;&quot;))
+        seen.setdefault(key, []).append(c)
+    for (_, section), group in seen.items():
+        if len(group) &lt; 2:
+            continue
+        aspects = [c.get(&quot;aspect&quot;, &quot;&quot;) for c in group]
+        if &quot;&quot; in aspects or len(set(aspects)) &lt; len(aspects):
+            ids = &quot; &quot;.join(c[&quot;id&quot;] for c in group)
+            errors.append(f&quot;ERROR {ids} share text and section {section!r}: give each a distinct aspect&quot;)
+    print(f&quot;quotes checked={len(clauses)} errors={len(errors)}&quot;)
+    for e in errors:
+        print(e)
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+#!/usr/bin/env python3
+&quot;&quot;&quot;Spec clause ledger check. Standard library only.
+
+Usage: trace_check.py [--clauses docs/spec/clauses.json] [--tests tests/conformance]
+                      [--junit results.xml ...] [--write docs/TRACEABILITY.md]
+
+Fails (exit 1) when:
+  - an active clause has no test that names its id, beyond the ledger&#x27;s uncovered_at_most
+  - uncovered_at_most is higher than the real uncovered count (lower it on purpose)
+  - a test names an unknown id
+  - tests name removed or superseded ids more often (counted per file and id) than the ledger&#x27;s
+    retired_tags_at_most, or less often (lower it on purpose). Within the limit each one is a WARNING:
+    the intake sets the limit when it lands a twist, and the testwriter lowers it to 0 as it rewrites.
+  - two clauses share an id, or a superseded clause points at a missing id
+  - with --junit: a test that names an active clause failed or errored (a failure under a retired
+    clause only is a WARNING: the twist changed that behaviour on purpose)
+Clause ids are immutable: when spec text changes, retire the old id
+(status &quot;superseded&quot;, superseded_by &quot;C-0xx&quot;) and add a new one. Stale tests then
+count against retired_tags_at_most until they are rewritten.
+&quot;&quot;&quot;
+import argparse, json, os, re, sys
+import xml.etree.ElementTree as ET
+
+TAG = re.compile(r&quot;\bC-\d{3,}\b&quot;)
+
+
+def load(path):
+    with open(path, encoding=&quot;utf-8&quot;) as f:
+        return json.load(f)
+
+
+def scan(root):
+    found = {}
+    for d, _, files in os.walk(root):
+        for name in files:
+            p = os.path.join(d, name)
+            try:
+                text = open(p, encoding=&quot;utf-8&quot;).read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            for cid in set(TAG.findall(text)):
+                found.setdefault(cid, set()).add(os.path.relpath(p))
+    return found
+
+
+def junit(paths):
+    res = {}
+    for p in paths:
+        for case in ET.parse(p).getroot().iter(&quot;testcase&quot;):  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse -- parses our own JUnit output; Python 3.7+ expat does not resolve external entities
+            label = (case.get(&quot;classname&quot;) or &quot;&quot;) + &quot; &quot; + (case.get(&quot;name&quot;) or &quot;&quot;)
+            bad = any(case.find(t) is not None for t in (&quot;failure&quot;, &quot;error&quot;))
+            skipped = case.find(&quot;skipped&quot;) is not None
+            for cid in set(TAG.findall(label)):
+                r = res.setdefault(cid, {&quot;pass&quot;: 0, &quot;fail&quot;: 0, &quot;skip&quot;: 0})
+                r[&quot;fail&quot; if bad else &quot;skip&quot; if skipped else &quot;pass&quot;] += 1
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--clauses&quot;, default=&quot;docs/spec/clauses.json&quot;)
+    ap.add_argument(&quot;--tests&quot;, default=&quot;tests/conformance&quot;)
+    ap.add_argument(&quot;--junit&quot;, nargs=&quot;*&quot;, default=[])
+    ap.add_argument(&quot;--write&quot;)
+    a = ap.parse_args()
+
+    if not os.path.isfile(a.clauses):
+        print(f&quot;ERROR {a.clauses} does not exist yet: run the spec-intake skill first&quot;)
+        sys.exit(1)
+    ledger = load(a.clauses)
+    clauses = ledger[&quot;clauses&quot;]
+    errors = []
+    ids = {}
+    for c in clauses:
+        if c[&quot;id&quot;] in ids:
+            errors.append(f&quot;ERROR duplicate clause id {c[&#x27;id&#x27;]}: give the second clause a new id&quot;)
+        ids[c[&quot;id&quot;]] = c
+    for c in clauses:
+        st = c.get(&quot;status&quot;, &quot;active&quot;)
+        if st == &quot;superseded&quot; and c.get(&quot;superseded_by&quot;) not in ids:
+            errors.append(f&quot;ERROR {c[&#x27;id&#x27;]} is superseded but superseded_by names no clause&quot;)
+    active = [c for c in clauses if c.get(&quot;status&quot;, &quot;active&quot;) == &quot;active&quot;]
+    tags = scan(a.tests) if os.path.isdir(a.tests) else {}
+    results = junit(a.junit) if a.junit else {}
+
+    retired = []
+    for cid, files in sorted(tags.items()):
+        c = ids.get(cid)
+        where = &quot;, &quot;.join(sorted(files))
+        if c is None:
+            errors.append(f&quot;ERROR test names unknown clause {cid} in {where}: fix the id or add the clause&quot;)
+        elif c.get(&quot;status&quot;, &quot;active&quot;) != &quot;active&quot;:
+            nxt = c.get(&quot;superseded_by&quot;)
+            hint = f&quot;rewrite the test against {nxt}&quot; if nxt else &quot;delete the test&quot;
+            retired += [f&quot;{c.get(&#x27;status&#x27;)} clause {cid} in {f}: {hint}&quot; for f in sorted(files)]
+    rlimit = ledger.get(&quot;retired_tags_at_most&quot;, 0)
+    warnings = []
+    if len(retired) &gt; rlimit:
+        errors += [f&quot;ERROR test names {r}&quot; for r in retired]
+        errors.append(f&quot;ERROR {len(retired)} retired tags in tests (allowed {rlimit}): rewrite them, or the intake raises retired_tags_at_most at a twist&quot;)
+    elif len(retired) &lt; rlimit:
+        errors.append(f&quot;ERROR retired_tags_at_most is {rlimit} but only {len(retired)} retired tags remain: lower it to {len(retired)}&quot;)
+    else:
+        warnings += [f&quot;WARNING retired, the testwriter rewrites it: test names {r}&quot; for r in retired]
+
+    uncovered = [c[&quot;id&quot;] for c in active if c[&quot;id&quot;] not in tags]
+    limit = ledger.get(&quot;uncovered_at_most&quot;, 0)
+    if len(uncovered) &gt; limit:
+        errors.append(
+            f&quot;ERROR {len(uncovered)} active clauses have no conformance test (allowed {limit}): &quot;
+            + &quot; &quot;.join(uncovered[:40]) + (&quot; ...&quot; if len(uncovered) &gt; 40 else &quot;&quot;)
+        )
+    elif len(uncovered) &lt; limit:
+        errors.append(f&quot;ERROR uncovered_at_most is {limit} but only {len(uncovered)} are uncovered: lower it to {len(uncovered)}&quot;)
+
+    def is_active(cid):
+        return cid in ids and ids[cid].get(&quot;status&quot;, &quot;active&quot;) == &quot;active&quot;
+    failing = sorted(cid for cid, r in results.items() if r[&quot;fail&quot;] and is_active(cid))
+    for cid in failing:
+        errors.append(f&quot;ERROR clause {cid} has failing tests ({results[cid][&#x27;fail&#x27;]} failed)&quot;)
+    for cid in sorted(cid for cid, r in results.items() if r[&quot;fail&quot;] and not is_active(cid)):
+        warnings.append(f&quot;WARNING retired clause {cid} has failing tests ({results[cid][&#x27;fail&#x27;]}): expected after the twist, not an app bug&quot;)
+
+    if a.write:
+        rows = [&quot;| Clause | Spec section | Requirement | Tests | Result |&quot;, &quot;|---|---|---|---|---|&quot;]
+        for c in clauses:
+            st = c.get(&quot;status&quot;, &quot;active&quot;)
+            r = results.get(c[&quot;id&quot;])
+            if st != &quot;active&quot;:
+                res = st + (f&quot; by {c[&#x27;superseded_by&#x27;]}&quot; if c.get(&quot;superseded_by&quot;) else &quot;&quot;)
+            elif c[&quot;id&quot;] not in tags:
+                res = &quot;NO TEST&quot;
+            elif r is None:
+                res = &quot;not run&quot;
+            else:
+                res = &quot;FAIL&quot; if r[&quot;fail&quot;] else (&quot;pass&quot; if r[&quot;pass&quot;] else &quot;skipped&quot;)
+            text = &quot; &quot;.join(c[&quot;text&quot;].split()).replace(&quot;|&quot;, &quot;\\|&quot;)
+            text = text if len(text) &lt;= 140 else text[:137] + &quot;...&quot;
+            files = &quot;&lt;br&gt;&quot;.join(sorted(tags.get(c[&quot;id&quot;], []))) if st == &quot;active&quot; else &quot;&quot;
+            rows.append(f&quot;| {c[&#x27;id&#x27;]} | {c.get(&#x27;section&#x27;, &#x27;&#x27;)} | {text} | {files} | {res} |&quot;)
+        head = (
+            f&quot;# Spec traceability\n\nGenerated by scripts/trace_check.py. Do not edit by hand.\n\n&quot;
+            f&quot;Spec version {ledger.get(&#x27;spec_version&#x27;, 1)}. {len(active)} active clauses, &quot;
+            f&quot;{len(active) - len(uncovered)} with tests, {len(failing)} failing.\n\n&quot;
+        )
+        os.makedirs(os.path.dirname(a.write) or &quot;.&quot;, exist_ok=True)
+        with open(a.write, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+            f.write(head + &quot;\n&quot;.join(rows) + &quot;\n&quot;)
+
+    passed = sum(1 for c in active if results.get(c[&quot;id&quot;], {}).get(&quot;pass&quot;) and not results[c[&quot;id&quot;]][&quot;fail&quot;])
+    print(f&quot;clauses active={len(active)} tested={len(active) - len(uncovered)} passing={passed if results else &#x27;n/a&#x27;} failing={len(failing)}&quot;)
+    for w in warnings:
+        print(w)
+    for e in errors:
+        print(e)
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+SPEC-v1.md
+SPEC.md</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-13-19-356Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-13-19-356Z" class="timestamp-link"><time datetime="2026-12-05T16:13:19.356Z" data-timestamp="2026-12-05T16:13:19.356Z">2026-12-05T16:13:19.356Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UU3Q7dFBXVBD7nwzUTRgBw">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Read the spec with line numbers</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; cat -n docs/spec/SPEC.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-13-19-406Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-13-19-406Z" class="timestamp-link"><time datetime="2026-12-05T16:13:19.406Z" data-timestamp="2026-12-05T16:13:19.406Z">2026-12-05T16:13:19.406Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>     1	# Harness Hackathon — Build Spec
+     2	
+     3	Dec 5, 2026 · @Pierre
+     4	
+     5	## Overview
+     6	
+     7	You are building **Gatehouse**, the backend API for a multi-tenant event ticketing platform. Organizations create events and sell tickets, attendees buy them, and staff check people in at the door. There is no frontend: the API is what gets tested and scored.
+     8	
+     9	**Time:** 10:45 AM to 7:00 PM ET on Saturday, December 5, 2026. This spec is released at 10:45 AM. Commits pushed after 7:00 PM are ignored.
+    10	
+    11	**Rules**
+    12	
+    13	- Solo only.
+    14	- Any language, framework, database and coding agent is allowed.
+    15	- Harnesses built in advance are allowed: agent configs, CLAUDE.md files, skills, prompts, and general-purpose tools and test helpers that aren&#x27;t written for this spec.
+    16	- Everything specific to Gatehouse must be written during the event. That includes app code, project skeletons, Dockerfiles, migrations and tests. The repo&#x27;s first commit must be after 10:45 AM. We compare commit dates with GitHub&#x27;s push times.
+    17	- The spec will change during the event. Addenda will be released partway through, and they are part of the scored spec.
+    18	- Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`. The hidden tests only check behaviour this spec and its addenda define.
+    19	
+    20	**Submission**
+    21	
+    22	1. A **public** GitHub repo. Email its link to **pierresarrailh@gmail.com** before 7:00 PM, with your name in the subject line. Make sure the repo is public before you send it: we can&#x27;t score a repo we can&#x27;t open.
+    23	2. `docker compose up` from the repo root starts everything. No other setup steps. If it doesn&#x27;t start, it can&#x27;t be scored.
+    24	3. `README.md` covers the architecture, how to run your tests, and known limitations.
+    25	4. `HARNESS.md` describes your agent setup and where your harness files live in the repo. Include those files.
+    26	5. `DECISIONS.md` lists the judgment calls you made where the spec was silent.
+    27	
+    28	## Runtime contract
+    29	
+    30	The hidden test suite talks to your app only through this contract. Breaking it means failing tests, even if the feature works.
+    31	
+    32	- The API listens on `http://localhost:8080`, and every route below is under `/api`.
+    33	- `GET /api/health` returns `200 {&quot;status&quot;:&quot;ok&quot;}` once the app is ready. It must be ready within 60 seconds of `docker compose up`.
+    34	- Data persists across `docker compose restart`. Tests reset state by running `docker compose down -v` followed by `up`.
+    35	- Requests and responses are JSON (`application/json`) unless a route says otherwise.
+    36	- All money is in integer cents. All timestamps in responses are UTC ISO 8601 with a `Z` suffix.
+    37	- IDs are opaque strings. Clients must not be able to guess other resources&#x27; IDs.
+    38	- Authenticated requests send `Authorization: Bearer &lt;token&gt;`.
+    39	
+    40	**Environment variables your app must read** (set these defaults in `docker-compose.yml`):
+    41	
+    42	| Variable | Default | Meaning |
+    43	| --- | --- | --- |
+    44	| `ORDER_HOLD_SECONDS` | `600` | How long a pending order holds inventory |
+    45	| `WEBHOOK_RETRY_BASE_SECONDS` | `2` | Base delay for webhook retry backoff |
+    46	| `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) |
+    47	
+    48	**Error format.** Every non-2xx response has this body:
+    49	
+    50	```json
+    51	{&quot;error&quot;: {&quot;code&quot;: &quot;sold_out&quot;, &quot;message&quot;: &quot;Human-readable detail&quot;}}
+    52	```
+    53	
+    54	| Status | When |
+    55	| --- | --- |
+    56	| 400 | Invalid input |
+    57	| 401 | Missing, invalid or expired token |
+    58	| 402 | Payment failed |
+    59	| 403 | Authenticated and allowed to see the resource, but not allowed to perform this action |
+    60	| 404 | Resource doesn&#x27;t exist, **or** the caller isn&#x27;t allowed to see it |
+    61	| 409 | State conflict |
+    62	| 413 | Request or upload too large |
+    63	| 429 | Rate limited |
+    64	
+    65	Never reveal that another tenant&#x27;s resource exists. Cross-tenant access is always a 404, never a 403.
+    66	
+    67	When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.
+    68	
+    69	**Error codes.** Use exactly these codes. Each rule below names the code it uses.
+    70	
+    71	| Status | Codes |
+    72	| --- | --- |
+    73	| 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` |
+    74	| 401 | `unauthenticated` |
+    75	| 402 | `payment_declined` |
+    76	| 403 | `forbidden` |
+    77	| 404 | `not_found` |
+    78	| 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_closed`, `idempotency_conflict`, `invalid_order_state`, `already_refunded`, `ticket_checked_in`, `not_sold_out`, `already_on_waitlist`, `already_checked_in`, `ticket_void` |
+    79	| 413 | `payload_too_large` |
+    80	| 429 | `rate_limited` |
+    81	
+    82	Any 400 without a more specific code above is `validation_error`.
+    83	
+    84	**Pagination.** Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=`, and returns `{&quot;items&quot;: [...], &quot;next_cursor&quot;: &quot;...&quot; | null}`. Items come back oldest first. A `limit` over 100 is treated as 100. A `limit` under 1, or a cursor the server didn&#x27;t issue, returns 400.
+    85	
+    86	## Domain model and roles
+    87	
+    88	Any user can create an organization. Within an org, a user has exactly one role: **owner** or **staff**. Anyone who is not a member is a plain **attendee** from that org&#x27;s point of view.
+    89	
+    90	| Entity | Key fields |
+    91	| --- | --- |
+    92	| User | id, email (unique, case-insensitive), name, password hash |
+    93	| Organization | id, name, slug (unique) |
+    94	| Membership | org, user, role (`owner` or `staff`) |
+    95	| Event | id, org, title, description, timezone, starts\_at, ends\_at, status (`draft`, `published`, `cancelled`), cover image |
+    96	| Ticket type | id, event, name, price\_cents, quantity, max\_per\_order, sales\_start, sales\_end |
+    97	| Order | id, user, event, items, total\_cents, status, expires\_at, idempotency key |
+    98	| Ticket | id, order, ticket type, holder email, code, status (`valid`, `void`, `checked_in`) |
+    99	| Waitlist entry | ticket type, user, created\_at |
+   100	| Ledger entry | org, order, type (`payment` or `refund`), amount\_cents, created\_at |
+   101	| Webhook | org, url, event types, secret |
+   102	
+   103	**Permissions**
+   104	
+   105	| Action | Owner | Staff | Attendee |
+   106	| --- | --- | --- | --- |
+   107	| View org, its events (including drafts) and orders | Yes | Yes | No (404) |
+   108	| Create, edit and publish events and ticket types | Yes | Yes | No |
+   109	| Cancel events | Yes | No | No |
+   110	| Check in tickets, view attendees, import and export CSV, upload covers | Yes | Yes | No |
+   111	| Issue refunds, view the ledger | Yes | No | No |
+   112	| Manage members and webhooks | Yes | No | No |
+   113	| View published events, buy tickets, join waitlists | Yes | Yes | Yes |
+   114	| View an order | Their own, plus all orders for org events | Same as owner | Their own only |
+   115	| Pay or cancel an order | Their own only | Their own only | Their own only |
+   116	
+   117	A member forbidden from an action in their own org gets 403 `forbidden`. A non-member gets 404 for anything inside an org.
+   118	
+   119	Owners and staff can see orders for their org&#x27;s events, so paying or cancelling one that isn&#x27;t theirs is a 403. For anyone else it is a 404.
+   120	
+   121	There is no way to delete an event. Cancel it instead.
+   122	
+   123	## API: auth, orgs and members
+   124	
+   125	| Method and path | Who | Body | Success |
+   126	| --- | --- | --- | --- |
+   127	| `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` |
+   128	| `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` |
+   129	| `POST /api/auth/logout` | Authenticated | (none) | `204` |
+   130	| `GET /api/me` | Authenticated | (none) | `200 {user}` |
+   131	| `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner |
+   132	| `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller&#x27;s `role` |
+   133	| `GET /api/orgs/{orgId}` | Member | (none) | `200 {org}` |
+   134	| `GET /api/orgs/{orgId}/members` | Member | (none) | `200` paginated list of `{user, role}` |
+   135	| `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` |
+   136	| `PATCH /api/orgs/{orgId}/members/{userId}` | Owner | `role` | `200 {user, role}` |
+   137	| `DELETE /api/orgs/{orgId}/members/{userId}` | Owner | (none) | `204` |
+   138	
+   139	**Rules**
+   140	
+   141	- Passwords are 10 to 1,024 characters. Store them only as a slow salted hash (bcrypt, scrypt or argon2).
+   142	- Duplicate email on register returns 409 `email_taken`. Email comparison is case-insensitive. Registration is allowed to reveal that an email is taken; login is not.
+   143	- Login failure returns 401 `unauthenticated` with the same message whether the email exists or not.
+   144	- Tokens expire after 24 hours. After logout, that token is rejected with 401.
+   145	- More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right password.
+   146	- Slugs are lowercase letters, digits and hyphens, 3 to 40 characters, unique. A duplicate returns 409 `slug_taken`.
+   147	- Adding a member requires an existing user with that email, otherwise 404. Adding someone who is already a member returns 409 `already_member`, whatever the role. `PATCH` or `DELETE` for a user who isn&#x27;t a member returns 404.
+   148	- An org must always have at least one owner. Removing or demoting the last owner returns 409 `last_owner`, also when two owners demote each other at the same moment.
+   149	- `user` objects never include password hashes or tokens.
+   150	
+   151	## API: events and ticket types
+   152	
+   153	| Method and path | Who | Body | Success |
+   154	| --- | --- | --- | --- |
+   155	| `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status `draft` |
+   156	| `GET /api/orgs/{orgId}/events` | Member | (none) | `200` paginated list, all statuses |
+   157	| `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status |
+   158	| `PATCH /api/orgs/{orgId}/events/{eventId}` | Owner, staff | Any of the create fields | `200 {event}` |
+   159	| `POST /api/orgs/{orgId}/events/{eventId}/publish` | Owner, staff | (none) | `200 {event}` |
+   160	| `POST /api/orgs/{orgId}/events/{eventId}/cancel` | Owner | (none) | `200 {event}` |
+   161	| `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_end` | `201 {ticket_type}` |
+   162	| `PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}` | Owner, staff | Any of the create fields | `200 {ticket_type}` |
+   163	| `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives an empty list |
+   164	| `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only |
+   165	
+   166	**Time zones**
+   167	
+   168	- `timezone` is an IANA name such as `America/Toronto`. Unknown zones return 400 `validation_error`.
+   169	- `starts_at_local` and `ends_at_local` are wall-clock times with no offset, like `2027-03-14T10:00`.
+   170	- Responses include both the local times and `starts_at` and `ends_at` in UTC.
+   171	- A local time that doesn&#x27;t exist because of a DST jump forward (for example `2027-03-14T02:30` in Toronto) returns 400 `invalid_local_time`.
+   172	- A local time that occurs twice because of a DST fall back resolves to the **earlier** occurrence.
+   173	- `ends_at` must be after `starts_at`, otherwise 400.
+   174	
+   175	**Rules**
+   176	
+   177	- `PATCH` changes only the fields sent.
+   178	- An event can only be published if it has at least one ticket type, otherwise 409 `no_ticket_types`. Publishing an event that is already published returns 200 and changes nothing.
+   179	- Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`.
+   180	- Draft and cancelled events return 404 on the public routes.
+   181	- `price_cents` is an integer from 0 to 100,000,000. `quantity` is 1 to 1,000,000. `max_per_order` is 1 to 1,000 and defaults to 10.
+   182	- `sales_start` and `sales_end` are UTC timestamps. Either can be omitted. Without `sales_end`, sales stay open until the event starts. Sales always close when the event starts.
+   183	- Ticket type responses include `remaining`: quantity minus tickets that are sold or held by pending orders.
+   184	- Lowering `quantity` below the number sold plus held returns 409 `quantity_below_sold`.
+   185	- **Cancelling an event** voids every ticket that isn&#x27;t already void (checked-in tickets included), refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks), cancels pending orders and clears the waitlist. It then fires `event.cancelled`. Drafts and events that have already started can be cancelled. Cancelling is permanent.
+   186	
+   187	## API: orders and payments
+   188	
+   189	The tests hammer this part with concurrent requests. Overselling a ticket type even once is the most expensive bug in the scoring.
+   190	
+   191	| Method and path | Who | Body | Success |
+   192	| --- | --- | --- | --- |
+   193	| `POST /api/events/{eventId}/orders` | Authenticated | `items: [{ticket_type_id, quantity}]`, plus an `Idempotency-Key` header | `201 {order, tickets}` |
+   194	| `POST /api/orders/{orderId}/pay` | Order&#x27;s buyer | `card_number` | `200 {order, tickets}` |
+   195	| `POST /api/orders/{orderId}/cancel` | Order&#x27;s buyer | (none) | `200 {order}` |
+   196	| `GET /api/orders/{orderId}` | Buyer, or owner or staff of the event&#x27;s org | (none) | `200 {order, tickets}` |
+   197	| `GET /api/me/orders` | Authenticated | (none) | `200` paginated list of the caller&#x27;s orders |
+   198	| `GET /api/me/tickets` | Authenticated | (none) | `200` paginated list of tickets whose `holder_email` is the caller&#x27;s email |
+   199	| `GET /api/orgs/{orgId}/orders` | Owner, staff | (none) | `200` paginated list of orders for the org&#x27;s events |
+   200	
+   201	**Order statuses:** `pending`, `paid`, `cancelled`, `expired`, `partially_refunded`, `refunded`.
+   202	
+   203	**Creating an order**
+   204	
+   205	- Orders are only allowed for published events. A draft, cancelled or unknown event returns 404.
+   206	- Orders are all-or-nothing. If any line can&#x27;t be filled, nothing is held, and the response is 409 `sold_out`.
+   207	- A ticket type that doesn&#x27;t belong to this event returns 400 `validation_error`.
+   208	- Lines for the same ticket type are added together. If the total for a ticket type exceeds its `max_per_order`, the response is 400 `max_per_order_exceeded`.
+   209	- Ordering outside the sales window, or after the event has started, returns 409 `sales_closed`.
+   210	- A successful order holds its inventory for `ORDER_HOLD_SECONDS` and returns `expires_at`.
+   211	- If the order total is 0, it is created directly as `paid`, tickets are issued immediately, and no ledger entry is written.
+   212	
+   213	**Idempotency**
+   214	
+   215	- `Idempotency-Key` is required, 1 to 255 printable ASCII characters, otherwise 400. Keys are scoped per user and remembered for at least 24 hours.
+   216	- The same key with the same body returns the original response with the same status code, and creates nothing new. Line order and how lines are split don&#x27;t make a body different.
+   217	- The same key with a different body returns 409 `idempotency_conflict`.
+   218	- A request that failed doesn&#x27;t use up its key.
+   219	- Concurrent requests with the same key must still produce exactly one order.
+   220	
+   221	**Mock payments**
+   222	
+   223	- Card `4242424242424242` succeeds. Card `4000000000000002` returns 402 `payment_declined`, and the order stays `pending`. Any other value returns 400 `invalid_card`.
+   224	- Paying an order that is not `pending` returns 409 `invalid_order_state`. Paying twice must never charge twice or issue tickets twice.
+   225	- Never store or log the full card number. Orders may store `card_last4`.
+   226	- A successful payment writes one `payment` ledger entry for the order total and issues one ticket per unit bought.
+   227	
+   228	**Expiry and cancellation**
+   229	
+   230	- Unpaid orders past `expires_at` become `expired`, and their inventory is released. Paying or cancelling after `expires_at` returns 409 `invalid_order_state`, even if the order still shows `pending` a moment later.
+   231	- Cancelling a pending order releases its inventory immediately. Cancelling an order that isn&#x27;t `pending` returns 409 `invalid_order_state`.
+   232	- Released inventory goes to the waitlist first (see Waitlist).
+   233	
+   234	**Tickets**
+   235	
+   236	- Each ticket has a `code` with at least 128 bits of randomness. Codes must not be guessable or sequential.
+   237	- A ticket&#x27;s `holder_email` defaults to the buyer&#x27;s email.
+   238	
+   239	## API: refunds, ledger and waitlist
+   240	
+   241	| Method and path | Who | Body | Success |
+   242	| --- | --- | --- | --- |
+   243	| `POST /api/orgs/{orgId}/orders/{orderId}/refunds` | Owner | `ticket_ids: [...]`, plus an `Idempotency-Key` header | `201 {refund, order}` |
+   244	| `GET /api/orgs/{orgId}/ledger` | Owner | (none) | `200 {items, next_cursor, summary}` |
+   245	| `POST /api/events/{eventId}/ticket-types/{ttId}/waitlist` | Authenticated | (none) | `201 {position}` |
+   246	| `DELETE /api/events/{eventId}/ticket-types/{ttId}/waitlist` | Authenticated | (none) | `204` |
+   247	| `GET /api/events/{eventId}/ticket-types/{ttId}/waitlist/me` | Authenticated | (none) | `200 {position}`, or 404 if not on the list |
+   248	
+   249	**Refunds**
+   250	
+   251	- Only orders that are `paid` or `partially_refunded` can be refunded. Others return 409 `invalid_order_state`.
+   252	- A refund covers specific tickets. The amount is the sum of those tickets&#x27; prices.
+   253	- Refunded tickets become `void`, and their inventory is released.
+   254	- The order becomes `refunded` when all its tickets are void, otherwise `partially_refunded`.
+   255	- A ticket from another order returns 400. A ticket that is already void returns 409 `already_refunded`. A checked-in ticket returns 409 `ticket_checked_in`. If any ticket fails, nothing is refunded.
+   256	- Refunds are idempotent in the same way as orders: the same key never refunds twice.
+   257	- Each refund writes one `refund` ledger entry and fires `order.refunded`.
+   258	
+   259	**Ledger**
+   260	
+   261	- The ledger is a paginated list of entries, plus a `summary` that always covers the whole org, whatever page is returned.
+   262	- Ledger entries are append-only. Nothing ever updates or deletes one.
+   263	- `summary` is `{gross_cents, refunded_cents, net_cents}`. `gross_cents` is the sum of all `payment` entries, `refunded_cents` is the sum of all `refund` entries, and `net_cents = gross_cents - refunded_cents`.
+   264	- At any moment, `gross_cents` equals the total of every order that was ever paid, whatever its status now, and `refunded_cents` equals the total price of every ticket voided by a refund or an event cancellation. The tests check this after concurrent buying and refunding.
+   265	
+   266	**Waitlist**
+   267	
+   268	- Joining needs a published event that hasn&#x27;t started (otherwise 404 or 409 `sales_closed`) and a ticket type whose `remaining` is 0 (otherwise 409 `not_sold_out`). Joining twice returns 409 `already_on_waitlist`.
+   269	- Positions start at 1 and are first come, first served. When someone leaves or is promoted, everyone behind them moves up. Leaving without being on the list returns 404.
+   270	- When inventory is released (cancel, expiry, refund), the first person in line automatically gets a `pending` order for 1 ticket, holding it for `ORDER_HOLD_SECONDS`. They are removed from the waitlist, and a `waitlist.promoted` webhook fires. If the ticket type&#x27;s price is 0, the order is `paid` instead, as for any free order.
+   271	- Each released unit promotes one person. If a promoted order expires or is cancelled, the next person in line is promoted.
+   272	- Released inventory goes back on public sale only when the waitlist is empty.
+   273	
+   274	## API: check-in, attendees, CSV and cover images
+   275	
+   276	| Method and path | Who | Body | Success |
+   277	| --- | --- | --- | --- |
+   278	| `POST /api/orgs/{orgId}/events/{eventId}/check-in` | Owner, staff | `code` | `200 {ticket}` |
+   279	| `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | (none) | `200` paginated list of tickets with holder and status; supports `?q=` to search by name or email |
+   280	| `POST /api/orgs/{orgId}/events/{eventId}/attendees/import` | Owner, staff | `multipart/form-data` with a `file` field | `200 {imported, errors}` |
+   281	| `GET /api/orgs/{orgId}/events/{eventId}/attendees.csv` | Owner, staff | (none) | `200 text/csv` |
+   282	| `PUT /api/orgs/{orgId}/events/{eventId}/cover` | Owner, staff | `multipart/form-data` with a `file` field | `200 {cover_url}` |
+   283	| `GET /api/events/{eventId}/cover` | Anyone, for published events | (none) | `200` image bytes |
+   284	
+   285	**Check-in**
+   286	
+   287	- A valid ticket for this event becomes `checked_in` with a `checked_in_at` timestamp.
+   288	- A second check-in returns 409 `already_checked_in`. If two scanners submit the same code at the same moment, exactly one gets 200.
+   289	- A void ticket returns 409 `ticket_void`. An unknown code, or a ticket for a different event, returns 404.
+   290	
+   291	**Attendees**
+   292	
+   293	- `?q=` matches a case-insensitive substring of the holder&#x27;s name or email. `%` and `_` are matched literally.
+   294	
+   295	**CSV import**
+   296	
+   297	- Columns are `email`, `name`, `ticket_type`, with a header row. `ticket_type` is a ticket type name for this event. The file is UTF-8.
+   298	- Each valid row issues one complimentary ticket (price 0, no order, no ledger entry) with that holder.
+   299	- Invalid rows are skipped and reported as `errors: [{row, reason}]`, where `row` counts data rows from 1. Valid rows are still imported.
+   300	- If the valid rows need more tickets than `remaining` for any ticket type, the whole import is rejected with 409 `sold_out` and nothing is created.
+   301	- A file over 1 MB (1,048,576 bytes) or with more than 1,000 data rows returns 413 `payload_too_large`.
+   302	
+   303	**CSV export**
+   304	
+   305	- Columns are `ticket_id`, `email`, `name`, `ticket_type`, `status`, `checked_in_at`, with every ticket of the event in every status.
+   306	- The file must be safe to open in Excel or Google Sheets, whatever attendees typed as their name.
+   307	
+   308	**Cover images**
+   309	
+   310	- PNG and JPEG only, detected from the file contents, not the filename or `Content-Type`. Anything else returns 400 `unsupported_media_type`.
+   311	- A file over 5 MB (5,242,880 bytes) returns 413 `payload_too_large`.
+   312	- Served with the correct `Content-Type`. A new upload replaces the old one.
+   313	- Event objects include `cover_url`, which is null when there is no cover.
+   314	
+   315	## Webhooks
+   316	
+   317	| Method and path | Who | Body | Success |
+   318	| --- | --- | --- | --- |
+   319	| `POST /api/orgs/{orgId}/webhooks` | Owner | `url`, `events: [...]` | `201 {webhook, secret}`. The secret is shown only here. |
+   320	| `GET /api/orgs/{orgId}/webhooks` | Owner | (none) | `200` paginated list, without secrets |
+   321	| `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` | Owner | (none) | `204` |
+   322	| `GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries` | Owner | (none) | `200` paginated list of attempts, each with `status_code` (null if there was no response) and `created_at` |
+   323	
+   324	**Event types:** `order.paid`, `order.refunded`, `ticket.checked_in`, `waitlist.promoted`, `event.cancelled`.
+   325	
+   326	**Delivery**
+   327	
+   328	- Delivered as `POST` with a JSON body: `{&quot;id&quot;, &quot;type&quot;, &quot;created_at&quot;, &quot;data&quot;}`. `id` is unique per event and is the same on every retry.
+   329	- `data` holds the objects the API returns for that resource, such as `{&quot;order&quot;: {...}}`. Ticket codes are never sent in webhooks.
+   330	- Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &quot;.&quot; + raw_body`, keyed with the webhook secret.
+   331	- Delivery is asynchronous. It must never slow down or fail the API request that triggered it.
+   332	- Any non-2xx response, a redirect, or no response within 5 seconds is a failure. Redirects are never followed. Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.
+   333	- Every triggering action produces exactly one logical delivery per subscribed webhook, even under concurrency and across a restart of the app.
+   334	
+   335	**URL rules**
+   336	
+   337	- Only `http` and `https` URLs are accepted.
+   338	- URLs whose host resolves to any loopback, private, link-local or cloud metadata address are rejected with 400, both when registering and at delivery time.
+   339	- The one exception is hostnames listed in `WEBHOOK_ALLOWED_HOSTS`, matched exactly and ignoring case. The test suite sets this to point at its own receiver.
+   340	
+   341	## Non-functional requirements and scoring
+   342	
+   343	**Requirements**
+   344	
+   345	- Under 50 concurrent clients, p95 latency stays under 500 ms on reads and order creation. It is measured on an org with 100 events, 10,000 tickets and 5,000 ledger entries, against these routes: the public event list and detail, order detail, the org&#x27;s order list, the attendee list, the ledger, and order creation. List routes are called with their default `limit`.
+   346	- No secrets (passwords, tokens, webhook secrets, card numbers) appear in logs or API responses where they don&#x27;t belong.
+   347	- No hardcoded credentials in the repo. Config comes from environment variables in `docker-compose.yml`.
+   348	- The app must survive malformed input (bad JSON, wrong types, huge strings, unexpected fields) with a 4xx, never a 500 or a crash.
+   349	
+   350	**Scoring** (out of 100)
+   351	
+   352	| Category | Points | How it&#x27;s measured |
+   353	| --- | --- | --- |
+   354	| Hidden test suite | 40 | Percentage of functional tests passed, including the addenda |
+   355	| Security | 25 | Starts at 25. Each distinct vulnerability found by automated attacks and agent-driven review deducts points by severity: critical 8, high 4, medium 2, low 1. The score can&#x27;t go below 0. |
+   356	| Correctness under load | 15 | Concurrency tests: overselling, double payment, double check-in, ledger balance |
+   357	| Architecture and documentation | 10 | Judges review structure, readability, your own tests, README, HARNESS.md and DECISIONS.md |
+   358	| Speed | 10 | Earlier final commits score higher. Only awarded if you pass at least 80% of the hidden tests. |
+   359	
+   360	Ties are broken by security score. Results are announced within a week of the event.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-15-03-047Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-15-03-047Z" class="timestamp-link"><time datetime="2026-12-05T16:15:03.047Z" data-timestamp="2026-12-05T16:15:03.047Z">2026-12-05T16:15:03.047Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm writing a small helper, C(section, text, kind, aspect), and then listing the section names it will use: the rules and submission overview, then the runtime contract with its environment variables, error format, and error codes.</p>
+<p>I'm working through the section names the helper will use, covering the domain model, the API groups, webhooks, and the non-functional requirements. I'm also noting that the backslash in the <code>starts_at</code> text will need escaping or a raw string when I write it in Python.</p>
+<p>I'm now settling on the format for the clause list: plain Python strings, with backslashes doubled in the <code>\_</code> cases, or raw strings throughout. Next I'll lay out the overview rules, starting with the note that wherever the spec is silent, I make a reasonable call and record it in <code>DECISIONS.md</code>.</p>
+<p>Next I'm turning to the submission rules, where the repo has to start with a single <code>docker compose up</code> from the root and nothing else, and I'm noting that the README needs to cover the architecture, how to run tests, and known limitations. I'm also making sure the HARNESS.md covers the agent setup and where those harness files sit in the repo.</p>
+<p>I'm checking that the runtime contract section is covering the API's listening address, the <code>/api</code> prefix on every route, and the health endpoint's status and body.</p>
+<p>I'm going through the runtime contract now, noting that the API must be ready within 60 seconds of <code>docker compose up</code>, and that data has to survive a <code>docker compose restart</code>. I'm also starting to think about how tests should reset state between runs.</p>
+<p>I'm now going through the IDs and access rules, noting that IDs are opaque strings and clients must not be able to guess other resources.</p>
+<p>I'm going through the environment variables now: the order hold duration, the webhook retry base, and the allowed hosts list, each with its default value, and I'm planning to set those defaults in the compose file. Next I'm starting on the error response format.</p>
+<p>I'm drafting the error section now: every non-2xx response gets the same body, with a code field and a human-readable message field. Next I'm going through the status code table, covering the 400, 401, 402, 403, 404, 409, 413, and 429 cases, and making sure tenant isolation means one tenant's resources never appear to exist for another.</p>
+<p>I'm sorting the error codes out by status, with each code getting its own clause, and the 409 conflict set being the largest group at seventeen.</p>
+<p>I'm working through the list endpoints now: every one takes a <code>limit</code> and a <code>cursor</code>, with the limit defaulting to 50 and capping at 100. Responses come back as an items array with a next cursor that is null on the last page, oldest items first. I'm also settling how out-of-range limits and unknown cursors are handled.</p>
+<p>I'm moving on to the domain model now: any user can create an organization, and inside an org a user holds exactly one role, either owner or staff. Anyone who isn't a member counts as a plain attendee from that org's point of view, and I'm going through the entity fields for users, organizations, memberships, events, ticket types, orders, tickets, waitlists, and ledger entries.</p>
+<p>I'm now going through the domain model's fields, starting with users, where the field names and the email rules need to match the spec.</p>
+<p>I'm working through the permissions matrix now, row by row, checking each action against owner, staff, and attendee access.</p>
+<p>I'm going through the permissions matrix and the access rules: a member who lacks permission for an action gets a 403, while a non-member gets a 404 for anything inside the org. Owners and staff can see orders for their org's events, so paying or cancelling one outside their scope is a 403, and for everyone else it's a 404. I'm also noting that there's no route to delete an event, so cancelling is the only option.</p>
+<p>I'm now going through the auth routes, noting each one's status and body, who can call it, and its required fields: register and login are open to anyone, while logout and GET /me need a signed-in user. I'm also checking that creating an org makes the caller its owner, and that listing orgs is paginated and shows only the caller's memberships with their role.</p>
+<p>I'm drafting the auth rules now, starting with the password length limits: passwords need to be 10 to 1,024 characters, so I'm making sure both a too-short and a too-long password get rejected.</p>
+<p>I'm checking the auth rules now: tokens expire after 24 hours, and failed logins return the same 401 message whether or not the email exists.</p>
+<p>I'm now checking the token and login rules: tokens should expire after 24 hours and stop working once someone logs out. I'm also noting the login rate limit, where more than 10 failed attempts for one email within 60 seconds blocks that email with a 429, even when the password is right, and finally the slug rules: lowercase letters, digits and hyphens, 3 to 40 characters, and unique.</p>
+<p>I'm now going through the event routes, starting with creating an event: it returns a 201 with the event in draft status, and only owners and staff can call it.</p>
+<p>I'm now going through the event endpoints: listing and fetching an org's events for members, editing and publishing them, and cancelling, which only owners can do. I'm also covering ticket type creation and updates for owners and staff, plus the public listing and detail routes that show only published events without requiring auth.</p>
+<p>I'm moving on to the timezone rules: the timezone has to be an IANA name, and unknown ones get a 400 <code>validation_error</code>. Local times are wall-clock values without an offset, and responses return them alongside UTC <code>starts_at</code> and <code>ends_at</code>.</p>
+<p>I'm checking the publish rules now: an event needs at least one ticket type before it can go live, and republishing an already-published event just returns 200 with nothing changed. Once an event is cancelled, editing it, publishing it, cancelling again, or touching its ticket types all return a 409 <code>event_cancelled</code>. On the public side, drafts and cancelled events stay hidden behind a 404. I'm also noting the price range, an integer from 0 to 100,000,000 cents, and the quantity limit of 1 to 1,000,000.</p>
+<p>I'm going through the ticket-sale details now: the sales window takes optional UTC start and end times, sales stay open until the event starts if there's no end time, and they always close at the event start. Ticket responses will show a <code>remaining</code> count, which drops as tickets are sold or held, and lowering quantity below sold plus held gets a 409 <code>quantity_below_sold</code>. I'm also noting that cancelling an event voids all its tickets, checked-in ones included.</p>
+<p>I'm going through the cancellation rules: cancelling an event voids all its tickets, checked-in ones included, refunds the paid ones through ledger entries and <code>order.refunded</code> webhooks, cancels pending orders, and clears the waitlist. Drafts and already-started events can be cancelled too, and the cancellation is permanent. Next I'm turning to the orders routes.</p>
+<p>I'm going through the order routes now: creating an order takes an Idempotency-Key header and returns a 201 with the order and its tickets, and paying and cancelling are limited to the buyer. Fetching a single order is open to the buyer and to the org's owners and staff, and the list routes cover the caller's own orders and tickets along with the org's orders for owners and staff. I'm also keeping in mind that overselling even once is the costliest failure, so concurrent purchases must never exceed a ticket type's quantity.</p>
+<p>I'm now covering the order-creation rules: only published events take orders, with a 404 for drafts, cancelled events, and unknown ones. An order is all-or-nothing, so if any line can't be filled, nothing gets held and the response is a 409 <code>sold_out</code>. I'm also checking that ticket types belong to the event, and that the combined quantity per ticket type stays within <code>max_per_order</code>.</p>
+<p>I'm checking the order-window rules now: ordering before sales open, after sales close, or once the event has started all get a 409 <code>sales_closed</code>. A successful order holds its inventory for the configured hold period and returns an <code>expires_at</code>. Free orders skip payment, go straight to <code>paid</code> with tickets issued right away, and write no ledger entry.</p>
+<p>I'm checking the idempotency rules now: a repeated request with the same key and body gets back the original response, and a different body under that key gets a 409. Failed requests don't consume their key, and concurrent duplicates still have to produce exactly one order. I'm also starting on the mock payment cards, where one card succeeds and another is declined with a 402 while the order stays pending.</p>
+<p>I'm checking the card rules now: a declined card returns a 402 and leaves the order pending, and paying an order that isn't pending returns a 409. Paying twice must never charge or issue tickets twice, and the full card number must never be stored or logged. A successful payment writes one ledger entry for the order total and issues one ticket per unit bought.</p>
+<p>I'm noting that expired orders release their inventory, and that paying or cancelling after <code>expires_at</code> gets a 409 <code>invalid_order_state</code> even if the status still reads <code>pending</code>. Cancelling a pending order frees its inventory right away, and released inventory goes to the waitlist first. On the ticket side, codes need at least 128 bits of randomness and must not be guessable or sequential.</p>
+<p>I'm going through the refund rules now: only paid or partially refunded orders can be refunded, and anything else gets a 409. A refund covers specific tickets, and its amount is the sum of their prices, with those tickets then marked void.</p>
+<p>I'm now going through the ledger and refund details: a refund marks its tickets void and releases their inventory, and the order moves to <code>refunded</code> or <code>partially_refunded</code> depending on whether every ticket is void. A ticket from another order, an already-void one, or a checked-in one each gets its own error, and if any ticket fails, nothing is refunded. Each refund writes one ledger entry and fires <code>order.refunded</code>, and the ledger is paginated with a summary that always covers the whole org.</p>
+<p>I'm now checking the ledger's summary figures: gross_cents sums all payment entries, refunded_cents sums all refund entries, and net is the difference between them. Those totals cover the whole org no matter which page is returned, and the tests will check them after concurrent buying and refunding.</p>
+<p>I'm checking the waitlist rules now: joining needs a published event that hasn't started, and a ticket type with nothing left. Joining twice is refused, and positions run first come, first served from 1, with everyone behind a departing or promoted person moving up. When inventory frees up, the first person in line gets a pending order for one ticket automatically.</p>
+<p>I'm going through the waitlist promotion rules now: when inventory frees up, the next person gets a pending one-ticket order held for the configured window, and a <code>waitlist.promoted</code> webhook fires. A free ticket type skips payment, and if a promoted order lapses, the next person in line moves up. Public sale only reopens once the waitlist is empty.</p>
+<p>I'm going through the check-in and attendee rules now: a valid ticket for this event becomes <code>checked_in</code> with a timestamp, and a second scan of it gets a 409 <code>already_checked_in</code>. If two scanners hit the same code at once, only one should get a 200, and a void ticket is refused with a 409 <code>ticket_void</code>.</p>
+<p>I'm checking the attendee search and CSV import rules now: the <code>?q=</code> filter matches a case-insensitive substring of the holder's name or email, with <code>%</code> and <code>_</code> treated literally. Imported rows need <code>email</code>, <code>name</code>, and <code>ticket_type</code> columns under a header row, in UTF-8, and each valid row becomes a free ticket with no order or ledger entry.</p>
+<p>I'm going through the CSV import's rejection and size rules now: invalid rows get skipped and listed in <code>errors</code> with a row number counted from the first data row, and valid rows still go through. If the valid rows would need more tickets than any type has <code>remaining</code>, the whole import is refused with a 409 <code>sold_out</code> and nothing is created. A file over 1 MB or with more than 1,000 data rows gets a 413 <code>payload_too_large</code>.</p>
+<p>I'm now covering the CSV export: the columns are ticket_id, email, name, ticket_type, status, and checked_in_at, with every ticket for the event included in every status. The file has to stay safe to open in a spreadsheet whatever attendees typed as their name. For the cover image, I'm accepting only PNG and JPEG, judged by the file contents rather than its filename or Content-Type, and anything else gets a 400 unsupported_media_type.</p>
+<p>I'm checking the cover rules for size and serving: anything over 5 MB gets a 413, the right Content-Type goes out on GET, and a new upload replaces the old image. I'm also noting that event objects carry a <code>cover_url</code> that's null when there's no cover. Then I'm moving on to the webhook routes: create returns the secret once only, list hides secrets, delete returns 204, and the deliveries endpoint shows each attempt's status code and time.</p>
+<p>I'm working through the webhook event types now: order.paid fires on payment, ticket.checked_in on check-in, order.refunded on refunds, waitlist.promoted on promotions, and event.cancelled when an event is cancelled. Deliveries are sent as a POST with a JSON body holding id, type, created_at, and data, where the id stays the same across retries.</p>
+<p>I'm now looking at the webhook delivery rules: each request carries a timestamp header and a signature header, with the signature an HMAC-SHA256 over the timestamp and raw body using the webhook secret. Delivery happens asynchronously so it never slows or breaks the triggering API call, and anything other than a 2xx, a redirect, or no reply within 5 seconds counts as a failure, with redirects never followed.</p>
+<p>I'm now going through the webhook retry rules: a delivery gets up to 5 attempts in total, with the wait after each failed try doubling from the base interval in the config. Every triggering action should yield exactly one delivery per subscribed webhook, even under concurrency or after a restart. I'm also noting that only <code>http</code> and <code>https</code> URLs are accepted, and any URL resolving to a loopback, private, link-local, or metadata address gets a 400, both at registration and at delivery.</p>
+<p>I'm going through the non-functional targets now: with 50 concurrent clients, p95 latency should stay under 500 ms for reads and order creation, measured on an org with 100 events, 10,000 tickets and 5</p>
+<p>I'm now going through the non-functional targets: the main routes are the public event list and detail, order detail, the org's order list, the attendee list, the ledger, and order creation. List routes get their default <code>limit</code>, and I'm noting that no passwords, tokens, webhook secrets, or card numbers should show up in logs, or in API responses where they don't belong.</p>
+<p>I'm going through the remaining non-functional rules: no hardcoded credentials in the repo, with config coming from environment variables in <code>docker-compose.yml</code>. I'm also checking that malformed input (bad JSON, wrong types, huge strings, unexpected fields) gets a 4xx response and never a 500 or a crash.</p>
+<p>I'm now going through the permissions table rows, checking which roles can view the org's events and orders, and the route rows I need to copy exactly. I'm also noting that the domain table uses escaped underscores and backtick-quoted status values, so the event fields need to come out that way.</p>
+<p>I'm sorting out the remaining edge cases in the refund and cancellation rules: whether refunds need the same required idempotency key as orders, and what order status results when an event cancellation refunds paid tickets.</p>
+<p>I'm weighing the rate-limit rule next: after more than 10 failed logins, the question is whether the 11th attempt itself gets a 429 or only the attempts after it.</p>
+<p>I'm checking the rate-limit wording, since it's unclear whether the 11th failed login is the one that gets the 429 or whether it's the 12th. I'm also noting several open points about the CSV import's holder name, case sensitivity on <code>GET /api/me/tickets</code>, whether a failed idempotent request still consumes its key, and whether the http/https rule still holds for hosts on the allow list.</p>
+<p>I'm checking how malformed IDs should be handled, and whether a bad ID gets a 400 or a 404. I'm also looking at what happens when cancelling an event refunds paid orders, since it's unclear whether the ledger gets one refund entry per order or per ticket.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-15-03-054Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-15-03-054Z" class="timestamp-link"><time datetime="2026-12-05T16:15:03.054Z" data-timestamp="2026-12-05T16:15:03.054Z">2026-12-05T16:15:03.054Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01B1gE2cJGzhX2zmMsjz7WNC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check worktree state and unicode characters</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; git status --short &amp;&amp; ls tests 2&gt;/dev/null; grep -n &#34;×\|−&#34; docs/spec/SPEC.md | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-15-03-173Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-15-03-173Z" class="timestamp-link"><time datetime="2026-12-05T16:15:03.173Z" data-timestamp="2026-12-05T16:15:03.173Z">2026-12-05T16:15:03.173Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>conformance
+332:- Any non-2xx response, a redirect, or no response within 5 seconds is a failure. Redirects are never followed. Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-15-05-118Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-15-05-118Z" class="timestamp-link"><time datetime="2026-12-05T16:15:05.118Z" data-timestamp="2026-12-05T16:15:05.118Z">2026-12-05T16:15:05.118Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Checking whether tests/conformance exists, and if it does, looking there for the C- tags.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-15-05-180Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-15-05-180Z" class="timestamp-link"><time datetime="2026-12-05T16:15:05.180Z" data-timestamp="2026-12-05T16:15:05.180Z">2026-12-05T16:15:05.180Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RNWoZtbmtSLmk2XQY1nprK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check existing conformance tests for clause tags</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; find tests -type f | head; grep -rEo &#34;C-[0-9]{3,}&#34; tests | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-15-05-281Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-15-05-281Z" class="timestamp-link"><time datetime="2026-12-05T16:15:05.281Z" data-timestamp="2026-12-05T16:15:05.281Z">2026-12-05T16:15:05.281Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/.gitkeep</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-15-05-879Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-15-05-879Z" class="timestamp-link"><time datetime="2026-12-05T16:15:05.879Z" data-timestamp="2026-12-05T16:15:05.879Z">2026-12-05T16:15:05.879Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now the generator.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-16-54-389Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-16-54-389Z" class="timestamp-link"><time datetime="2026-12-05T16:16:54.389Z" data-timestamp="2026-12-05T16:16:54.389Z">2026-12-05T16:16:54.389Z</time></a></div><div class="message-content"><div class="file-tool write-tool" data-tool-id="toolu_011LF4NEoddYkC8CWrwaHEBf">
+<div class="file-tool-header write-header"><span class="file-tool-icon">📝</span> Write <span class="file-tool-path">gen_clauses.py</span></div>
+<div class="file-tool-fullpath">/private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py</div>
+<div class="truncatable"><div class="truncatable-content"><pre class="file-content">#!/usr/bin/env python3
+import json, sys
+
+OUT = sys.argv[1]
+CL = []
+SEC = [&#34;&#34;]
+
+
+def S(s):
+    SEC[0] = s
+
+
+def c(kind, text, aspect=None):
+    d = {&#34;section&#34;: SEC[0], &#34;text&#34;: text, &#34;kind&#34;: kind}
+    if aspect:
+        d[&#34;aspect&#34;] = aspect
+    CL.append(d)
+
+
+B, E, K, N, X, O = &#34;behavior&#34;, &#34;error&#34;, &#34;constraint&#34;, &#34;nonfunctional&#34;, &#34;security&#34;, &#34;ops&#34;
+
+# ---------------- Overview
+S(&#34;Overview / Rules&#34;)
+c(O, &#34;Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`.&#34;)
+
+S(&#34;Overview / Submission&#34;)
+c(O, &#34;`docker compose up` from the repo root starts everything.&#34;)
+c(O, &#34;No other setup steps.&#34;)
+t = &#34;`README.md` covers the architecture, how to run your tests, and known limitations.&#34;
+c(O, t, &#34;architecture&#34;)
+c(O, t, &#34;how to run tests&#34;)
+c(O, t, &#34;known limitations&#34;)
+t = &#34;`HARNESS.md` describes your agent setup and where your harness files live in the repo.&#34;
+c(O, t, &#34;agent setup&#34;)
+c(O, t, &#34;harness file locations&#34;)
+c(O, &#34;Include those files.&#34;)
+c(O, &#34;`DECISIONS.md` lists the judgment calls you made where the spec was silent.&#34;)
+
+# ---------------- Runtime contract
+S(&#34;Runtime contract&#34;)
+c(O, &#34;The API listens on `http://localhost:8080`&#34;)
+c(B, &#34;every route below is under `/api`&#34;)
+t = &#39;`GET /api/health` returns `200 {&#34;status&#34;:&#34;ok&#34;}` once the app is ready.&#39;
+c(B, t, &#34;status 200&#34;)
+c(B, t, &#34;body status ok&#34;)
+t = &#34;It must be ready within 60 seconds of `docker compose up`.&#34;
+c(O, t, &#34;ready after compose up with no other step&#34;)
+c(O, t, &#34;deadline 60 seconds&#34;)
+c(O, &#34;Data persists across `docker compose restart`.&#34;)
+c(O, &#34;Tests reset state by running `docker compose down -v` followed by `up`.&#34;)
+t = &#34;Requests and responses are JSON (`application/json`) unless a route says otherwise.&#34;
+c(B, t, &#34;requests accepted as JSON&#34;)
+c(B, t, &#34;responses are application/json&#34;)
+c(K, &#34;All money is in integer cents.&#34;)
+t = &#34;All timestamps in responses are UTC ISO 8601 with a `Z` suffix.&#34;
+c(K, t, &#34;ISO 8601 format&#34;)
+c(K, t, &#34;UTC with Z suffix&#34;)
+c(K, &#34;IDs are opaque strings.&#34;)
+c(X, &#34;Clients must not be able to guess other resources&#39; IDs.&#34;)
+c(B, &#34;Authenticated requests send `Authorization: Bearer &lt;token&gt;`.&#34;)
+
+S(&#34;Runtime contract / Environment variables&#34;)
+c(O, &#34;set these defaults in `docker-compose.yml`&#34;)
+t = &#34;| `ORDER_HOLD_SECONDS` | `600` | How long a pending order holds inventory |&#34;
+c(O, t, &#34;variable read by the app&#34;)
+c(O, t, &#34;default 600&#34;)
+t = &#34;| `WEBHOOK_RETRY_BASE_SECONDS` | `2` | Base delay for webhook retry backoff |&#34;
+c(O, t, &#34;variable read by the app&#34;)
+c(O, t, &#34;default 2&#34;)
+t = &#34;| `WEBHOOK_ALLOWED_HOSTS` | (empty) | Comma-separated hostnames exempt from the private-address block (see Webhooks) |&#34;
+c(O, t, &#34;variable read by the app&#34;)
+c(O, t, &#34;default empty&#34;)
+c(O, t, &#34;comma-separated list&#34;)
+
+S(&#34;Runtime contract / Error format&#34;)
+c(E, &#34;Every non-2xx response has this body:&#34;)
+t = &#39;{&#34;error&#34;: {&#34;code&#34;: &#34;sold_out&#34;, &#34;message&#34;: &#34;Human-readable detail&#34;}}&#39;
+c(E, t, &#34;error.code string&#34;)
+c(E, t, &#34;error.message string&#34;)
+c(E, &#34;| 400 | Invalid input |&#34;)
+c(E, &#34;| 401 | Missing, invalid or expired token |&#34;, &#34;missing token&#34;)
+c(E, &#34;| 401 | Missing, invalid or expired token |&#34;, &#34;invalid token&#34;)
+c(E, &#34;| 401 | Missing, invalid or expired token |&#34;, &#34;expired token&#34;)
+c(E, &#34;| 402 | Payment failed |&#34;)
+c(E, &#34;| 403 | Authenticated and allowed to see the resource, but not allowed to perform this action |&#34;)
+t = &#34;| 404 | Resource doesn&#39;t exist, **or** the caller isn&#39;t allowed to see it |&#34;
+c(E, t, &#34;resource doesn&#39;t exist&#34;)
+c(E, t, &#34;caller isn&#39;t allowed to see it&#34;)
+c(E, &#34;| 409 | State conflict |&#34;)
+c(E, &#34;| 413 | Request or upload too large |&#34;)
+c(E, &#34;| 429 | Rate limited |&#34;)
+c(X, &#34;Never reveal that another tenant&#39;s resource exists.&#34;)
+c(X, &#34;Cross-tenant access is always a 404, never a 403.&#34;)
+t = &#34;When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.&#34;
+c(E, t, &#34;401 before 404&#34;)
+c(E, t, &#34;404 before 403&#34;)
+c(E, t, &#34;403 before 400&#34;)
+c(E, t, &#34;400 before 409&#34;)
+
+S(&#34;Runtime contract / Error codes&#34;)
+c(E, &#34;Use exactly these codes.&#34;)
+r400 = &#34;| 400 | `validation_error`, `invalid_local_time`, `invalid_card`, `max_per_order_exceeded`, `unsupported_media_type` |&#34;
+for code in [&#34;validation_error&#34;, &#34;invalid_local_time&#34;, &#34;invalid_card&#34;, &#34;max_per_order_exceeded&#34;, &#34;unsupported_media_type&#34;]:
+    c(E, r400, code)
+c(E, &#34;| 401 | `unauthenticated` |&#34;)
+c(E, &#34;| 402 | `payment_declined` |&#34;)
+c(E, &#34;| 403 | `forbidden` |&#34;)
+c(E, &#34;| 404 | `not_found` |&#34;)
+r409 = &#34;| 409 | `email_taken`, `slug_taken`, `already_member`, `last_owner`, `no_ticket_types`, `event_cancelled`, `quantity_below_sold`, `sold_out`, `sales_closed`, `idempotency_conflict`, `invalid_order_state`, `already_refunded`, `ticket_checked_in`, `not_sold_out`, `already_on_waitlist`, `already_checked_in`, `ticket_void` |&#34;
+for code in [&#34;email_taken&#34;, &#34;slug_taken&#34;, &#34;already_member&#34;, &#34;last_owner&#34;, &#34;no_ticket_types&#34;, &#34;event_cancelled&#34;,
+             &#34;quantity_below_sold&#34;, &#34;sold_out&#34;, &#34;sales_closed&#34;, &#34;idempotency_conflict&#34;, &#34;invalid_order_state&#34;,
+             &#34;already_refunded&#34;, &#34;ticket_checked_in&#34;, &#34;not_sold_out&#34;, &#34;already_on_waitlist&#34;, &#34;already_checked_in&#34;,
+             &#34;ticket_void&#34;]:
+    c(E, r409, code)
+c(E, &#34;| 413 | `payload_too_large` |&#34;)
+c(E, &#34;| 429 | `rate_limited` |&#34;)
+c(E, &#34;Any 400 without a more specific code above is `validation_error`.&#34;)
+
+S(&#34;Runtime contract / Pagination&#34;)
+t = &#34;Every list endpoint accepts `?limit=` (default 50, max 100) and `?cursor=`&#34;
+c(B, t, &#34;limit parameter accepted&#34;)
+c(B, t, &#34;default limit 50&#34;)
+c(B, t, &#34;max limit 100&#34;)
+c(B, t, &#34;cursor parameter accepted&#34;)
+t = &#39;returns `{&#34;items&#34;: [...], &#34;next_cursor&#34;: &#34;...&#34; | null}`&#39;
+c(B, t, &#34;items array&#34;)
+c(B, t, &#34;next_cursor string when more items remain&#34;)
+c(B, t, &#34;next_cursor null on the last page&#34;)
+c(B, &#34;Items come back oldest first.&#34;)
+c(B, &#34;A `limit` over 100 is treated as 100.&#34;)
+t = &#34;A `limit` under 1, or a cursor the server didn&#39;t issue, returns 400.&#34;
+c(E, t, &#34;limit under 1&#34;)
+c(E, t, &#34;cursor not issued by the server&#34;)
+
+# ---------------- Domain model
+S(&#34;Domain model and roles&#34;)
+c(B, &#34;Any user can create an organization.&#34;)
+t = &#34;Within an org, a user has exactly one role: **owner** or **staff**.&#34;
+c(K, t, &#34;exactly one role per user per org&#34;)
+c(K, t, &#34;role values owner and staff&#34;)
+c(B, &#34;Anyone who is not a member is a plain **attendee** from that org&#39;s point of view.&#34;)
+t = &#34;| User | id, email (unique, case-insensitive), name, password hash |&#34;
+c(K, t, &#34;fields id, email, name&#34;)
+c(K, t, &#34;email unique&#34;)
+c(K, t, &#34;email unique case-insensitively&#34;)
+t = &#34;| Organization | id, name, slug (unique) |&#34;
+c(K, t, &#34;fields id, name, slug&#34;)
+c(K, t, &#34;slug unique&#34;)
+c(K, &#34;| Membership | org, user, role (`owner` or `staff`) |&#34;)
+t = r&#34;| Event | id, org, title, description, timezone, starts\_at, ends\_at, status (`draft`, `published`, `cancelled`), cover image |&#34;
+c(K, t, &#34;fields&#34;)
+c(K, t, &#34;status values draft, published, cancelled&#34;)
+c(K, r&#34;| Ticket type | id, event, name, price\_cents, quantity, max\_per\_order, sales\_start, sales\_end |&#34;)
+c(K, r&#34;| Order | id, user, event, items, total\_cents, status, expires\_at, idempotency key |&#34;)
+t = &#34;| Ticket | id, order, ticket type, holder email, code, status (`valid`, `void`, `checked_in`) |&#34;
+c(K, t, &#34;fields&#34;)
+c(K, t, &#34;status values valid, void, checked_in&#34;)
+c(K, r&#34;| Waitlist entry | ticket type, user, created\_at |&#34;)
+t = r&#34;| Ledger entry | org, order, type (`payment` or `refund`), amount\_cents, created\_at |&#34;
+c(K, t, &#34;fields&#34;)
+c(K, t, &#34;type values payment and refund&#34;)
+c(K, &#34;| Webhook | org, url, event types, secret |&#34;)
+
+S(&#34;Domain model and roles / Permissions&#34;)
+rows = [
+    (&#34;| View org, its events (including drafts) and orders | Yes | Yes | No (404) |&#34;, X),
+    (&#34;| Create, edit and publish events and ticket types | Yes | Yes | No |&#34;, X),
+    (&#34;| Cancel events | Yes | No | No |&#34;, X),
+    (&#34;| Check in tickets, view attendees, import and export CSV, upload covers | Yes | Yes | No |&#34;, X),
+    (&#34;| Issue refunds, view the ledger | Yes | No | No |&#34;, X),
+    (&#34;| Manage members and webhooks | Yes | No | No |&#34;, X),
+    (&#34;| View published events, buy tickets, join waitlists | Yes | Yes | Yes |&#34;, B),
+    (&#34;| View an order | Their own, plus all orders for org events | Same as owner | Their own only |&#34;, X),
+    (&#34;| Pay or cancel an order | Their own only | Their own only | Their own only |&#34;, X),
+]
+for r, k in rows:
+    for role in (&#34;owner&#34;, &#34;staff&#34;, &#34;attendee&#34;):
+        c(k, r, role)
+c(E, &#34;A member forbidden from an action in their own org gets 403 `forbidden`.&#34;)
+c(X, &#34;A non-member gets 404 for anything inside an org.&#34;)
+t = &#34;Owners and staff can see orders for their org&#39;s events, so paying or cancelling one that isn&#39;t theirs is a 403.&#34;
+c(E, t, &#34;pay another&#39;s order in own org&#34;)
+c(E, t, &#34;cancel another&#39;s order in own org&#34;)
+c(X, &#34;For anyone else it is a 404.&#34;)
+c(B, &#34;There is no way to delete an event.&#34;)
+
+# ---------------- Auth, orgs, members
+S(&#34;API: auth, orgs and members / routes&#34;)
+t = &#34;| `POST /api/auth/register` | Anyone | `email`, `password`, `name` | `201 {user, token}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(B, t, &#34;caller: no auth needed&#34;)
+t = &#34;| `POST /api/auth/login` | Anyone | `email`, `password` | `200 {user, token}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(B, t, &#34;caller: no auth needed&#34;)
+t = &#34;| `POST /api/auth/logout` | Authenticated | (none) | `204` |&#34;
+c(B, t, &#34;status&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/me` | Authenticated | (none) | `200 {user}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `POST /api/orgs` | Authenticated | `name`, `slug` | `201 {org}`, and the creator becomes owner |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(B, t, &#34;creator becomes owner&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/orgs` | Authenticated | (none) | `200` paginated list of orgs the caller belongs to, each with the caller&#39;s `role` |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(X, t, &#34;only orgs the caller belongs to&#34;)
+c(B, t, &#34;each with the caller&#39;s role&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/orgs/{orgId}` | Member | (none) | `200 {org}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: member&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/members` | Member | (none) | `200` paginated list of `{user, role}` |&#34;
+c(B, t, &#34;status and paginated list of user and role&#34;)
+c(X, t, &#34;caller: member&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/members` | Owner | `email`, `role` | `201 {user, role}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `PATCH /api/orgs/{orgId}/members/{userId}` | Owner | `role` | `200 {user, role}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `DELETE /api/orgs/{orgId}/members/{userId}` | Owner | (none) | `204` |&#34;
+c(B, t, &#34;status&#34;)
+c(X, t, &#34;caller: owner&#34;)
+
+S(&#34;API: auth, orgs and members / Rules&#34;)
+t = &#34;Passwords are 10 to 1,024 characters.&#34;
+c(E, t, &#34;minimum 10&#34;)
+c(E, t, &#34;maximum 1,024&#34;)
+c(X, &#34;Store them only as a slow salted hash (bcrypt, scrypt or argon2).&#34;)
+c(E, &#34;Duplicate email on register returns 409 `email_taken`.&#34;)
+t = &#34;Email comparison is case-insensitive.&#34;
+c(B, t, &#34;register duplicate check&#34;)
+c(B, t, &#34;login&#34;)
+c(X, &#34;Registration is allowed to reveal that an email is taken; login is not.&#34;)
+t = &#34;Login failure returns 401 `unauthenticated` with the same message whether the email exists or not.&#34;
+c(E, t, &#34;status and code&#34;)
+c(X, t, &#34;same message for unknown email and wrong password&#34;)
+t = &#34;Tokens expire after 24 hours.&#34;
+c(X, t, &#34;expired token rejected&#34;)
+c(X, t, &#34;lifetime 24 hours&#34;)
+c(X, &#34;After logout, that token is rejected with 401.&#34;)
+t = &#34;More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited` for that email until the window passes, even with the right password.&#34;
+c(X, t, &#34;429 rate_limited after threshold&#34;)
+c(X, t, &#34;threshold 10 failures&#34;)
+c(X, t, &#34;window 60 seconds&#34;)
+c(X, t, &#34;scoped to that email&#34;)
+c(X, t, &#34;even with the right password&#34;)
+c(X, t, &#34;lifted when the window passes&#34;)
+t = &#34;Slugs are lowercase letters, digits and hyphens, 3 to 40 characters, unique.&#34;
+c(E, t, &#34;character set&#34;)
+c(E, t, &#34;length 3 to 40&#34;)
+c(K, t, &#34;unique&#34;)
+c(E, &#34;A duplicate returns 409 `slug_taken`.&#34;)
+c(E, &#34;Adding a member requires an existing user with that email, otherwise 404.&#34;)
+c(E, &#34;Adding someone who is already a member returns 409 `already_member`, whatever the role.&#34;)
+t = &#34;`PATCH` or `DELETE` for a user who isn&#39;t a member returns 404.&#34;
+c(E, t, &#34;PATCH&#34;)
+c(E, t, &#34;DELETE&#34;)
+c(K, &#34;An org must always have at least one owner.&#34;)
+t = &#34;Removing or demoting the last owner returns 409 `last_owner`, also when two owners demote each other at the same moment.&#34;
+c(E, t, &#34;remove last owner&#34;)
+c(E, t, &#34;demote last owner&#34;)
+c(N, t, &#34;concurrent mutual demotion&#34;)
+t = &#34;`user` objects never include password hashes or tokens.&#34;
+c(X, t, &#34;no password hash&#34;)
+c(X, t, &#34;no tokens&#34;)
+
+# ---------------- Events and ticket types
+S(&#34;API: events and ticket types / routes&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events` | Owner, staff | `title`, `description`, `timezone`, `starts_at_local`, `ends_at_local` | `201 {event}` with status `draft` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;created with status draft&#34;)
+c(B, t, &#34;body fields&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/events` | Member | (none) | `200` paginated list, all statuses |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(B, t, &#34;all statuses included&#34;)
+c(X, t, &#34;caller: member&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/events/{eventId}` | Member | (none) | `200 {event, ticket_types}`, any status |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;any status&#34;)
+c(X, t, &#34;caller: member&#34;)
+t = &#34;| `PATCH /api/orgs/{orgId}/events/{eventId}` | Owner, staff | Any of the create fields | `200 {event}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;accepts any of the create fields&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events/{eventId}/publish` | Owner, staff | (none) | `200 {event}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events/{eventId}/cancel` | Owner | (none) | `200 {event}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events/{eventId}/ticket-types` | Owner, staff | `name`, `price_cents`, `quantity`, `max_per_order`, `sales_start`, `sales_end` | `201 {ticket_type}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}` | Owner, staff | Any of the create fields | `200 {ticket_type}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;accepts any of the create fields&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `GET /api/events` | Anyone, no auth | (none) | `200` paginated list of published events. `?org={slug}` limits it to one org; an unknown slug gives an empty list |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(B, t, &#34;published events only&#34;)
+c(B, t, &#34;caller: no auth needed&#34;)
+c(B, t, &#34;org slug filter&#34;)
+c(B, t, &#34;unknown slug gives empty list&#34;)
+t = &#34;| `GET /api/events/{eventId}` | Anyone, no auth | (none) | `200 {event, ticket_types}` for published events only |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;caller: no auth needed&#34;)
+c(B, t, &#34;published events only&#34;)
+
+S(&#34;API: events and ticket types / Time zones&#34;)
+c(B, &#34;`timezone` is an IANA name such as `America/Toronto`.&#34;)
+c(E, &#34;Unknown zones return 400 `validation_error`.&#34;)
+c(B, &#34;`starts_at_local` and `ends_at_local` are wall-clock times with no offset, like `2027-03-14T10:00`.&#34;)
+t = &#34;Responses include both the local times and `starts_at` and `ends_at` in UTC.&#34;
+c(B, t, &#34;local times in response&#34;)
+c(B, t, &#34;UTC starts_at and ends_at in response&#34;)
+t = &#34;A local time that doesn&#39;t exist because of a DST jump forward (for example `2027-03-14T02:30` in Toronto) returns 400 `invalid_local_time`.&#34;
+c(E, t, &#34;rule&#34;)
+c(E, t, &#34;example 2027-03-14T02:30 Toronto&#34;)
+c(B, &#34;A local time that occurs twice because of a DST fall back resolves to the **earlier** occurrence.&#34;)
+c(E, &#34;`ends_at` must be after `starts_at`, otherwise 400.&#34;)
+
+S(&#34;API: events and ticket types / Rules&#34;)
+t = &#34;`PATCH` changes only the fields sent.&#34;
+c(B, t, &#34;event&#34;)
+c(B, t, &#34;ticket type&#34;)
+c(E, &#34;An event can only be published if it has at least one ticket type, otherwise 409 `no_ticket_types`.&#34;)
+t = &#34;Publishing an event that is already published returns 200 and changes nothing.&#34;
+c(B, t, &#34;status 200&#34;)
+c(B, t, &#34;changes nothing&#34;)
+t = &#34;Editing, publishing or cancelling a cancelled event, or adding or editing its ticket types, returns 409 `event_cancelled`.&#34;
+c(E, t, &#34;edit event&#34;)
+c(E, t, &#34;publish event&#34;)
+c(E, t, &#34;cancel event again&#34;)
+c(E, t, &#34;add ticket type&#34;)
+c(E, t, &#34;edit ticket type&#34;)
+t = &#34;Draft and cancelled events return 404 on the public routes.&#34;
+c(X, t, &#34;draft&#34;)
+c(X, t, &#34;cancelled&#34;)
+t = &#34;`price_cents` is an integer from 0 to 100,000,000.&#34;
+c(E, t, &#34;integer&#34;)
+c(E, t, &#34;range 0 to 100,000,000&#34;)
+c(E, &#34;`quantity` is 1 to 1,000,000.&#34;)
+t = &#34;`max_per_order` is 1 to 1,000 and defaults to 10.&#34;
+c(E, t, &#34;range 1 to 1,000&#34;)
+c(B, t, &#34;default 10&#34;)
+c(B, &#34;`sales_start` and `sales_end` are UTC timestamps.&#34;)
+c(B, &#34;Either can be omitted.&#34;)
+c(B, &#34;Without `sales_end`, sales stay open until the event starts.&#34;)
+c(B, &#34;Sales always close when the event starts.&#34;)
+t = &#34;Ticket type responses include `remaining`: quantity minus tickets that are sold or held by pending orders.&#34;
+c(B, t, &#34;field present&#34;)
+c(B, t, &#34;sold tickets subtracted&#34;)
+c(B, t, &#34;held by pending orders subtracted&#34;)
+c(E, &#34;Lowering `quantity` below the number sold plus held returns 409 `quantity_below_sold`.&#34;)
+t = &#34;**Cancelling an event** voids every ticket that isn&#39;t already void (checked-in tickets included)&#34;
+c(B, t, &#34;valid tickets voided&#34;)
+c(B, t, &#34;checked-in tickets voided&#34;)
+t = &#34;refunds every one of them that was paid for (with ledger entries and `order.refunded` webhooks)&#34;
+c(B, t, &#34;paid tickets refunded&#34;)
+c(B, t, &#34;refund ledger entries&#34;)
+c(B, t, &#34;order.refunded webhooks&#34;)
+c(B, &#34;cancels pending orders&#34;)
+c(B, &#34;clears the waitlist&#34;)
+c(B, &#34;It then fires `event.cancelled`.&#34;)
+t = &#34;Drafts and events that have already started can be cancelled.&#34;
+c(B, t, &#34;draft&#34;)
+c(B, t, &#34;already started&#34;)
+c(B, &#34;Cancelling is permanent.&#34;)
+
+# ---------------- Orders and payments
+S(&#34;API: orders and payments&#34;)
+c(N, &#34;Overselling a ticket type even once is the most expensive bug in the scoring.&#34;)
+
+S(&#34;API: orders and payments / routes&#34;)
+t = &#34;| `POST /api/events/{eventId}/orders` | Authenticated | `items: [{ticket_type_id, quantity}]`, plus an `Idempotency-Key` header | `201 {order, tickets}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;items body shape&#34;)
+c(B, t, &#34;Idempotency-Key header&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `POST /api/orders/{orderId}/pay` | Order&#39;s buyer | `card_number` | `200 {order, tickets}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body field card_number&#34;)
+c(X, t, &#34;caller: order&#39;s buyer&#34;)
+t = &#34;| `POST /api/orders/{orderId}/cancel` | Order&#39;s buyer | (none) | `200 {order}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: order&#39;s buyer&#34;)
+t = &#34;| `GET /api/orders/{orderId}` | Buyer, or owner or staff of the event&#39;s org | (none) | `200 {order, tickets}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: buyer&#34;)
+c(X, t, &#34;caller: owner or staff of the event&#39;s org&#34;)
+t = &#34;| `GET /api/me/orders` | Authenticated | (none) | `200` paginated list of the caller&#39;s orders |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(X, t, &#34;only the caller&#39;s orders&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/me/tickets` | Authenticated | (none) | `200` paginated list of tickets whose `holder_email` is the caller&#39;s email |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(B, t, &#34;tickets whose holder_email is the caller&#39;s email&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/orders` | Owner, staff | (none) | `200` paginated list of orders for the org&#39;s events |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(B, t, &#34;orders for the org&#39;s events only&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+
+S(&#34;API: orders and payments / Order statuses&#34;)
+c(K, &#34;**Order statuses:** `pending`, `paid`, `cancelled`, `expired`, `partially_refunded`, `refunded`.&#34;)
+
+S(&#34;API: orders and payments / Creating an order&#34;)
+c(B, &#34;Orders are only allowed for published events.&#34;)
+t = &#34;A draft, cancelled or unknown event returns 404.&#34;
+c(E, t, &#34;draft&#34;)
+c(E, t, &#34;cancelled&#34;)
+c(E, t, &#34;unknown&#34;)
+c(B, &#34;Orders are all-or-nothing.&#34;)
+t = &#34;If any line can&#39;t be filled, nothing is held, and the response is 409 `sold_out`.&#34;
+c(E, t, &#34;409 sold_out&#34;)
+c(N, t, &#34;nothing is held&#34;)
+c(E, &#34;A ticket type that doesn&#39;t belong to this event returns 400 `validation_error`.&#34;)
+c(B, &#34;Lines for the same ticket type are added together.&#34;)
+c(E, &#34;If the total for a ticket type exceeds its `max_per_order`, the response is 400 `max_per_order_exceeded`.&#34;)
+t = &#34;Ordering outside the sales window, or after the event has started, returns 409 `sales_closed`.&#34;
+c(E, t, &#34;before sales_start&#34;)
+c(E, t, &#34;after sales_end&#34;)
+c(E, t, &#34;after the event has started&#34;)
+t = &#34;A successful order holds its inventory for `ORDER_HOLD_SECONDS` and returns `expires_at`.&#34;
+c(B, t, &#34;holds inventory for ORDER_HOLD_SECONDS&#34;)
+c(B, t, &#34;returns expires_at&#34;)
+t = &#34;If the order total is 0, it is created directly as `paid`, tickets are issued immediately, and no ledger entry is written.&#34;
+c(B, t, &#34;created as paid&#34;)
+c(B, t, &#34;tickets issued immediately&#34;)
+c(B, t, &#34;no ledger entry&#34;)
+
+S(&#34;API: orders and payments / Idempotency&#34;)
+t = &#34;`Idempotency-Key` is required, 1 to 255 printable ASCII characters, otherwise 400.&#34;
+c(E, t, &#34;missing key&#34;)
+c(E, t, &#34;length 1 to 255&#34;)
+c(E, t, &#34;printable ASCII only&#34;)
+t = &#34;Keys are scoped per user and remembered for at least 24 hours.&#34;
+c(B, t, &#34;scoped per user&#34;)
+c(B, t, &#34;remembered at least 24 hours&#34;)
+t = &#34;The same key with the same body returns the original response with the same status code, and creates nothing new.&#34;
+c(B, t, &#34;original response body&#34;)
+c(B, t, &#34;same status code&#34;)
+c(B, t, &#34;creates nothing new&#34;)
+t = &#34;Line order and how lines are split don&#39;t make a body different.&#34;
+c(B, t, &#34;line order&#34;)
+c(B, t, &#34;line splitting&#34;)
+c(E, &#34;The same key with a different body returns 409 `idempotency_conflict`.&#34;)
+c(B, &#34;A request that failed doesn&#39;t use up its key.&#34;)
+c(N, &#34;Concurrent requests with the same key must still produce exactly one order.&#34;)
+
+S(&#34;API: orders and payments / Mock payments&#34;)
+c(B, &#34;Card `4242424242424242` succeeds.&#34;)
+t = &#34;Card `4000000000000002` returns 402 `payment_declined`, and the order stays `pending`.&#34;
+c(E, t, &#34;402 payment_declined&#34;)
+c(B, t, &#34;order stays pending&#34;)
+c(E, &#34;Any other value returns 400 `invalid_card`.&#34;)
+c(E, &#34;Paying an order that is not `pending` returns 409 `invalid_order_state`.&#34;)
+t = &#34;Paying twice must never charge twice or issue tickets twice.&#34;
+c(N, t, &#34;never charge twice&#34;)
+c(N, t, &#34;never issue tickets twice&#34;)
+t = &#34;Never store or log the full card number.&#34;
+c(X, t, &#34;not stored&#34;)
+c(X, t, &#34;not logged&#34;)
+t = &#34;A successful payment writes one `payment` ledger entry for the order total and issues one ticket per unit bought.&#34;
+c(B, t, &#34;one payment ledger entry for the order total&#34;)
+c(B, t, &#34;one ticket per unit&#34;)
+
+S(&#34;API: orders and payments / Expiry and cancellation&#34;)
+t = &#34;Unpaid orders past `expires_at` become `expired`, and their inventory is released.&#34;
+c(B, t, &#34;status expired&#34;)
+c(B, t, &#34;inventory released&#34;)
+t = &#34;Paying or cancelling after `expires_at` returns 409 `invalid_order_state`, even if the order still shows `pending` a moment later.&#34;
+c(E, t, &#34;pay&#34;)
+c(E, t, &#34;cancel&#34;)
+c(B, &#34;Cancelling a pending order releases its inventory immediately.&#34;)
+c(E, &#34;Cancelling an order that isn&#39;t `pending` returns 409 `invalid_order_state`.&#34;)
+c(B, &#34;Released inventory goes to the waitlist first (see Waitlist).&#34;)
+
+S(&#34;API: orders and payments / Tickets&#34;)
+t = &#34;Each ticket has a `code` with at least 128 bits of randomness.&#34;
+c(X, t, &#34;code field present&#34;)
+c(X, t, &#34;at least 128 bits of randomness&#34;)
+c(X, &#34;Codes must not be guessable or sequential.&#34;)
+c(B, &#34;A ticket&#39;s `holder_email` defaults to the buyer&#39;s email.&#34;)
+
+# ---------------- Refunds, ledger, waitlist
+S(&#34;API: refunds, ledger and waitlist / routes&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/orders/{orderId}/refunds` | Owner | `ticket_ids: [...]`, plus an `Idempotency-Key` header | `201 {refund, order}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;ticket_ids body&#34;)
+c(B, t, &#34;Idempotency-Key header&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/ledger` | Owner | (none) | `200 {items, next_cursor, summary}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `POST /api/events/{eventId}/ticket-types/{ttId}/waitlist` | Authenticated | (none) | `201 {position}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `DELETE /api/events/{eventId}/ticket-types/{ttId}/waitlist` | Authenticated | (none) | `204` |&#34;
+c(B, t, &#34;status&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+t = &#34;| `GET /api/events/{eventId}/ticket-types/{ttId}/waitlist/me` | Authenticated | (none) | `200 {position}`, or 404 if not on the list |&#34;
+c(B, t, &#34;status and body&#34;)
+c(E, t, &#34;404 if not on the list&#34;)
+c(X, t, &#34;caller: authenticated&#34;)
+
+S(&#34;API: refunds, ledger and waitlist / Refunds&#34;)
+c(B, &#34;Only orders that are `paid` or `partially_refunded` can be refunded.&#34;)
+c(E, &#34;Others return 409 `invalid_order_state`.&#34;)
+c(B, &#34;A refund covers specific tickets.&#34;)
+c(B, &#34;The amount is the sum of those tickets&#39; prices.&#34;)
+t = &#34;Refunded tickets become `void`, and their inventory is released.&#34;
+c(B, t, &#34;tickets void&#34;)
+c(B, t, &#34;inventory released&#34;)
+t = &#34;The order becomes `refunded` when all its tickets are void, otherwise `partially_refunded`.&#34;
+c(B, t, &#34;refunded&#34;)
+c(B, t, &#34;partially_refunded&#34;)
+c(E, &#34;A ticket from another order returns 400.&#34;)
+c(E, &#34;A ticket that is already void returns 409 `already_refunded`.&#34;)
+c(E, &#34;A checked-in ticket returns 409 `ticket_checked_in`.&#34;)
+c(B, &#34;If any ticket fails, nothing is refunded.&#34;)
+c(N, &#34;Refunds are idempotent in the same way as orders: the same key never refunds twice.&#34;)
+t = &#34;Each refund writes one `refund` ledger entry and fires `order.refunded`.&#34;
+c(B, t, &#34;one refund ledger entry&#34;)
+c(B, t, &#34;fires order.refunded&#34;)
+
+S(&#34;API: refunds, ledger and waitlist / Ledger&#34;)
+t = &#34;The ledger is a paginated list of entries, plus a `summary` that always covers the whole org, whatever page is returned.&#34;
+c(B, t, &#34;paginated entries&#34;)
+c(B, t, &#34;summary covers whole org on every page&#34;)
+c(K, &#34;Ledger entries are append-only.&#34;)
+c(K, &#34;Nothing ever updates or deletes one.&#34;)
+c(B, &#34;`summary` is `{gross_cents, refunded_cents, net_cents}`.&#34;)
+c(B, &#34;`gross_cents` is the sum of all `payment` entries&#34;)
+c(B, &#34;`refunded_cents` is the sum of all `refund` entries&#34;)
+c(B, &#34;`net_cents = gross_cents - refunded_cents`&#34;)
+c(N, &#34;At any moment, `gross_cents` equals the total of every order that was ever paid, whatever its status now&#34;)
+c(N, &#34;`refunded_cents` equals the total price of every ticket voided by a refund or an event cancellation&#34;)
+c(N, &#34;The tests check this after concurrent buying and refunding.&#34;)
+
+S(&#34;API: refunds, ledger and waitlist / Waitlist&#34;)
+t = &#34;Joining needs a published event that hasn&#39;t started (otherwise 404 or 409 `sales_closed`)&#34;
+c(E, t, &#34;unpublished event 404&#34;)
+c(E, t, &#34;started event 409 sales_closed&#34;)
+c(E, &#34;a ticket type whose `remaining` is 0 (otherwise 409 `not_sold_out`)&#34;)
+c(E, &#34;Joining twice returns 409 `already_on_waitlist`.&#34;)
+t = &#34;Positions start at 1 and are first come, first served.&#34;
+c(B, t, &#34;start at 1&#34;)
+c(B, t, &#34;first come, first served&#34;)
+t = &#34;When someone leaves or is promoted, everyone behind them moves up.&#34;
+c(B, t, &#34;after leave&#34;)
+c(B, t, &#34;after promotion&#34;)
+c(E, &#34;Leaving without being on the list returns 404.&#34;)
+t = &#34;When inventory is released (cancel, expiry, refund), the first person in line automatically gets a `pending` order for 1 ticket, holding it for `ORDER_HOLD_SECONDS`.&#34;
+c(B, t, &#34;on order cancel&#34;)
+c(B, t, &#34;on order expiry&#34;)
+c(B, t, &#34;on refund&#34;)
+c(B, t, &#34;pending order for 1 ticket to first in line&#34;)
+c(B, t, &#34;hold ORDER_HOLD_SECONDS&#34;)
+t = &#34;They are removed from the waitlist, and a `waitlist.promoted` webhook fires.&#34;
+c(B, t, &#34;removed from waitlist&#34;)
+c(B, t, &#34;waitlist.promoted fires&#34;)
+c(B, &#34;If the ticket type&#39;s price is 0, the order is `paid` instead, as for any free order.&#34;)
+c(B, &#34;Each released unit promotes one person.&#34;)
+t = &#34;If a promoted order expires or is cancelled, the next person in line is promoted.&#34;
+c(B, t, &#34;promoted order expires&#34;)
+c(B, t, &#34;promoted order cancelled&#34;)
+c(B, &#34;Released inventory goes back on public sale only when the waitlist is empty.&#34;)
+
+# ---------------- Check-in, attendees, CSV, covers
+S(&#34;API: check-in, attendees, CSV and cover images / routes&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events/{eventId}/check-in` | Owner, staff | `code` | `200 {ticket}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body field code&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | (none) | `200` paginated list of tickets with holder and status; supports `?q=` to search by name or email |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(B, t, &#34;tickets with holder and status&#34;)
+c(B, t, &#34;q search parameter&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/events/{eventId}/attendees/import` | Owner, staff | `multipart/form-data` with a `file` field | `200 {imported, errors}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;multipart file field&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/events/{eventId}/attendees.csv` | Owner, staff | (none) | `200 text/csv` |&#34;
+c(B, t, &#34;status and text/csv content type&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `PUT /api/orgs/{orgId}/events/{eventId}/cover` | Owner, staff | `multipart/form-data` with a `file` field | `200 {cover_url}` |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;multipart file field&#34;)
+c(X, t, &#34;caller: owner or staff&#34;)
+t = &#34;| `GET /api/events/{eventId}/cover` | Anyone, for published events | (none) | `200` image bytes |&#34;
+c(B, t, &#34;status and image bytes&#34;)
+c(B, t, &#34;caller: no auth needed&#34;)
+c(X, t, &#34;published events only&#34;)
+
+S(&#34;API: check-in, attendees, CSV and cover images / Check-in&#34;)
+t = &#34;A valid ticket for this event becomes `checked_in` with a `checked_in_at` timestamp.&#34;
+c(B, t, &#34;status checked_in&#34;)
+c(B, t, &#34;checked_in_at timestamp&#34;)
+c(E, &#34;A second check-in returns 409 `already_checked_in`.&#34;)
+c(N, &#34;If two scanners submit the same code at the same moment, exactly one gets 200.&#34;)
+c(E, &#34;A void ticket returns 409 `ticket_void`.&#34;)
+t = &#34;An unknown code, or a ticket for a different event, returns 404.&#34;
+c(E, t, &#34;unknown code&#34;)
+c(E, t, &#34;ticket for a different event&#34;)
+
+S(&#34;API: check-in, attendees, CSV and cover images / Attendees&#34;)
+t = &#34;`?q=` matches a case-insensitive substring of the holder&#39;s name or email.&#34;
+c(B, t, &#34;name substring&#34;)
+c(B, t, &#34;email substring&#34;)
+c(B, t, &#34;case-insensitive&#34;)
+t = &#34;`%` and `_` are matched literally.&#34;
+c(X, t, &#34;percent literal&#34;)
+c(X, t, &#34;underscore literal&#34;)
+
+S(&#34;API: check-in, attendees, CSV and cover images / CSV import&#34;)
+t = &#34;Columns are `email`, `name`, `ticket_type`, with a header row.&#34;
+c(B, t, &#34;column names&#34;)
+c(B, t, &#34;header row&#34;)
+c(B, &#34;`ticket_type` is a ticket type name for this event.&#34;)
+c(B, &#34;The file is UTF-8.&#34;)
+t = &#34;Each valid row issues one complimentary ticket (price 0, no order, no ledger entry) with that holder.&#34;
+c(B, t, &#34;one ticket per valid row&#34;)
+c(B, t, &#34;price 0&#34;)
+c(B, t, &#34;no order&#34;)
+c(B, t, &#34;no ledger entry&#34;)
+c(B, t, &#34;holder from the row&#34;)
+t = &#34;Invalid rows are skipped and reported as `errors: [{row, reason}]`, where `row` counts data rows from 1.&#34;
+c(B, t, &#34;invalid rows skipped&#34;)
+c(B, t, &#34;errors shape row and reason&#34;)
+c(B, t, &#34;row counts data rows from 1&#34;)
+c(B, &#34;Valid rows are still imported.&#34;)
+t = &#34;If the valid rows need more tickets than `remaining` for any ticket type, the whole import is rejected with 409 `sold_out` and nothing is created.&#34;
+c(E, t, &#34;409 sold_out&#34;)
+c(B, t, &#34;nothing created&#34;)
+t = &#34;A file over 1 MB (1,048,576 bytes) or with more than 1,000 data rows returns 413 `payload_too_large`.&#34;
+c(E, t, &#34;size limit 1,048,576 bytes&#34;)
+c(E, t, &#34;row limit 1,000 data rows&#34;)
+
+S(&#34;API: check-in, attendees, CSV and cover images / CSV export&#34;)
+c(B, &#34;Columns are `ticket_id`, `email`, `name`, `ticket_type`, `status`, `checked_in_at`&#34;)
+c(B, &#34;with every ticket of the event in every status&#34;)
+c(X, &#34;The file must be safe to open in Excel or Google Sheets, whatever attendees typed as their name.&#34;)
+
+S(&#34;API: check-in, attendees, CSV and cover images / Cover images&#34;)
+t = &#34;PNG and JPEG only, detected from the file contents, not the filename or `Content-Type`.&#34;
+c(B, t, &#34;PNG accepted&#34;)
+c(B, t, &#34;JPEG accepted&#34;)
+c(X, t, &#34;filename ignored&#34;)
+c(X, t, &#34;Content-Type ignored&#34;)
+c(E, &#34;Anything else returns 400 `unsupported_media_type`.&#34;)
+c(E, &#34;A file over 5 MB (5,242,880 bytes) returns 413 `payload_too_large`.&#34;)
+c(B, &#34;Served with the correct `Content-Type`.&#34;)
+c(B, &#34;A new upload replaces the old one.&#34;)
+t = &#34;Event objects include `cover_url`, which is null when there is no cover.&#34;
+c(B, t, &#34;field present&#34;)
+c(B, t, &#34;null without cover&#34;)
+
+# ---------------- Webhooks
+S(&#34;Webhooks / routes&#34;)
+t = &#34;| `POST /api/orgs/{orgId}/webhooks` | Owner | `url`, `events: [...]` | `201 {webhook, secret}`. The secret is shown only here. |&#34;
+c(B, t, &#34;status and body&#34;)
+c(B, t, &#34;body fields&#34;)
+c(X, t, &#34;secret shown only here&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/webhooks` | Owner | (none) | `200` paginated list, without secrets |&#34;
+c(B, t, &#34;status and paginated list&#34;)
+c(X, t, &#34;without secrets&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `DELETE /api/orgs/{orgId}/webhooks/{webhookId}` | Owner | (none) | `204` |&#34;
+c(B, t, &#34;status&#34;)
+c(X, t, &#34;caller: owner&#34;)
+t = &#34;| `GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries` | Owner | (none) | `200` paginated list of attempts, each with `status_code` (null if there was no response) and `created_at` |&#34;
+c(B, t, &#34;status and paginated list of attempts&#34;)
+c(B, t, &#34;status_code field&#34;)
+c(B, t, &#34;status_code null without response&#34;)
+c(B, t, &#34;created_at field&#34;)
+c(X, t, &#34;caller: owner&#34;)
+
+S(&#34;Webhooks / Event types&#34;)
+t = &#34;**Event types:** `order.paid`, `order.refunded`, `ticket.checked_in`, `waitlist.promoted`, `event.cancelled`.&#34;
+c(B, t, &#34;order.paid on payment&#34;)
+c(B, t, &#34;order.refunded&#34;)
+c(B, t, &#34;ticket.checked_in on check-in&#34;)
+c(B, t, &#34;waitlist.promoted&#34;)
+c(B, t, &#34;event.cancelled&#34;)
+
+S(&#34;Webhooks / Delivery&#34;)
+t = &#39;Delivered as `POST` with a JSON body: `{&#34;id&#34;, &#34;type&#34;, &#34;created_at&#34;, &#34;data&#34;}`.&#39;
+c(B, t, &#34;method POST&#34;)
+c(B, t, &#34;JSON body fields&#34;)
+t = &#34;`id` is unique per event and is the same on every retry.&#34;
+c(B, t, &#34;unique per event&#34;)
+c(B, t, &#34;same on every retry&#34;)
+c(B, &#39;holds the objects the API returns for that resource, such as `{&#34;order&#34;: {...}}`.&#39;)
+c(X, &#34;Ticket codes are never sent in webhooks.&#34;)
+t = &#39;Headers: `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=&lt;hex&gt;`, where the hex is HMAC-SHA256 of `timestamp + &#34;.&#34; + raw_body`, keyed with the webhook secret.&#39;
+c(X, t, &#34;timestamp header in Unix seconds&#34;)
+c(X, t, &#34;signature header format&#34;)
+c(X, t, &#34;HMAC-SHA256 of timestamp.raw_body with the secret&#34;)
+c(N, &#34;Delivery is asynchronous.&#34;)
+t = &#34;It must never slow down or fail the API request that triggered it.&#34;
+c(N, t, &#34;never slows the request&#34;)
+c(N, t, &#34;never fails the request&#34;)
+t = &#34;Any non-2xx response, a redirect, or no response within 5 seconds is a failure.&#34;
+c(B, t, &#34;non-2xx is failure&#34;)
+c(B, t, &#34;redirect is failure&#34;)
+c(B, t, &#34;timeout 5 seconds&#34;)
+c(X, &#34;Redirects are never followed.&#34;)
+t = &#34;Retry up to 5 attempts in total, waiting `WEBHOOK_RETRY_BASE_SECONDS × 2^(attempt − 1)` after each failed attempt.&#34;
+c(B, t, &#34;at most 5 attempts&#34;)
+c(B, t, &#34;backoff schedule&#34;)
+t = &#34;Every triggering action produces exactly one logical delivery per subscribed webhook, even under concurrency and across a restart of the app.&#34;
+c(B, t, &#34;exactly one delivery&#34;)
+c(B, t, &#34;only subscribed webhooks&#34;)
+c(N, t, &#34;under concurrency&#34;)
+c(N, t, &#34;across a restart&#34;)
+
+S(&#34;Webhooks / URL rules&#34;)
+c(X, &#34;Only `http` and `https` URLs are accepted.&#34;)
+t = &#34;URLs whose host resolves to any loopback, private, link-local or cloud metadata address are rejected with 400, both when registering and at delivery time.&#34;
+c(X, t, &#34;loopback&#34;)
+c(X, t, &#34;private&#34;)
+c(X, t, &#34;link-local&#34;)
+c(X, t, &#34;cloud metadata&#34;)
+c(X, t, &#34;at registration&#34;)
+c(X, t, &#34;at delivery time&#34;)
+t = &#34;The one exception is hostnames listed in `WEBHOOK_ALLOWED_HOSTS`, matched exactly and ignoring case.&#34;
+c(X, t, &#34;allowed hosts exempt&#34;)
+c(X, t, &#34;matched exactly&#34;)
+c(X, t, &#34;ignoring case&#34;)
+
+# ---------------- Non-functional
+S(&#34;Non-functional requirements and scoring / Requirements&#34;)
+t = &#34;Under 50 concurrent clients, p95 latency stays under 500 ms on reads and order creation.&#34;
+c(N, t, &#34;reads&#34;)
+c(N, t, &#34;order creation&#34;)
+c(N, t, &#34;concurrency 50 clients&#34;)
+c(N, t, &#34;p95 500 ms&#34;)
+c(N, &#34;It is measured on an org with 100 events, 10,000 tickets and 5,000 ledger entries&#34;)
+t = &#34;the public event list and detail, order detail, the org&#39;s order list, the attendee list, the ledger, and order creation&#34;
+for a in [&#34;public event list&#34;, &#34;public event detail&#34;, &#34;order detail&#34;, &#34;org order list&#34;, &#34;attendee list&#34;, &#34;ledger&#34;, &#34;order creation&#34;]:
+    c(N, t, a)
+c(N, &#34;List routes are called with their default `limit`.&#34;)
+t = &#34;No secrets (passwords, tokens, webhook secrets, card numbers) appear in logs or API responses where they don&#39;t belong.&#34;
+c(X, t, &#34;passwords&#34;)
+c(X, t, &#34;tokens&#34;)
+c(X, t, &#34;webhook secrets&#34;)
+c(X, t, &#34;card numbers&#34;)
+c(X, t, &#34;logs&#34;)
+c(X, &#34;No hardcoded credentials in the repo.&#34;)
+c(O, &#34;Config comes from environment variables in `docker-compose.yml`.&#34;)
+t = &#34;The app must survive malformed input (bad JSON, wrong types, huge strings, unexpected fields) with a 4xx, never a 500 or a crash.&#34;
+c(X, t, &#34;bad JSON&#34;)
+c(X, t, &#34;wrong types&#34;)
+c(X, t, &#34;huge strings&#34;)
+c(X, t, &#34;unexpected fields&#34;)
+
+out = []
+for i, d in enumerate(CL, 1):
+    o = {&#34;id&#34;: f&#34;C-{i:03d}&#34;, &#34;section&#34;: d[&#34;section&#34;], &#34;text&#34;: d[&#34;text&#34;]}
+    if &#34;aspect&#34; in d:
+        o[&#34;aspect&#34;] = d[&#34;aspect&#34;]
+    o.update({&#34;kind&#34;: d[&#34;kind&#34;], &#34;status&#34;: &#34;active&#34;, &#34;since&#34;: 1})
+    out.append(o)
+doc = {&#34;spec_version&#34;: 1, &#34;uncovered_at_most&#34;: len(out), &#34;retired_tags_at_most&#34;: 0, &#34;clauses&#34;: out}
+with open(OUT, &#34;w&#34;, encoding=&#34;utf-8&#34;) as f:
+    json.dump(doc, f, indent=2, ensure_ascii=False)
+    f.write(&#34;\n&#34;)
+print(len(out))
+</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-16-54-519Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-16-54-519Z" class="timestamp-link"><time datetime="2026-12-05T16:16:54.519Z" data-timestamp="2026-12-05T16:16:54.519Z">2026-12-05T16:16:54.519Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>File created successfully at: /private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py (file state is current in your context — no need to Read it back)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-16-57-334Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-16-57-334Z" class="timestamp-link"><time datetime="2026-12-05T16:16:57.334Z" data-timestamp="2026-12-05T16:16:57.334Z">2026-12-05T16:16:57.334Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm adding a "<code>data</code>" prefix to the webhook description so it reads "<code>data</code> holds the objects the API returns for that resource, such as <code>{"order": {...}}</code>," which is clearer than the bare phrase. I'm also checking the route note about an unknown slug returning an empty list, and the caller needing no auth there is fine as it stands.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-16-58-001Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-16-58-001Z" class="timestamp-link"><time datetime="2026-12-05T16:16:58.001Z" data-timestamp="2026-12-05T16:16:58.001Z">2026-12-05T16:16:58.001Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KFqu5hnZFGpRLGdTpvBQ7U">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Generate ledger and run both checks</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd /private/tmp/claude-501/s/667824876191/scratchpad &amp;&amp; sed -i &#39;&#39; &#34;s/c(B, &#39;holds the objects/c(B, &#39;\`data\` holds the objects/&#34; gen_clauses.py &amp;&amp; grep -n &#34;holds the objects&#34; gen_clauses.py &amp;&amp; cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 /private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py docs/spec/clauses.json &amp;&amp; python3 scripts/quote_check.py; python3 scripts/trace_check.py</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-16-58-273Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-16-58-273Z" class="timestamp-link"><time datetime="2026-12-05T16:16:58.273Z" data-timestamp="2026-12-05T16:16:58.273Z">2026-12-05T16:16:58.273Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>704:c(B, &#x27;`data` holds the objects the API returns for that resource, such as `{&quot;order&quot;: {...}}`.&#x27;)
+556
+quotes checked=556 errors=0
+clauses active=556 tested=0 passing=n/a failing=0
+[This command modified 1 file you&#x27;ve previously read: ../../../../../private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py. Call Read before editing.]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-01-095Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-01-095Z" class="timestamp-link"><time datetime="2026-12-05T16:17:01.095Z" data-timestamp="2026-12-05T16:17:01.095Z">2026-12-05T16:17:01.095Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>The clause count is 556, above the 250 to 350 I expected, but the guidance favors erring on the side of more, so both checks pass. Next I'm going through the spec line by line to find any testable sentences that no clause covers, matching each sentence or row against the clause text with a quick script.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-01-096Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-01-096Z" class="timestamp-link"><time datetime="2026-12-05T16:17:01.096Z" data-timestamp="2026-12-05T16:17:01.096Z">2026-12-05T16:17:01.096Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Both checks pass. Now a mechanical completeness pass: list spec sentences and table rows that no clause text overlaps.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-03-462Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-03-462Z" class="timestamp-link"><time datetime="2026-12-05T16:17:03.462Z" data-timestamp="2026-12-05T16:17:03.462Z">2026-12-05T16:17:03.462Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017qLGfTeqVK2q5ispQpprxG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Find spec sentences no clause quotes</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+import json,re
+spec=open(&#34;docs/spec/SPEC.md&#34;).read()
+cl=[re.sub(r&#34;\s+&#34;,&#34; &#34;,c[&#34;text&#34;]).strip() for c in json.load(open(&#34;docs/spec/clauses.json&#34;))[&#34;clauses&#34;]]
+for ln,line in enumerate(spec.splitlines(),1):
+    l=line.strip()
+    if not l or l.startswith(&#34;#&#34;) or l.startswith(&#34;| ---&#34;) or l.startswith(&#34;```&#34;): continue
+    l=re.sub(r&#34;^(- |\d+\. )&#34;,&#34;&#34;,l)
+    parts=[l] if l.startswith(&#34;|&#34;) else re.split(r&#34;(?&lt;=[.;])\s+(?=[A-Z`*])&#34;,l)
+    for p in parts:
+        p=p.strip()
+        if not p: continue
+        if not any(t in p or p in t for t in cl):
+            print(ln,&#34;|&#34;,p[:160])
+EOF</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-03-623Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-03-623Z" class="timestamp-link"><time datetime="2026-12-05T16:17:03.623Z" data-timestamp="2026-12-05T16:17:03.623Z">2026-12-05T16:17:03.623Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>3 | Dec 5, 2026 · @Pierre
+7 | You are building **Gatehouse**, the backend API for a multi-tenant event ticketing platform.
+7 | Organizations create events and sell tickets, attendees buy them, and staff check people in at the door.
+7 | There is no frontend: the API is what gets tested and scored.
+9 | **Time:** 10:45 AM to 7:00 PM ET on Saturday, December 5, 2026.
+9 | This spec is released at 10:45 AM.
+9 | Commits pushed after 7:00 PM are ignored.
+11 | **Rules**
+13 | Solo only.
+14 | Any language, framework, database and coding agent is allowed.
+15 | Harnesses built in advance are allowed: agent configs, CLAUDE.md files, skills, prompts, and general-purpose tools and test helpers that aren&#x27;t written for this
+16 | Everything specific to Gatehouse must be written during the event.
+16 | That includes app code, project skeletons, Dockerfiles, migrations and tests.
+16 | The repo&#x27;s first commit must be after 10:45 AM.
+16 | We compare commit dates with GitHub&#x27;s push times.
+17 | The spec will change during the event.
+17 | Addenda will be released partway through, and they are part of the scored spec.
+18 | The hidden tests only check behaviour this spec and its addenda define.
+20 | **Submission**
+22 | A **public** GitHub repo.
+22 | Email its link to **pierresarrailh@gmail.com** before 7:00 PM, with your name in the subject line.
+22 | Make sure the repo is public before you send it: we can&#x27;t score a repo we can&#x27;t open.
+23 | If it doesn&#x27;t start, it can&#x27;t be scored.
+30 | The hidden test suite talks to your app only through this contract.
+30 | Breaking it means failing tests, even if the feature works.
+42 | | Variable | Default | Meaning |
+54 | | Status | When |
+69 | Each rule below names the code it uses.
+71 | | Status | Codes |
+90 | | Entity | Key fields |
+103 | **Permissions**
+105 | | Action | Owner | Staff | Attendee |
+121 | Cancel it instead.
+125 | | Method and path | Who | Body | Success |
+139 | **Rules**
+153 | | Method and path | Who | Body | Success |
+166 | **Time zones**
+175 | **Rules**
+189 | The tests hammer this part with concurrent requests.
+191 | | Method and path | Who | Body | Success |
+203 | **Creating an order**
+213 | **Idempotency**
+221 | **Mock payments**
+225 | Orders may store `card_last4`.
+228 | **Expiry and cancellation**
+234 | **Tickets**
+241 | | Method and path | Who | Body | Success |
+249 | **Refunds**
+259 | **Ledger**
+266 | **Waitlist**
+276 | | Method and path | Who | Body | Success |
+285 | **Check-in**
+291 | **Attendees**
+295 | **CSV import**
+303 | **CSV export**
+308 | **Cover images**
+317 | | Method and path | Who | Body | Success |
+326 | **Delivery**
+335 | **URL rules**
+339 | The test suite sets this to point at its own receiver.
+343 | **Requirements**
+350 | **Scoring** (out of 100)
+352 | | Category | Points | How it&#x27;s measured |
+354 | | Hidden test suite | 40 | Percentage of functional tests passed, including the addenda |
+355 | | Security | 25 | Starts at 25. Each distinct vulnerability found by automated attacks and agent-driven review deducts points by severity: critical 8, high 4, m
+356 | | Correctness under load | 15 | Concurrency tests: overselling, double payment, double check-in, ledger balance |
+357 | | Architecture and documentation | 10 | Judges review structure, readability, your own tests, README, HARNESS.md and DECISIONS.md |
+358 | | Speed | 10 | Earlier final commits score higher. Only awarded if you pass at least 80% of the hidden tests. |
+360 | Ties are broken by security score.
+360 | Results are announced within a week of the event.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-18-946Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-18-946Z" class="timestamp-link"><time datetime="2026-12-05T16:17:18.946Z" data-timestamp="2026-12-05T16:17:18.946Z">2026-12-05T16:17:18.946Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm weighing whether to add a constraint about the card_last4 field, and I'm leaning toward a single clause saying that if it's present, it holds only the last four digits. The cancel point is already covered, and the line about startup is not worth including.</p>
+<p>I'm going through the remaining candidates, and most of them are already covered or not worth adding. The concurrency line is handled by the overselling clause, and the scoring rows and the test-suite remark don't need their own constraint. I'm also checking the quantity bounds against the price field to see whether quantity needs an integer clause as well.</p>
+<p>I'm checking a few multi-part clauses for atomicity, such as the <code>GET /api/me</code> row, where the status and the body belong to one test. The sales-window and per-order limit points are already handled, so I'm moving on to the ID ordering and where the card field clause goes.</p>
+<p>I'm checking whether "Codes must not be guessable or sequential" is really two separate constraints, one for not sequential and one for not guessable, so each can be tested on its own.</p>
+<p>I'm going to add the card_last4 clause and split the code constraint, so I'll edit the generator and the codes line next.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-18-956Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-18-956Z" class="timestamp-link"><time datetime="2026-12-05T16:17:18.956Z" data-timestamp="2026-12-05T16:17:18.956Z">2026-12-05T16:17:18.956Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Two additions from the pass need checking against the requirement: <code>card_last4</code> is optional but testable, and the "not guessable or sequential" requirement gets split. I'll keep those two points and work on the rest next.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-20-711Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-20-711Z" class="timestamp-link"><time datetime="2026-12-05T16:17:20.711Z" data-timestamp="2026-12-05T16:17:20.711Z">2026-12-05T16:17:20.711Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011XfcoHFQgbtPccRPnFv5kZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Add two clauses, regenerate, rerun checks</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd /private/tmp/claude-501/s/667824876191/scratchpad &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+p=&#34;gen_clauses.py&#34;
+s=open(p).read()
+a=&#39;c(X, t, &#34;not logged&#34;)\n&#39;
+assert s.count(a)==1
+s=s.replace(a, a+&#39;c(X, &#34;Orders may store `card_last4`.&#34;, &#34;only the last four digits if stored&#34;)\n&#39;)
+b=&#39;c(X, &#34;Codes must not be guessable or sequential.&#34;)\n&#39;
+assert s.count(b)==1
+s=s.replace(b,&#39;t = &#34;Codes must not be guessable or sequential.&#34;\nc(X, t, &#34;not guessable&#34;)\nc(X, t, &#34;not sequential&#34;)\n&#39;)
+open(p,&#34;w&#34;).write(s)
+EOF
+cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 /private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py docs/spec/clauses.json &amp;&amp; python3 scripts/quote_check.py; python3 scripts/trace_check.py; echo exit=$?; git status --short</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-20-992Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-20-992Z" class="timestamp-link"><time datetime="2026-12-05T16:17:20.992Z" data-timestamp="2026-12-05T16:17:20.992Z">2026-12-05T16:17:20.992Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>558
+quotes checked=558 errors=0
+clauses active=558 tested=0 passing=n/a failing=0
+exit=0
+?? docs/spec/clauses.json
+?? eslint.config.js
+?? package-lock.json
+?? package.json
+?? tsconfig.json</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-23-209Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-23-209Z" class="timestamp-link"><time datetime="2026-12-05T16:17:23.209Z" data-timestamp="2026-12-05T16:17:23.209Z">2026-12-05T16:17:23.209Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>Other untracked files, like the eslint config, aren't mine; they're probably from the lead session, so I'll note that and leave them alone. Next I'm doing a quick sanity check on the kind distribution and looking at a sample of the JSON.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-23-599Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-23-599Z" class="timestamp-link"><time datetime="2026-12-05T16:17:23.599Z" data-timestamp="2026-12-05T16:17:23.599Z">2026-12-05T16:17:23.599Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JBaY5GYNZrhcYnxsrWwDvQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Sanity check ledger shape and kinds</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 -c &#34;
+import json,collections
+d=json.load(open(&#39;docs/spec/clauses.json&#39;))
+print(d[&#39;uncovered_at_most&#39;], collections.Counter(c[&#39;kind&#39;] for c in d[&#39;clauses&#39;]))
+print(json.dumps(d[&#39;clauses&#39;][0]))&#34; &amp;&amp; head -c 400 docs/spec/clauses.json</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-23-706Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-23-706Z" class="timestamp-link"><time datetime="2026-12-05T16:17:23.706Z" data-timestamp="2026-12-05T16:17:23.706Z">2026-12-05T16:17:23.706Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>558 Counter({&#x27;behavior&#x27;: 233, &#x27;security&#x27;: 126, &#x27;error&#x27;: 119, &#x27;nonfunctional&#x27;: 29, &#x27;constraint&#x27;: 27, &#x27;ops&#x27;: 24})
+{&quot;id&quot;: &quot;C-001&quot;, &quot;section&quot;: &quot;Overview / Rules&quot;, &quot;text&quot;: &quot;Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`.&quot;, &quot;kind&quot;: &quot;ops&quot;, &quot;status&quot;: &quot;active&quot;, &quot;since&quot;: 1}
+{
+  &quot;spec_version&quot;: 1,
+  &quot;uncovered_at_most&quot;: 558,
+  &quot;retired_tags_at_most&quot;: 0,
+  &quot;clauses&quot;: [
+    {
+      &quot;id&quot;: &quot;C-001&quot;,
+      &quot;section&quot;: &quot;Overview / Rules&quot;,
+      &quot;text&quot;: &quot;Where this spec is silent, make a reasonable decision and write it down in `DECISIONS.md`.&quot;,
+      &quot;kind&quot;: &quot;ops&quot;,
+      &quot;status&quot;: &quot;active&quot;,
+      &quot;since&quot;: 1
+    },
+    {
+      &quot;id&quot;: &quot;C-002&quot;,
+      &quot;section&quot;: &quot;Overview / Submis</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-25-290Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-25-290Z" class="timestamp-link"><time datetime="2026-12-05T16:17:25.290Z" data-timestamp="2026-12-05T16:17:25.290Z">2026-12-05T16:17:25.290Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>I'm collecting the clause ids for the ambiguities by searching for them.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-25-291Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-25-291Z" class="timestamp-link"><time datetime="2026-12-05T16:17:25.291Z" data-timestamp="2026-12-05T16:17:25.291Z">2026-12-05T16:17:25.291Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now pulling ids for the ambiguous clauses.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-28-389Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-28-389Z" class="timestamp-link"><time datetime="2026-12-05T16:17:28.389Z" data-timestamp="2026-12-05T16:17:28.389Z">2026-12-05T16:17:28.389Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01HyQEe9oCHCwQPejHtxDeQc">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Look up clause ids for ambiguity list</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 -c &#34;
+import json
+d=json.load(open(&#39;docs/spec/clauses.json&#39;))[&#39;clauses&#39;]
+keys=[&#39;More than 10 failed&#39;,&#39;Joining needs&#39;,&#39;with ledger entries&#39;,&#39;Refunds are idempotent&#39;,&#39;| View an order&#39;,&#39;A request that failed&#39;,&#39;The ledger is a paginated&#39;,&#39;Columns are \`email\`&#39;,&#39;| \`GET /api/me/tickets\`&#39;,&#39;| \`GET /api/events/{eventId}/cover\`&#39;,&#39;cursor the server&#39;,&#39;When inventory is released&#39;,&#39;| \`GET /api/orgs/{orgId}/events/{eventId}/attendees\`&#39;,&#39;A ticket from another order&#39;,&#39;Paying or cancelling after&#39;,&#39;Every triggering action&#39;,&#39;gross_cents\` equals&#39;,&#39;Cross-tenant&#39;,&#39;| Create, edit and publish&#39;]
+for c in d:
+  for k in keys:
+    if c[&#39;text&#39;].startswith(k): print(c[&#39;id&#39;],c.get(&#39;aspect&#39;,&#39;&#39;),&#39;|&#39;,c[&#39;text&#39;][:70])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-28-496Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-28-496Z" class="timestamp-link"><time datetime="2026-12-05T16:17:28.496Z" data-timestamp="2026-12-05T16:17:28.496Z">2026-12-05T16:17:28.496Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>C-050  | Cross-tenant access is always a 404, never a 403.
+C-119 owner | | Create, edit and publish events and ticket types | Yes | Yes | No |
+C-120 staff | | Create, edit and publish events and ticket types | Yes | Yes | No |
+C-121 attendee | | Create, edit and publish events and ticket types | Yes | Yes | No |
+C-137 owner | | View an order | Their own, plus all orders for org events | Same as 
+C-138 staff | | View an order | Their own, plus all orders for org events | Same as 
+C-139 attendee | | View an order | Their own, plus all orders for org events | Same as 
+C-190 429 rate_limited after threshold | More than 10 failed logins for one email within 60 seconds returns 429
+C-191 threshold 10 failures | More than 10 failed logins for one email within 60 seconds returns 429
+C-192 window 60 seconds | More than 10 failed logins for one email within 60 seconds returns 429
+C-193 scoped to that email | More than 10 failed logins for one email within 60 seconds returns 429
+C-194 even with the right password | More than 10 failed logins for one email within 60 seconds returns 429
+C-195 lifted when the window passes | More than 10 failed logins for one email within 60 seconds returns 429
+C-302 status and paginated list | | `GET /api/me/tickets` | Authenticated | (none) | `200` paginated lis
+C-303 tickets whose holder_email is the caller&#x27;s email | | `GET /api/me/tickets` | Authenticated | (none) | `200` paginated lis
+C-304 caller: authenticated | | `GET /api/me/tickets` | Authenticated | (none) | `200` paginated lis
+C-338  | A request that failed doesn&#x27;t use up its key.
+C-354 pay | Paying or cancelling after `expires_at` returns 409 `invalid_order_sta
+C-355 cancel | Paying or cancelling after `expires_at` returns 409 `invalid_order_sta
+C-385  | A ticket from another order returns 400.
+C-389  | Refunds are idempotent in the same way as orders: the same key never r
+C-392 paginated entries | The ledger is a paginated list of entries, plus a `summary` that alway
+C-393 summary covers whole org on every page | The ledger is a paginated list of entries, plus a `summary` that alway
+C-403 unpublished event 404 | Joining needs a published event that hasn&#x27;t started (otherwise 404 or 
+C-404 started event 409 sales_closed | Joining needs a published event that hasn&#x27;t started (otherwise 404 or 
+C-412 on order cancel | When inventory is released (cancel, expiry, refund), the first person 
+C-413 on order expiry | When inventory is released (cancel, expiry, refund), the first person 
+C-414 on refund | When inventory is released (cancel, expiry, refund), the first person 
+C-415 pending order for 1 ticket to first in line | When inventory is released (cancel, expiry, refund), the first person 
+C-416 hold ORDER_HOLD_SECONDS | When inventory is released (cancel, expiry, refund), the first person 
+C-427 status and paginated list | | `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | 
+C-428 tickets with holder and status | | `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | 
+C-429 q search parameter | | `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | 
+C-430 caller: owner or staff | | `GET /api/orgs/{orgId}/events/{eventId}/attendees` | Owner, staff | 
+C-439 status and image bytes | | `GET /api/events/{eventId}/cover` | Anyone, for published events | (
+C-440 caller: no auth needed | | `GET /api/events/{eventId}/cover` | Anyone, for published events | (
+C-441 published events only | | `GET /api/events/{eventId}/cover` | Anyone, for published events | (
+C-454 column names | Columns are `email`, `name`, `ticket_type`, with a header row.
+C-455 header row | Columns are `email`, `name`, `ticket_type`, with a header row.
+C-521 exactly one delivery | Every triggering action produces exactly one logical delivery per subs
+C-522 only subscribed webhooks | Every triggering action produces exactly one logical delivery per subs
+C-523 under concurrency | Every triggering action produces exactly one logical delivery per subs
+C-524 across a restart | Every triggering action produces exactly one logical delivery per subs</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-31-051Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-31-051Z" class="timestamp-link"><time datetime="2026-12-05T16:17:31.051Z" data-timestamp="2026-12-05T16:17:31.051Z">2026-12-05T16:17:31.051Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RCTUusXNQTEKJoqNzW1iKD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Look up a few more clause ids</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd ~/Developer/projects/gatehouse-wt/lead &amp;&amp; python3 -c &#34;
+import json
+d=json.load(open(&#39;docs/spec/clauses.json&#39;))[&#39;clauses&#39;]
+for c in d:
+  t=c[&#39;text&#39;]
+  if any(k in t for k in [&#39;refunds every one of them&#39;,&#39;\`refunded_cents\` equals&#39;,&#39;A refund covers&#39;,&#39;Login failure&#39;,&#39;\`PATCH\` changes only&#39;,&#39;An unknown code&#39;,&#39;Released inventory goes back&#39;]): print(c[&#39;id&#39;],c.get(&#39;aspect&#39;,&#39;&#39;),&#39;|&#39;,t[:70])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-31-158Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-31-158Z" class="timestamp-link"><time datetime="2026-12-05T16:17:31.158Z" data-timestamp="2026-12-05T16:17:31.158Z">2026-12-05T16:17:31.158Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>C-185 status and code | Login failure returns 401 `unauthenticated` with the same message whet
+C-186 same message for unknown email and wrong password | Login failure returns 401 `unauthenticated` with the same message whet
+C-250 event | `PATCH` changes only the fields sent.
+C-251 ticket type | `PATCH` changes only the fields sent.
+C-277 paid tickets refunded | refunds every one of them that was paid for (with ledger entries and `
+C-278 refund ledger entries | refunds every one of them that was paid for (with ledger entries and `
+C-279 order.refunded webhooks | refunds every one of them that was paid for (with ledger entries and `
+C-379  | A refund covers specific tickets.
+C-401  | `refunded_cents` equals the total price of every ticket voided by a re
+C-423  | Released inventory goes back on public sale only when the waitlist is 
+C-447 unknown code | An unknown code, or a ticket for a different event, returns 404.
+C-448 ticket for a different event | An unknown code, or a ticket for a different event, returns 404.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T16-17-48-537Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T16-17-48-537Z" class="timestamp-link"><time datetime="2026-12-05T16:17:48.537Z" data-timestamp="2026-12-05T16:17:48.537Z">2026-12-05T16:17:48.537Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01Ug5Swq7oZ16Li6ThyQ7BFL"><div class="tool-header"><span class="tool-icon">⚙</span> SubagentHandback</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;message&#34;: &#34;I wrote `~/Developer/projects/gatehouse-wt/lead/docs/spec/clauses.json` with **558 active clauses**, C-001 to C-558 in spec order. That is well above your 250–350 estimate because I split every route row, permission cell and error code into separate clauses, as you asked.\n\n**Checks (run from the worktree):**\n- `python3 scripts/quote_check.py`: `quotes checked=558 errors=0`\n- `python3 scripts/trace_check.py`: `clauses active=558 tested=0 passing=n/a failing=0`, exit 0\n\nThe header is `spec_version` 1, `uncovered_at_most` 558, `retired_tags_at_most` 0. By kind: behavior 233, security 126, error 119, nonfunctional 29, constraint 27, ops 24.\n\n**How it&#39;s split:**\n- Each route row has a \&#34;status and body\&#34; clause and a \&#34;caller: …\&#34; clause, plus clauses for body fields and extras like \&#34;creator becomes owner\&#34; or \&#34;unknown slug gives empty list\&#34;.\n- Each of the 27 permission cells (9 rows × owner, staff, attendee) is its own clause, and so is each of the 28 codes in the error-code table.\n- Changeable values are their own clauses: 600, 2, 60 s, limit 50/100, 10 to 1,024, the 10-failure / 60 s login limit, 3 to 40 slug length, 24 h, 1 to 255, 128 bits, 1 MB / 1,000 rows, 5 MB, 5 s, 5 attempts, and p95 500 ms / 50 clients.\n- The ledger is generated by `/private/tmp/claude-501/s/667824876191/scratchpad/gen_clauses.py`. Rerun it with `python3 &lt;that path&gt; docs/spec/clauses.json` from the worktree.\n\n**Completeness pass (my own, not independent):** a script listed every spec sentence and table row that no clause quotes. What remains is overview, time and solo rules, the submission email (item 1), the scoring table, \&#34;Cancel it instead.\&#34;, \&#34;The tests hammer this part with concurrent requests.\&#34; and \&#34;The test suite sets this to point at its own receiver.\&#34; The pass added two clauses: `card_last4` (C-347) and \&#34;not guessable\&#34; / \&#34;not sequential\&#34;. Skill step 3 also calls for an independent pass by a fresh subagent; I did not run one.\n\n**Ambiguities (clause id: reading A / reading B):**\n1. C-190/C-191, login rate limit: the 11th failed attempt itself gets 429 / the request after 11 failures is the first 429.\n2. C-403/C-404, joining a waitlist: draft or cancelled event → 404 and started event → 409 `sales_closed` / a cancelled event might be 409 rather than 404.\n3. C-278, ledger entries when an event is cancelled: one refund entry per refunded order / one per ticket.\n4. C-277, order status after an event cancellation refunds it: `refunded` (all its tickets are void) / unchanged or `cancelled`. Also unclear whether a checked-in ticket gets refunded there, when C-387 forbids refunding checked-in tickets through the refund route.\n5. C-389, refund Idempotency-Key: required, 400 if missing, as for orders / optional.\n6. C-338, \&#34;a request that failed doesn&#39;t use up its key\&#34;: any non-2xx (402, 409 `sold_out`, 400) frees the key / only server errors do. That raises a related question: is a 402 replayed for the same key and body?\n7. C-401, `refunded_cents`: counts the price actually paid per ticket / also counts complimentary (price 0) or never-paid tickets voided by a cancellation.\n8. C-428/C-454, attendee and holder name: CSV imports carry a name, but the Ticket model has only holder email. For bought tickets the name is either the buyer&#39;s user name or empty.\n9. C-303, `/api/me/tickets` email match: case-insensitive (emails are case-insensitive elsewhere) / exact.\n10. C-071 (pagination, \&#34;a cursor the server didn&#39;t issue\&#34;): 400 for any foreign or tampered cursor, including one issued by a different endpoint / only malformed cursors.\n11. C-385, a ticket from another order: 400 with code `validation_error` / 404 (the ticket isn&#39;t visible in this order&#39;s context).\n12. C-354/C-355, paying or cancelling after `expires_at`: the order shows `expired` afterwards / it may stay `pending` indefinitely until something sweeps it.\n13. C-416 and C-423: if the promoted user&#39;s pending order expires and nobody else is waiting, the unit returns to public sale / it stays held.\n14. C-441, cover on a draft or cancelled event: 404 / 404 publicly but served to members.\n15. C-121 (attendee \&#34;No\&#34; on create and edit events, no status given): 404, per the non-member rule / 403.\n16. C-447/C-448, check-in with a valid code for another event in the same org: 404 as written / 409.\n\n`git status` also shows untracked `eslint.config.js`, `package.json`, `package-lock.json` and `tsconfig.json` in the worktree. I did not create them, so they presumably come from the lead session. I committed nothing and touched no other file.&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T16-17-48-632Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T16-17-48-632Z" class="timestamp-link"><time datetime="2026-12-05T16:17:48.632Z" data-timestamp="2026-12-05T16:17:48.632Z">2026-12-05T16:17:48.632Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;success&quot;:true,&quot;message&quot;:&quot;Report delivered to your caller.&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

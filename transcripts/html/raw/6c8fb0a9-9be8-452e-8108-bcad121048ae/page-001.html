@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T20-48-25-027Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T20-48-25-027Z" class="timestamp-link"><time datetime="2026-12-05T20:48:25.027Z" data-timestamp="2026-12-05T20:48:25.027Z">2026-12-05T20:48:25.027Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "door", in your worktree (~/Developer/projects/gatehouse-wt/door, branch lane-door). Read CLAUDE.md, PARALLEL.md, tasks/door.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/door.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/door.md. Write tasks/door.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/door.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/door). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-26-260Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-26-260Z" class="timestamp-link"><time datetime="2026-12-05T20:48:26.260Z" data-timestamp="2026-12-05T20:48:26.260Z">2026-12-05T20:48:26.260Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-26-745Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-26-745Z" class="timestamp-link"><time datetime="2026-12-05T20:48:26.745Z" data-timestamp="2026-12-05T20:48:26.745Z">2026-12-05T20:48:26.745Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0155A3AXFL1Rvb9ExVuq7hdL">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/door.md &amp;&amp; ls tasks docs/spec &amp;&amp; git log --oneline | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-26-999Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-26-999Z" class="timestamp-link"><time datetime="2026-12-05T20:48:26.999Z" data-timestamp="2026-12-05T20:48:26.999Z">2026-12-05T20:48:26.999Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: door
+
+- Goal: check-in that admits a code exactly once, the attendee list and search, CSV import and formula-safe CSV export, and cover images, as SPEC.md &quot;API: check-in, attendees, CSV and cover images&quot; states.
+- Owns: `src/modules/door/` `tests/unit/door/` `tests/db/door/`
+- Reads: docs/spec/SPEC.md (that section; Domain model and roles), docs/spec/contract.md, docs/spec/ambiguities.md (A6), src/shared/ (outbox.ts, serialize.ts ticket/event, access.ts, pagination.ts, validate.ts, app.ts MULTIPART_FILE_LIMIT), db/migrations/001_schema.sql (tickets, ticket_types counters, events.cover_content_type, event_covers).
+- Acceptance: every conformance test naming a clause in that section passes; `make verify` green; unit tests for the CSV export escaping and for PNG/JPEG detection by magic bytes.
+- Out of scope: orders and refunds.
+- Notes:
+  - Check-in is a single conditional update (`valid` to `checked_in`), so two scanners at once give one 200 and one 409 `already_checked_in`; void is 409 `ticket_void`; unknown code or another event&#x27;s ticket is 404. Enqueue `ticket.checked_in` (ticket without code) in the same transaction.
+  - Attendee search escapes `%`, `_` and the escape character before a case-insensitive substring match on holder name or email. The list never includes ticket codes and is on the p95 path (10,000 tickets).
+  - CSV import: multipart field `file`, UTF-8, header `email,name,ticket_type`. Size and row limits are 413 `payload_too_large` before any work. Lock the affected ticket type rows (by id) and refuse the whole import with 409 `sold_out` if valid rows exceed `remaining`; otherwise issue comp tickets (price 0, no order, no ledger) and increment `issued`.
+  - CSV export: every ticket of the event, every status, columns as SPEC.md, `text/csv`. Quote every cell; prefix cells starting with `=`, `+`, `-`, `@`, tab or carriage return with `&#x27;`.
+  - Covers: content sniffed from bytes (PNG and JPEG signatures only), over 5 MB is 413, stored in `event_covers` with `events.cover_content_type` set in the same transaction. `GET /api/events/{eventId}/cover` is public (already in PUBLIC_ROUTES) for published events only, served with the stored type and `X-Content-Type-Options: nosniff`.
+- ADR: 0300-0349
+
+## Follow-up T1 (from triage, Gemini audit 12:29 items 10 and 12)
+- CSV import: a data row with a NUL byte (`\x00`) in any cell makes the whole import 400 (Postgres 22021 on the batch insert), where SPEC says invalid rows are skipped and reported. Report such a row in `errors` with its row number and import the rest.
+- Check-in with a `code` containing a NUL byte is 400; no ticket can have that code, so it is 404 `not_found`, like an unknown code.
+- A database test for each that fails before the change. Same Owns as above.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `staffEvent` in `src/modules/door/scope.ts` onto the policy in `src/shared/access.ts` (staff in a team who do not cover the event get 404 on check-in, attendees, CSV import and export, and cover upload). Nothing else changes in this lane. Acceptance: C-611 to C-614 and C-670 pass once the teams module lands; your tests stay green.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Twist 2 (Addendum B): seats in check-in, attendees and CSV
+Start after the lead&#x27;s contract land (&quot;Contract: Addendum B&quot; on main). Contract: docs/spec/contract.md &quot;Twist 2&quot;. Same Owns.
+- No lead edits in your code. `door/attendees.ts` selects an explicit column list: add `seat` and the ticket money and transfer columns, or the serializer emits them as missing.
+- Check-in response and attendee list items carry `seat` (the ticket serializers already include it; check any explicit column list selects `seat` and the money columns) (C-825, C-826).
+- CSV export: columns `ticket_id, email, name, ticket_type, seat, status, checked_in_at` (C-827); `seat` empty for unseated tickets; current holder (C-859, C-860).
+- CSV import: a row for a seated ticket type is invalid and reported in `errors` (C-823); comp tickets keep price, fee, tax and `refunded_cents` 0 (column defaults; C-771).
+- Check-in with a code a transfer replaced is 404 like any unknown code (C-848); the transfer lane changes the code, so no change is expected here, only a database test.
+
+## Follow-up T2 (triage, 14:58; gates.needs 6): attendee items carry every Addendum B ticket field (done in 651daa0)
+- On main the attendee list items have no `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents` or `transfer_count`: `attendees.ts` selects an explicit v1 column list, and `serializeTicketNoCode` drops the missing ones. This is the Twist 2 bullet above, confirmed by the gates lane on a stack at 06eeb06. Select every `TicketRow` column in the attendee list, the check-in response and the export (seat column, C-825 to C-827), with a database test that reads each field back.
+
+## Follow-up T3 (triage, 15:08; gates.needs 7): flaky land gate in `tests/db/door/upload-limits.test.ts`
+- Under a load average around 35, &quot;oversized uploads over real sockets always get the 413 error body, even many at once&quot; saw 59 of 60 uploads answer 413 and one `fetch failed ... ECONNRESET`, which failed `make verify` for a lane that never touched door. A reset while the client is still sending an oversized body is a known race when the server replies and closes. Make the test hold on a busy machine without weakening it: count a reset that happens while the client is still sending as its own outcome, and assert that every completed reply is the 413 error body and that the app logs no 5xx. Draining the body before replying 413 is the other option, if the cap still holds. Run the test 20 times in a loop under load before you land.
+
+docs/spec:
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md
+
+tasks:
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.done.md
+promos.md
+promos.needs.md
+seats.done.md
+seats.md
+seats.needs.md
+testwriter.done.md
+testwriter.md
+testwriter.needs.md
+testwritersec.done.md
+testwritersec.md
+testwritersec.needs.md
+transfers.md
+transfers.needs.md
+triage.log.md
+twist.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+893688e Door: done file for Twist 2; needs note resolved
+151ddfe Events: done file for follow-ups T1 and T2
+a8904ad Tenancy suite: the missing-membership 404 for staff who may not manage the team is its own test (C-052 C-632); needs N5 and N6
+fd2341f testwritersec needs: N3 precedence of ids in the body (question for the organisers), N4 assumptions A5 to A7
+9fbf7fa Tenancy suite: webhook fan-out carries an event only to the org owner&#x27;s webhook and its lead&#x27;s, never a sibling lead&#x27;s or another org&#x27;s, and never a ticket code
+8037ae3 Tenancy suite: team escalation attempts (members and leads joining or creating teams above or beside them, leads renaming, moving or deleting their own team, staff in no team joining teams, another org&#x27;s users and teams, body fields naming another org or team)
+f5b52dd Tenancy suite: precedence on team, promo code and transfer routes (404 for uncovered events before 403, 400 and 409; 403 before 400 and 409 for staff on team routes; 400 before 409 for owners; transfers 404, then 400, then 409)
+e41dc49 Tenancy suite: promo codes of another event or org are 404 under this event and never redeem here; seat maps are public only for published events and only for this event&#x27;s ticket types
+296833e Tenancy suite: who sees a ticket code after two transfers (new holder, previous holder, buyer, owner, staff in no team, staff covering and not covering, another org, an outsider) on the ticket, transfer, order, my orders, my tickets, attendees, CSV and check-in routes, with email case variants
+5bb02c9 Events needs: N12, the T1 reading for ambiguities.md and the T2 order
+8311ec9 Events and teams: a cancelled event&#x27;s team_id PATCH that keeps the team is 409 (T1); team member DELETE finds the user in the team before the manage right (T2)
+d439d59 Ambiguities: only a team_id that changes the team is a move on a cancelled event
+807cee2 Money: recheck at a9818da; only the disputed v1 summary test fails
+07bcd0b Promos: done file
+c118225 Tenancy suite: team-position matrix (owner, owner in a team, staff in no team, member and lead at the event&#x27;s team, an ancestor, a descendant, a sibling and an apart team) over every org route, on events in a team and in none
+0dccd4d Tenancy suite: team, promo code and ticket holder routes join the route matrix (401, outsiders 404, staff 403, cross-org ids, indistinguishable refusals); the nothing-changed snapshot covers teams, team members and promo codes
+48e6a1b Tenancy suite: the org ledger summary has the five Addendum B keys (C-778)
+c829b2d Lead: test writer follow-ups from the full gate (GET with a body, undefined list, v1 ledger summary keys)
+3d370b6 Gates needs: attendee list fails the conformance seat race; flaky door upload test in the land gate
+66c8482 Gates: seats race logs the first reply over the time limit (kind, status, code, duration)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-28-290Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-28-290Z" class="timestamp-link"><time datetime="2026-12-05T20:48:28.290Z" data-timestamp="2026-12-05T20:48:28.290Z">2026-12-05T20:48:28.290Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-29-170Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-29-170Z" class="timestamp-link"><time datetime="2026-12-05T20:48:29.170Z" data-timestamp="2026-12-05T20:48:29.170Z">2026-12-05T20:48:29.170Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016g6MpoeFwKWW4RcbYJU4Fn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat tasks/door.done.md tasks/door.needs.md; git status; git fetch -q origin main; git log --oneline HEAD..origin/main | head -30; git log --oneline origin/main..HEAD</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-29-792Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-29-792Z" class="timestamp-link"><time datetime="2026-12-05T20:48:29.792Z" data-timestamp="2026-12-05T20:48:29.792Z">2026-12-05T20:48:29.792Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># door: done
+
+Landed on main: 992dc27 and 651daa0 (Twist 2), eb3957f, 7bf4330 (routes and tests), a35420b (ADR 0300), 3f05572 (upload limit), d84a711 (check-in code length), 9c7f3cd (Twist 1, teams), 8b2929d (follow-up T1, NUL bytes).
+
+## Twist 2 (Addendum B): 992dc27 (structural), 651daa0 (behaviour)
+- Attendee list items select every ticket column the serializer reads: `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count` (C-826). Check-in already returned every column (C-825).
+- CSV export columns are `ticket_id, email, name, ticket_type, seat, status, checked_in_at`, with `seat` empty when unseated (C-827). Export rows are now keyed by column name (`ExportRecord`), so a value cannot land under the wrong header.
+- CSV import reports a row for a seated ticket type in `errors` (&quot;ticket_type is a seated ticket type, which cannot be imported&quot;) and imports the other rows (C-823). Comp tickets keep price, fee, tax and `refunded_cents` 0 from the column defaults (C-771).
+- Current holder in the list and export (C-859, C-860) and the 404 for a replaced code (C-848) needed no code change. `tests/db/door/seats.test.ts` covers them. Before the change, 4 of its 6 tests failed: the list fields were missing, the export had the v1 header, and the seated row was imported.
+- Running stack (curl via a throwaway script, seated type made with psql because seated creation was not on main yet): import mixed/seated-only, check-in 200 then 409, unknown code 404, bad body 400, the attendee fields, the CSV header and seat cell, the old code 404, no auth 401. The app log had no errors.
+- Conformance on this worktree&#x27;s stack, rebased on 4cd18dc: the door, seat-orders, transfers, transfer-visibility, fees-tax, money-refunds and load check-in/transfer files gave 180 of 180. The full suite gave 1157 of 1161. The 4 failures are not door clauses: C-039/C-040 (the test client sends a body on GET, a TypeError in the test), C-556/C-693 (promo injection test, TypeError reading `every`), and C-368/C-679 (the tenancy ledger test expects the v1 three-key summary, the same as the money lane&#x27;s C-396/C-778 dispute).
+
+## Twist 1 (Addendum A, teams): 9c7f3cd
+- `staffEvent` in `src/modules/door/scope.ts` now decides through `orgAccess` and `requireVisibleEvent` (src/shared/access.ts). It is the only access check on check-in, attendees, CSV import, CSV export and cover upload.
+- `tests/db/door/teams.test.ts` (built with `buildTeam`, `addTeamMember`, `setEventTeam`): staff in a team get 404 on all five routes for an event outside their teams&#x27; subtrees, and no ticket is checked in or cover stored. The same staff get 200 on an event in a child team and on an event with no team. Staff in no team and the owner get 200 everywhere. Run against the old `scope.ts`, the first test failed (all 200).
+- The running stack (teams rows inserted with psql, because no teams routes exist on main yet) gave 404 on all five routes for an uncovered event, with no cover row written. Covered events gave 200.
+- Conformance: `tests/conformance/team-access.test.ts` (C-611 to C-614, C-670; 22933f2) passes against this worktree&#x27;s stack on dd26578 with the teams module, along with the door files: 111 of 111.
+
+## Follow-up T1: 8b2929d
+- A CSV import row with a NUL byte in any cell is reported in `errors` (`a cell contains a NUL character`) with its row number, and the rest is imported. The whole import used to be 400.
+- A check-in code containing a NUL byte is 404 `not_found`. It used to be 400.
+- Database tests for both failed before the change (400 vs 200/404), plus a unit test in `tests/unit/door/csv.test.ts`. Checked with curl on the running stack.
+
+## Acceptance (this worktree&#x27;s stack, rebased on 8b2929d)
+- Door conformance files (attendees, checkin, covers, csv-export, csv-import, load/checkin): 85 of 85 pass.
+- `load/latency.test.ts` run alone: all 9 pass, C-544 (attendee list p95) included. In the full-suite run at concurrency 8 every p95 route failed at once (attendees p95 947 ms) while the Mac&#x27;s load average was 136. That points to host contention, not a door regression.
+- Full suite, other failures, none of them door clauses: C-039/C-052 (overlong ids without a token are 404, expected 401; identity&#x27;s C-039 request to the lead) and C-337/C-054 (orders idempotency).
+- `make verify` green through `scripts/land.sh` for both lands.
+
+Stubbed: nothing.
+# door: requests to the lead
+
+No open requests.
+
+## Resolved on main (kept for the record)
+The csv-export conformance tests asserting the superseded C-471 header (retagged to C-827 by the testwriter in ec85960).
+The ADR 0300 index row (docs/adr/README.md), the four readings in docs/spec/ambiguities.md (C-431 `imported` count, C-454/C-455 header, import and cover on a cancelled event, C-473 header quoting), the JSON 413 drain in src/app.ts (C-047), and the two triage notes (C-143, C-555).
+
+Note for the lead, no change asked: src/app.ts strips NUL from query strings, so an attendee search `?q=Ad%00` searches for &quot;Ad&quot; and matches &quot;Ada&quot;. The door lane keeps that contract and does not treat such a term as matching nobody. (Superseded on main by a031009: a NUL query value now matches nothing.)
+On branch lane-door
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-31-209Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-31-209Z" class="timestamp-link"><time datetime="2026-12-05T20:48:31.209Z" data-timestamp="2026-12-05T20:48:31.209Z">2026-12-05T20:48:31.209Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-32-155Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-32-155Z" class="timestamp-link"><time datetime="2026-12-05T20:48:32.155Z" data-timestamp="2026-12-05T20:48:32.155Z">2026-12-05T20:48:32.155Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012qvpUmyebqaDqoRLMYKZbQ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git log -1 --format=&#39;%H %s&#39; origin/main; grep -n -i -B2 -A12 &#39;door\|attendee&#39; tasks/gates.needs.md | head -120</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-32-277Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-32-277Z" class="timestamp-link"><time datetime="2026-12-05T20:48:32.277Z" data-timestamp="2026-12-05T20:48:32.277Z">2026-12-05T20:48:32.277Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>893688e8f6a5fa42e207605699032471ff996a78 Door: done file for Twist 2; needs note resolved
+24-- The same test fails in both boots; the earlier graders-only run (main 752faf5) also failed C-530 and C-533 (unresolvable webhook host accepted, per the organiser answer), which the testwriter has since been asked to change.
+25-
+26:## 6. The attendee list omits every Addendum B ticket field (lane door; C-819 to C-827 area, contract &quot;Objects&quot;: ticket)
+27:Evidence on a worktree stack at main 06eeb06 (2026-12-05 19:38 UTC): `GET /api/orgs/{org}/events/{event}/attendees` items have no `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents` or `transfer_count`. `src/modules/door/attendees.ts` selects `id, seq, order_id, ticket_type_id, event_id, holder_email, holder_name, code, status, price_cents, checked_in_at, created_at` and passes the rows to `serializeTicketNoCode`, which reads the new columns as `undefined`, so JSON drops them. SPEC.md Addendum B: &quot;Check-in, attendee lists and CSV exports show each ticket&#x27;s `seat`&quot;; contract.md &quot;Objects&quot;: ticket = v1 fields plus `seat`, `price_paid_cents`, `fee_cents`, `tax_cents`, `refunded_cents`, `transfer_count`. Ask: the door lane selects every `TicketRow` column (check-in response and CSV export too, if they share the column list). `gates/load/race-transfer.js` now reads money and `transfer_count` from the owner&#x27;s order detail and checks only holder and status on the attendee list, so it does not depend on this fix.
+28:- Conformance evidence (worktree stack, main 7c54c0d&#x27;s parent): `tests/conformance/load/seats.test.ts` &quot;C-819 C-820 C-821 C-813 overlapping seat requests at once: no seat is held or sold twice and every request is 201 or 409&quot; fails with `a seat was sold twice: ,,,,` because it reads `seat` from the attendee list, where it is missing. The seat map and order views in the same run show no seat sold twice (`gates/load/race-seats.js` passes 10 of 10 rounds).
+29-
+30:## 7. Flaky land gate: `tests/db/door/upload-limits.test.ts` (lane door)
+31:`scripts/land.sh` for lane-gates on 03cf54b (2026-12-05 20:06 UTC, host load average about 35) failed `make verify` in dbtest: &quot;oversized uploads over real sockets always get the 413 error body, even many at once&quot; got `{ &#x27;413 payload_too_large&#x27;: 59, &#x27;network error TypeError: fetch failed Error: read ECONNRESET&#x27;: 1 }`. The change under test touched only `gates/load/` and this file. Reading: under load, one of 60 concurrent oversized uploads saw the server close the socket before the 413 body was read (the server replying and closing while the client is still sending is a known race for oversized bodies). Ask: the door lane makes the test hold on a busy machine without weakening what it proves, for example by draining the request body before replying 413, or by checking the server side (no 5xx logged, every completed reply is 413) and treating a reset only while the client was still sending as a separate, counted outcome. The gate was rerun.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-33-278Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-33-278Z" class="timestamp-link"><time datetime="2026-12-05T20:48:33.278Z" data-timestamp="2026-12-05T20:48:33.278Z">2026-12-05T20:48:33.278Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-33-763Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-33-763Z" class="timestamp-link"><time datetime="2026-12-05T20:48:33.763Z" data-timestamp="2026-12-05T20:48:33.763Z">2026-12-05T20:48:33.763Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01V64K1JkgFYH2Zms3KoQwKA">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">ls src/modules/door tests/db/door tests/unit/door &amp;&amp; cat tests/db/door/upload-limits.test.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-33-804Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-33-804Z" class="timestamp-link"><time datetime="2026-12-05T20:48:33.804Z" data-timestamp="2026-12-05T20:48:33.804Z">2026-12-05T20:48:33.804Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/door:
+attendees.ts
+checkin.ts
+cover.ts
+csv.ts
+export.ts
+image.ts
+import.ts
+index.ts
+scope.ts
+upload.ts
+
+tests/db/door:
+door.test.ts
+seats.test.ts
+teams.test.ts
+upload-limits.test.ts
+
+tests/unit/door:
+csv.test.ts
+image.test.ts
+upload.test.ts
+import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import type { AddressInfo } from &quot;node:net&quot;;
+import type { FastifyInstance } from &quot;fastify&quot;;
+import { buildApp, loadModules } from &quot;../../../src/app.ts&quot;;
+import { issueToken } from &quot;../../../src/shared/auth.ts&quot;;
+import { buildEvent, buildOrg, buildUser } from &quot;../../../src/shared/builders.ts&quot;;
+import { loadConfig } from &quot;../../../src/shared/config.ts&quot;;
+import { one } from &quot;../../../src/shared/db.ts&quot;;
+import { setCursorKey } from &quot;../../../src/shared/pagination.ts&quot;;
+import { testPool } from &quot;../helpers.ts&quot;;
+
+const db = testPool();
+const config = { ...loadConfig(), logLevel: &quot;silent&quot; };
+let app: FastifyInstance;
+let base: string;
+const WAVE = 50;
+
+before(async () =&gt; {
+  const key = await one&lt;{ value: string }&gt;(db, &quot;SELECT value FROM app_config WHERE key = &#x27;cursor_key&#x27;&quot;);
+  setCursorKey(key?.value ?? &quot;&quot;);
+  app = await buildApp({ db, config }, await loadModules());
+  await app.listen({ host: &quot;127.0.0.1&quot;, port: 0 });
+  base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+});
+after(async () =&gt; {
+  await app.close();
+  await db.end();
+});
+
+async function statuses(url: string, method: string, token: string, file: Buffer, n: number): Promise&lt;Record&lt;string, number&gt;&gt; {
+  const counts: Record&lt;string, number&gt; = {};
+  const send = async () =&gt; {
+      const form = new FormData();
+      form.append(&quot;file&quot;, new Blob([new Uint8Array(file)]), &quot;upload.bin&quot;);
+      let key: string;
+      try {
+        const res = await fetch(url, { method, headers: { authorization: `Bearer ${token}` }, body: form });
+        const body = (await res.json()) as { error?: { code?: string } };
+        key = `${res.status} ${body.error?.code ?? &quot;&quot;}`;
+      } catch (err) {
+        key = `network error ${String(err)} ${String((err as { cause?: unknown }).cause)}`;
+      }
+      counts[key] = (counts[key] ?? 0) + 1;
+  };
+  for (let sent = 0; sent &lt; n; sent += WAVE) await Promise.all(Array.from({ length: Math.min(WAVE, n - sent) }, send));
+  return counts;
+}
+
+test(&quot;oversized uploads over real sockets always get the 413 error body, even many at once&quot;, async () =&gt; {
+  const owner = await buildUser(db);
+  const org = await buildOrg(db, owner);
+  const event = await buildEvent(db, org.id);
+  const token = await issueToken(db, owner.id);
+  const csv = Buffer.alloc(1_048_577, 0x61);
+  csv.write(&quot;email,name,ticket_type\n&quot;);
+  const n = 300;
+  assert.deepEqual(await statuses(`${base}/api/orgs/${org.id}/events/${event.id}/attendees/import`, &quot;POST&quot;, token, csv, n), {
+    &quot;413 payload_too_large&quot;: n,
+  });
+  const png = Buffer.alloc(5_242_881, 0);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+  assert.deepEqual(await statuses(`${base}/api/orgs/${org.id}/events/${event.id}/cover`, &quot;PUT&quot;, token, png, 60), { &quot;413 payload_too_large&quot;: 60 });
+});</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-35-368Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-35-368Z" class="timestamp-link"><time datetime="2026-12-05T20:48:35.368Z" data-timestamp="2026-12-05T20:48:35.368Z">2026-12-05T20:48:35.368Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0114nVnxDicfquo7NWNobuN9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat src/modules/door/upload.ts tests/unit/door/upload.test.ts &amp;&amp; grep -n -i &#39;drain\|413\|MULTIPART\|payload_too_large\|bodyLimit\|onRequest\|close&#39; src/app.ts | head -50</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-35-435Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-35-435Z" class="timestamp-link"><time datetime="2026-12-05T20:48:35.435Z" data-timestamp="2026-12-05T20:48:35.435Z">2026-12-05T20:48:35.435Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import type { IncomingMessage } from &quot;node:http&quot;;
+import type { FastifyRequest } from &quot;fastify&quot;;
+import { ApiError, invalid } from &quot;../../shared/errors.ts&quot;;
+import type { Handler } from &quot;../../shared/route.ts&quot;;
+
+export const UPLOAD_FIELD = &quot;file&quot;;
+const DRAIN_MAX_BYTES = 64 * 1_048_576;
+const DRAIN_MAX_MS = 10_000;
+
+function isTooLarge(err: unknown): boolean {
+  return typeof err === &quot;object&quot; &amp;&amp; err !== null &amp;&amp; &quot;statusCode&quot; in err &amp;&amp; err.statusCode === 413;
+}
+
+function drain(raw: IncomingMessage): Promise&lt;boolean&gt; {
+  if (raw.complete || raw.readableEnded || raw.destroyed) return Promise.resolve(true);
+  return new Promise((resolve) =&gt; {
+    let seen = 0;
+    const finish = (drained: boolean) =&gt; {
+      clearTimeout(timer);
+      raw.off(&quot;data&quot;, onData);
+      raw.off(&quot;end&quot;, onEnd);
+      raw.off(&quot;close&quot;, onEnd);
+      raw.off(&quot;error&quot;, onEnd);
+      resolve(drained);
+    };
+    const onData = (chunk: Buffer) =&gt; {
+      seen += chunk.length;
+      if (seen &gt; DRAIN_MAX_BYTES) finish(false);
+    };
+    const onEnd = () =&gt; finish(raw.complete);
+    const timer = setTimeout(() =&gt; finish(false), DRAIN_MAX_MS);
+    raw.on(&quot;data&quot;, onData);
+    raw.on(&quot;end&quot;, onEnd);
+    raw.on(&quot;close&quot;, onEnd);
+    raw.on(&quot;error&quot;, onEnd);
+    raw.resume();
+  });
+}
+
+export function drainingOnError(handler: Handler): Handler {
+  return async (req, reply, ctx) =&gt; {
+    try {
+      return await handler(req, reply, ctx);
+    } catch (err) {
+      if (!(await drain(req.raw))) reply.header(&quot;connection&quot;, &quot;close&quot;);
+      throw err;
+    }
+  };
+}
+
+export async function readUpload(req: FastifyRequest, maxBytes: number): Promise&lt;Buffer&gt; {
+  if (!req.isMultipart()) throw invalid(`The body must be multipart/form-data with a &quot;${UPLOAD_FIELD}&quot; field`);
+  let part;
+  try {
+    part = await req.file({ limits: { fileSize: maxBytes, files: 1 } });
+  } catch {
+    throw invalid(&quot;The multipart body could not be read&quot;);
+  }
+  if (!part || part.fieldname !== UPLOAD_FIELD) throw invalid(`The body must have a &quot;${UPLOAD_FIELD}&quot; file field`);
+  const tooLarge = () =&gt; new ApiError(&quot;payload_too_large&quot;, `The file is larger than ${maxBytes} bytes`);
+  let bytes: Buffer;
+  try {
+    bytes = await part.toBuffer();
+  } catch (err) {
+    if (isTooLarge(err)) throw tooLarge();
+    throw invalid(&quot;The multipart body could not be read&quot;);
+  }
+  if (part.file.truncated || bytes.length &gt; maxBytes) throw tooLarge();
+  return bytes;
+}
+import { test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import type { FastifyRequest } from &quot;fastify&quot;;
+import { ApiError } from &quot;../../../src/shared/errors.ts&quot;;
+import { readUpload } from &quot;../../../src/modules/door/upload.ts&quot;;
+
+function fakeRequest(part: { fieldname: string; bytes: Buffer; truncated: boolean } | undefined): FastifyRequest {
+  const req = {
+    isMultipart: () =&gt; true,
+    file: () =&gt;
+      Promise.resolve(part &amp;&amp; { fieldname: part.fieldname, file: { truncated: part.truncated }, toBuffer: () =&gt; Promise.resolve(part.bytes) }),
+  };
+  return req as unknown as FastifyRequest;
+}
+
+const is = (status: number, code: string) =&gt; (e: unknown) =&gt; e instanceof ApiError &amp;&amp; e.status === status &amp;&amp; e.code === code;
+
+test(&quot;a file the parser truncated at the limit is 413, even when reading it raised no error&quot;, async () =&gt; {
+  await assert.rejects(readUpload(fakeRequest({ fieldname: &quot;file&quot;, bytes: Buffer.alloc(10), truncated: true }), 10), is(413, &quot;payload_too_large&quot;));
+});
+
+test(&quot;a complete file is returned as read&quot;, async () =&gt; {
+  const bytes = Buffer.from(&quot;abc&quot;);
+  assert.deepEqual(await readUpload(fakeRequest({ fieldname: &quot;file&quot;, bytes, truncated: false }), 10), bytes);
+});
+
+test(&quot;no file part, or a file under another field name, is 400&quot;, async () =&gt; {
+  await assert.rejects(readUpload(fakeRequest(undefined), 10), is(400, &quot;validation_error&quot;));
+  await assert.rejects(readUpload(fakeRequest({ fieldname: &quot;image&quot;, bytes: Buffer.from(&quot;x&quot;), truncated: false }), 10), is(400, &quot;validation_error&quot;));
+});
+7:import multipart from &quot;@fastify/multipart&quot;;
+17:export const MULTIPART_FILE_LIMIT = 5 * 1_048_576;
+31:  const status = tooLarge ? 413 : 400;
+34:      ? errorBody(&quot;payload_too_large&quot;, &quot;Request headers too large&quot;)
+39:      `HTTP/1.1 ${status} ${STATUS_CODES[status] ?? &quot;&quot;}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
+66:const DRAIN_LIMIT = 64 * 1_048_576;
+69: * 413 instead of a connection reset. Bounded by size and time. */
+70:function drain(raw: IncomingMessage): Promise&lt;void&gt; {
+81:      if (seen &gt; DRAIN_LIMIT) done();
+85:    raw.once(&quot;close&quot;, done);
+112:    onRequest: async (req) =&gt; {
+135:    bodyLimit: JSON_BODY_LIMIT,
+162:  await app.register(multipart, { limits: { fileSize: MULTIPART_FILE_LIMIT, files: 1, fields: 10, fieldSize: 1024, parts: 20 } });
+176:    if (status === 413) await drain(req.raw);
+178:    if (status === 413) return reply.code(413).send(errorBody(&quot;payload_too_large&quot;, &quot;Request too large&quot;));</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-53-971Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-53-971Z" class="timestamp-link"><time datetime="2026-12-05T20:48:53.971Z" data-timestamp="2026-12-05T20:48:53.971Z">2026-12-05T20:48:53.971Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-53-975Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-53-975Z" class="timestamp-link"><time datetime="2026-12-05T20:48:53.975Z" data-timestamp="2026-12-05T20:48:53.975Z">2026-12-05T20:48:53.975Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-54-585Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-54-585Z" class="timestamp-link"><time datetime="2026-12-05T20:48:54.585Z" data-timestamp="2026-12-05T20:48:54.585Z">2026-12-05T20:48:54.585Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01QHA5HaKzMrFEY1koRqPhf1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 55,200p src/app.ts &amp;&amp; cat scripts/with-db.sh | head -60 &amp;&amp; grep -n &#39;dbtest\|unit&#39; Makefile &amp;&amp; uptime</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-54-696Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-54-696Z" class="timestamp-link"><time datetime="2026-12-05T20:48:54.696Z" data-timestamp="2026-12-05T20:48:54.696Z">2026-12-05T20:48:54.696Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    const mod = (await import(join(MODULES_DIR, name, &quot;index.ts&quot;))) as { module?: AppModule };
+    if (!mod.module) throw new Error(`src/modules/${name}/index.ts must export &quot;module&quot;`);
+    mods.push(mod.module);
+  }
+  return mods;
+}
+
+function stripProto(key: string, value: unknown): unknown {
+  return key === &quot;__proto__&quot; || key === &quot;constructor&quot; ? undefined : value;
+}
+
+const DRAIN_LIMIT = 64 * 1_048_576;
+
+/** Read and discard the rest of a refused upload before answering, so the client, still sending, reads the
+ * 413 instead of a connection reset. Bounded by size and time. */
+function drain(raw: IncomingMessage): Promise&lt;void&gt; {
+  if (raw.readableEnded || raw.destroyed) return Promise.resolve();
+  return new Promise((resolve) =&gt; {
+    let seen = 0;
+    const done = () =&gt; {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, 10_000);
+    raw.on(&quot;data&quot;, (chunk: Buffer) =&gt; {
+      seen += chunk.length;
+      if (seen &gt; DRAIN_LIMIT) done();
+    });
+    raw.once(&quot;end&quot;, done);
+    raw.once(&quot;error&quot;, done);
+    raw.once(&quot;close&quot;, done);
+    raw.resume();
+  });
+}
+
+/** No row can have an id containing NUL (Postgres refuses it in text), so such a path is a 404. */
+function rejectNulIds(params: unknown): void {
+  if (typeof params !== &quot;object&quot; || params === null) return;
+  for (const v of Object.values(params)) if (typeof v === &quot;string&quot; &amp;&amp; v.includes(&quot;\u0000&quot;)) throw notFound();
+}
+
+/** Postgres refuses NUL in text, and no stored value can hold it, so a query value with NUL must match nothing:
+ * each NUL becomes U+FFFF (a noncharacter no client data carries), never dropped, which would widen a search. */
+function stripNulQuery(query: unknown): void {
+  if (typeof query !== &quot;object&quot; || query === null) return;
+  const q = query as Record&lt;string, unknown&gt;;
+  for (const [k, v] of Object.entries(q)) if (typeof v === &quot;string&quot; &amp;&amp; v.includes(&quot;\u0000&quot;)) q[k] = v.replaceAll(&quot;\u0000&quot;, &quot;\uffff&quot;);
+}
+
+function register(app: FastifyInstance, ctx: AppContext, route: RouteDef): void {
+  const id = `${route.method} ${route.url}`;
+  if (route.auth === &quot;public&quot; &amp;&amp; !PUBLIC_ROUTES.has(id)) throw new Error(`${id} is public but not in PUBLIC_ROUTES`);
+  if (route.auth !== &quot;public&quot; &amp;&amp; route.auth !== &quot;user&quot;) throw new Error(`${id} declares no auth policy`);
+  app.route({
+    method: route.method,
+    url: route.url,
+    ...(route.schema ? { schema: route.schema } : {}),
+    onRequest: async (req) =&gt; {
+      req.user = null;
+      req.token = null;
+      if (route.auth === &quot;user&quot;) {
+        const { user, token } = await authenticate(ctx.db, req.headers.authorization);
+        req.user = user;
+        req.token = token;
+      }
+      rejectNulIds(req.params);
+      stripNulQuery(req.query);
+    },
+    handler: (req, reply) =&gt; route.handler(req, reply, ctx),
+  });
+}
+
+export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise&lt;FastifyInstance&gt; {
+  const app = Fastify({
+    logger: {
+      level: ctx.config.logLevel,
+      redact: { paths: [&quot;req.headers.authorization&quot;, &quot;*.password&quot;, &quot;*.card_number&quot;, &quot;*.token&quot;, &quot;*.secret&quot;], censor: &quot;[redacted]&quot; },
+    },
+    genReqId: () =&gt; randomUUID(),
+    requestIdHeader: false,
+    bodyLimit: JSON_BODY_LIMIT,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    clientErrorHandler: clientError,
+    routerOptions: { maxParamLength: 8192 },
+    frameworkErrors: (err: FastifyError, _req: FastifyRequest, reply: FastifyReply) =&gt; {
+      if (err.code === &quot;FST_ERR_MAX_PARAM_LENGTH&quot;) void reply.code(404).send(errorBody(&quot;not_found&quot;, &quot;Not found&quot;));
+      else void reply.code(400).send(errorBody(&quot;validation_error&quot;, &quot;Invalid request&quot;));
+    },
+  });
+  app.decorateRequest(&quot;user&quot;, null);
+  app.decorateRequest(&quot;token&quot;, null);
+  app.setValidatorCompiler(() =&gt; () =&gt; true);
+  app.addHook(&quot;onSend&quot;, async (_req, reply, payload) =&gt; {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!reply.hasHeader(name)) void reply.header(name, value);
+    return payload;
+  });
+
+  app.removeAllContentTypeParsers();
+  app.addContentTypeParser(&quot;application/json&quot;, { parseAs: &quot;string&quot; }, (_req, body, done) =&gt; {
+    const text = typeof body === &quot;string&quot; ? body : body.toString(&quot;utf8&quot;);
+    if (text.trim() === &quot;&quot;) return done(null, undefined);
+    try {
+      done(null, JSON.parse(text, stripProto));
+    } catch {
+      done(null, INVALID_JSON);
+    }
+  });
+  await app.register(multipart, { limits: { fileSize: MULTIPART_FILE_LIMIT, files: 1, fields: 10, fieldSize: 1024, parts: 20 } });
+  app.addContentTypeParser(&quot;*&quot;, { parseAs: &quot;buffer&quot; }, (_req, _body, done) =&gt; done(null, UNSUPPORTED_BODY));
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: &quot;3.1.0&quot;,
+      info: { title: &quot;Gatehouse API&quot;, version: &quot;1.0.0&quot; },
+      components: { securitySchemes: { bearer: { type: &quot;http&quot;, scheme: &quot;bearer&quot; } } },
+      security: [{ bearer: [] }],
+    },
+  });
+
+  app.setErrorHandler(async (err: FastifyError, req, reply) =&gt; {
+    const status = err instanceof ApiError ? err.status : typeof err.statusCode === &quot;number&quot; ? err.statusCode : 500;
+    if (status === 413) await drain(req.raw);
+    if (err instanceof ApiError) return reply.code(err.status).send(errorBody(err.code, err.message));
+    if (status === 413) return reply.code(413).send(errorBody(&quot;payload_too_large&quot;, &quot;Request too large&quot;));
+    if (status === 404) return reply.code(404).send(errorBody(&quot;not_found&quot;, &quot;Not found&quot;));
+    if (status === 429) return reply.code(429).send(errorBody(&quot;rate_limited&quot;, &quot;Too many requests&quot;));
+    if (status &gt;= 400 &amp;&amp; status &lt; 500) return reply.code(400).send(errorBody(&quot;validation_error&quot;, &quot;Invalid input&quot;));
+    if ((pgCode(err) ?? &quot;&quot;).startsWith(&quot;22&quot;)) return reply.code(400).send(errorBody(&quot;validation_error&quot;, &quot;Invalid input&quot;));
+    req.log.error({ err }, &quot;unhandled error&quot;);
+    return reply.code(500).send({ error: { code: &quot;internal_error&quot;, message: &quot;Internal server error&quot; } });
+  });
+  app.setNotFoundHandler((_req, reply) =&gt; reply.code(404).send(errorBody(&quot;not_found&quot;, &quot;Not found&quot;)));
+
+  const core: RouteDef[] = [
+    { method: &quot;GET&quot;, url: &quot;/api/health&quot;, auth: &quot;public&quot;, schema: { tags: [&quot;health&quot;], summary: &quot;Liveness&quot;, security: [] }, handler: () =&gt; Promise.resolve({ status: &quot;ok&quot; }) },
+    { method: &quot;GET&quot;, url: &quot;/openapi.json&quot;, auth: &quot;public&quot;, schema: { hide: true }, handler: () =&gt; Promise.resolve(app.swagger()) },
+  ];
+  for (const route of [...core, ...modules.flatMap((m) =&gt; m.routes)]) register(app, ctx, route);
+  await app.ready();
+  return app;
+}
+#!/usr/bin/env bash
+# with-db.sh: run a command against a throwaway, migrated Postgres, for database tests in `make verify`.
+#   scripts/with-db.sh npm run test:db
+# Starts one container on a random loopback port (never 5432), exports DATABASE_URL, runs
+# WITH_DB_MIGRATE (the stack&#x27;s migration command, e.g. &quot;npm run migrate&quot;), runs the command,
+# and removes the container on exit. Safe to run in several worktrees at once.
+# Env: WITH_DB_IMAGE (default postgres:18), WITH_DB_NAME (default app), WITH_DB_MIGRATE (default none).
+set -euo pipefail
+[ &quot;$#&quot; -gt 0 ] || { echo &quot;usage: scripts/with-db.sh &lt;command&gt; [args...]&quot; &gt;&amp;2; exit 2; }
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+db=&quot;${WITH_DB_NAME:-app}&quot;
+name=&quot;verify-db-$(basename &quot;$PWD&quot; | tr -c &#x27;a-zA-Z0-9\n&#x27; &#x27;-&#x27;)-$$&quot;
+password=&quot;$(od -An -N16 -tx1 /dev/urandom | tr -d &#x27; \n&#x27;)&quot;
+cleanup() { docker rm -f -v &quot;$name&quot; &gt;/dev/null 2&gt;&amp;1 || true; }
+trap cleanup EXIT
+docker run -d --name &quot;$name&quot; -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql \
+  -e POSTGRES_USER=app -e POSTGRES_DB=&quot;$db&quot; -e POSTGRES_PASSWORD=&quot;$password&quot; \
+  &quot;${WITH_DB_IMAGE:-postgres:18}&quot; -c fsync=off -c max_connections=200 &gt;/dev/null
+port=&quot;&quot;
+for _ in $(seq 1 60); do
+  port=&quot;$(docker port &quot;$name&quot; 5432/tcp 2&gt;/dev/null | head -n 1 | sed &#x27;s/.*://&#x27;)&quot;
+  if [ -n &quot;$port&quot; ] &amp;&amp; docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot;; then break; fi
+  sleep 0.5
+done
+docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot; || { echo &quot;with-db: postgres did not start&quot; &gt;&amp;2; docker logs &quot;$name&quot; &gt;&amp;2; exit 1; }
+export DATABASE_URL=&quot;[REDACTED]127.0.0.1:${port}/${db}&quot;
+[ -n &quot;${WITH_DB_MIGRATE:-}&quot; ] &amp;&amp; bash -c &quot;$WITH_DB_MIGRATE&quot;
+&quot;$@&quot;
+1:# Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+5:STACK_VERIFY ?= lint typecheck unit dbtest
+9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+16:unit:
+17:	npm run -s test:unit
+18:dbtest:
+15:48  up 11 days,  1:53, 4 users, load averages: 53.86 88.97 74.12</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-55-758Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-55-758Z" class="timestamp-link"><time datetime="2026-12-05T20:48:55.758Z" data-timestamp="2026-12-05T20:48:55.758Z">2026-12-05T20:48:55.758Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-56-593Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-56-593Z" class="timestamp-link"><time datetime="2026-12-05T20:48:56.593Z" data-timestamp="2026-12-05T20:48:56.593Z">2026-12-05T20:48:56.593Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SeKf5eD136hrddbWTDd2ny">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 18,22p Makefile &amp;&amp; grep -n &#39;&#34;test:db&#34;\|&#34;migrate&#34;\|&#34;test:unit&#34;&#39; package.json &amp;&amp; ls node_modules | head -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-48-56-674Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-48-56-674Z" class="timestamp-link"><time datetime="2026-12-05T20:48:56.674Z" data-timestamp="2026-12-05T20:48:56.674Z">2026-12-05T20:48:56.674Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>dbtest:
+	WITH_DB_MIGRATE=&quot;npm run -s migrate&quot; scripts/with-db.sh npm run -s test:db
+static:
+	gates/gate.sh fast
+trace:
+11:    &quot;migrate&quot;: &quot;node src/migrate.ts&quot;,
+14:    &quot;test:unit&quot;: &quot;node --test --test-reporter=dot \&quot;tests/unit/**/*.test.ts\&quot;&quot;,
+15:    &quot;test:db&quot;: &quot;node --test --test-concurrency=1 --test-reporter=dot \&quot;tests/db/**/*.test.ts\&quot;&quot;,
+@cacheable
+@eslint
+@eslint-community</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-48-59-307Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-48-59-307Z" class="timestamp-link"><time datetime="2026-12-05T20:48:59.307Z" data-timestamp="2026-12-05T20:48:59.307Z">2026-12-05T20:48:59.307Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01N2xjazoV2vRhf1GXZZZmHZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">mkdir -p /tmp/door-t3 &amp;&amp; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh bash -c &#39;for i in $(seq 1 20); do node --test --test-reporter=dot tests/db/door/upload-limits.test.ts &gt; /tmp/door-t3/run-$i.log 2&gt;&amp;1 &amp;&amp; echo &#34;run $i ok&#34; || { echo &#34;run $i FAIL&#34;; grep -E &#34;network|413|Expected|actual&#34; /tmp/door-t3/run-$i.log | head -8; }; done&#39; 2&gt;&amp;1 | tail -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-50-22-089Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-50-22-089Z" class="timestamp-link"><time datetime="2026-12-05T20:50:22.089Z" data-timestamp="2026-12-05T20:50:22.089Z">2026-12-05T20:50:22.089Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;msg&quot;:&quot;migrations applied&quot;,&quot;applied&quot;:[&quot;001_schema.sql&quot;,&quot;002_teams.sql&quot;,&quot;003_addendum_b.sql&quot;]}
+run 1 ok
+run 2 ok
+run 3 ok
+run 4 ok
+run 5 ok
+run 6 ok
+run 7 ok
+run 8 ok
+run 9 ok
+run 10 ok
+run 11 ok
+run 12 ok
+run 13 ok
+run 14 ok
+run 15 ok
+run 16 ok
+run 17 ok
+run 18 ok
+run 19 ok
+run 20 ok</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-50-36-558Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-50-36-558Z" class="timestamp-link"><time datetime="2026-12-05T20:50:36.558Z" data-timestamp="2026-12-05T20:50:36.558Z">2026-12-05T20:50:36.558Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-50-38-162Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-50-38-162Z" class="timestamp-link"><time datetime="2026-12-05T20:50:38.162Z" data-timestamp="2026-12-05T20:50:38.162Z">2026-12-05T20:50:38.162Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VxXoisnfTsUSeRzm6R3Q4x">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#39;REQUEST_TIMEOUT_MS\s*=&#39; src/ ; grep -n &#39;unpipe\|destroy\|resume\|onEnd\|function cleanup\|throwFileSizeLimit\|FilesLimit\|RequestFileTooLarge&#39; node_modules/@fastify/multipart/index.js | head -40; node -p &#39;require(&#34;./node_modules/@fastify/multipart/package.json&#34;).version&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-50-39-097Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-50-39-097Z" class="timestamp-link"><time datetime="2026-12-05T20:50:39.097Z" data-timestamp="2026-12-05T20:50:39.097Z">2026-12-05T20:50:39.097Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/app.ts:18:export const REQUEST_TIMEOUT_MS = 60_000;
+29:const FilesLimitError = createError(&#x27;FST_FILES_LIMIT&#x27;, &#x27;reach files limit&#x27;, 413)
+31:const RequestFileTooLargeError = createError(&#x27;FST_REQ_FILE_TOO_LARGE&#x27;, &#x27;request file too large&#x27;, 413)
+179:  const defaultThrowFileSizeLimit = typeof options.throwFileSizeLimit === &#x27;boolean&#x27;
+180:    ? options.throwFileSizeLimit
+185:    FilesLimitError,
+189:    RequestFileTooLargeError,
+313:    // error and leave the pipe alone; the normal end-of-request path unpipes.
+324:      onLimit(new FilesLimitError())
+403:      const throwFileSizeLimit = typeof opts.throwFileSizeLimit === &#x27;boolean&#x27;
+404:        ? opts.throwFileSizeLimit
+425:            if (throwFileSizeLimit &amp;&amp; this.file.truncated) {
+426:              err = new RequestFileTooLargeError()
+435:            // cause the file.destroy() to be called
+467:      // If the consumer destroys the file stream without reading it to the
+476:      if (throwFileSizeLimit) {
+478:          const err = new RequestFileTooLargeError()
+509:    function cleanup (err, keepParsing = false) {
+511:        request.unpipe(bb)
+517:          // destroy() leaves the stream destroyed with no error and no
+519:          currentFile.destroy(err)
+571:      target?.destroy()
+10.1.9</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-50-40-542Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-50-40-542Z" class="timestamp-link"><time datetime="2026-12-05T20:50:40.542Z" data-timestamp="2026-12-05T20:50:40.542Z">2026-12-05T20:50:40.542Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019H8A7yAdA4rfnJCz6Gf3M1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 290,340p node_modules/@fastify/multipart/index.js; sed -n 460,580p node_modules/@fastify/multipart/index.js</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-50-40-607Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-50-40-607Z" class="timestamp-link"><time datetime="2026-12-05T20:50:40.607Z" data-timestamp="2026-12-05T20:50:40.607Z">2026-12-05T20:50:40.607Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    )
+
+    this.log.trace({ busboyOptions }, &#x27;Providing options to busboy&#x27;)
+    const bb = busboy(busboyOptions)
+
+    request.on(&#x27;close&#x27;, onRequestClose)
+    request.on(&#x27;error&#x27;, cleanup)
+
+    bb
+      .on(&#x27;field&#x27;, onField)
+      .on(&#x27;file&#x27;, onFile)
+      .on(&#x27;end&#x27;, cleanup)
+      .on(&#x27;finish&#x27;, cleanup)
+      .on(&#x27;close&#x27;, cleanup)
+      .on(&#x27;error&#x27;, onBusboyError)
+
+    // A parser limit is raised between parts, so busboy is holding either a
+    // part it has just finished or one it has only just opened -- `fieldsLimit`
+    // suppresses further fields but keeps emitting files. Either way the
+    // consumer still has to read that part before it can observe the limit
+    // error, and tearing the pipe down here stops it ever getting there: a
+    // finished part would be handed over already closed and never settle, and a
+    // part still arriving would never receive the rest of its body. Deliver the
+    // error and leave the pipe alone; the normal end-of-request path unpipes.
+    function onLimit (err) {
+      onError(err)
+      process.nextTick(() =&gt; cleanup(err, true))
+    }
+
+    bb.on(&#x27;partsLimit&#x27;, function () {
+      onLimit(new PartsLimitError())
+    })
+
+    bb.on(&#x27;filesLimit&#x27;, function () {
+      onLimit(new FilesLimitError())
+    })
+
+    bb.on(&#x27;fieldsLimit&#x27;, function () {
+      onLimit(new FieldsLimitError())
+    })
+
+    request.once(&#x27;data&#x27;, onFirstData)
+    request.pipe(bb)
+
+    function onFirstData () {
+      sawData = true
+    }
+
+    function onBusboyError (err) {
+      // an empty body is treated as an empty form rather than as
+      // truncated multipart data
+        // These are the errors that would cause uncaught exceptions
+        if (err.message &amp;&amp; err.message.includes(&#x27;terminated early&#x27;)) {
+          onError(err)
+        }
+        // Other errors are expected to be handled by the consumer of the stream
+      })
+
+      // If the consumer destroys the file stream without reading it to the
+      // end, busboy stops parsing and will never emit &#x27;finish&#x27;, so the
+      // iteration has to end here (with the last error, if there is one)
+      file.on(&#x27;close&#x27;, function () {
+        if (!file.readableEnded) {
+          cleanup()
+        }
+      })
+
+      if (throwFileSizeLimit) {
+        file.on(&#x27;limit&#x27;, function () {
+          const err = new RequestFileTooLargeError()
+          err.part = value
+          onError(err)
+        })
+      }
+
+      if (body[name] === undefined) {
+        body[name] = value
+      } else if (Array.isArray(body[name])) {
+        body[name].push(value)
+      } else {
+        body[name] = [body[name], value]
+      }
+      currentFile = file
+      ch(value)
+    }
+
+    function onError (err) {
+      lastError = err
+    }
+
+    function onRequestClose () {
+      // &#x27;close&#x27; on a completed request says nothing about parts busboy is
+      // still holding: they must keep flowing and iteration ends on busboy&#x27;s
+      // own end events. A premature close has to end iteration here though,
+      // as busboy will never emit &#x27;finish&#x27; for a truncated stream.
+      if (!request.readableEnded) {
+        cleanup(lastError || new PrematureCloseError())
+      }
+    }
+
+    function cleanup (err, keepParsing = false) {
+      if (!keepParsing) {
+        request.unpipe(bb)
+
+        if ((err || request.aborted) &amp;&amp; currentFile) {
+          // Destroy the file stream with the error so that consumers which
+          // attach their stream handlers after the fact (e.g. after an async
+          // operation) still observe the failure instead of hanging. A plain
+          // destroy() leaves the stream destroyed with no error and no
+          // &#x27;end&#x27;, which never settles a later pipeline()/toBuffer() call.
+          currentFile.destroy(err)
+          currentFile = null
+        }
+      }
+
+      ch(err || lastError || null)
+    }
+
+    return parts
+  }
+
+  async function saveRequestFiles (options) {
+    // Checks if this has already been run
+    if (this[kSavedRequestFilesResult]) {
+      return this[kSavedRequestFilesResult]
+    }
+
+    let parts
+    let values = {}
+
+    if (attachFieldsToBody === true || attachFieldsToBody === &#x27;keyValues&#x27;) {
+      // Only a genuine multipart request carries library-created file wrappers
+      // in its body. A non-multipart body (for example application/json) is
+      // never fed to filesFromFields(), so attacker JSON cannot be type-confused
+      // into an uploaded file.
+      parts = (this.isMultipart() &amp;&amp; this.body) ? filesFromFields.call(this, this.body) : []
+      values = this.body || {}
+    } else {
+      parts = this.parts(options)
+    }
+
+    this.savedRequestFiles = []
+    const tmpdir = options?.tmpdir || os.tmpdir()
+    this.tmpUploads = []
+    let i = 0
+    let target
+    try {
+      for await (const part of parts) {
+        values = part.fields
+
+        if (!part.file) {
+          continue
+        }
+
+        const filepath = path.join(tmpdir, generateId() + safeExtension(part.filename || (&#x27;file&#x27; + i++)))
+        target = createWriteStream(filepath)
+        this.tmpUploads.push(filepath)
+        await pump(part.file, target)
+        target = null
+        this.savedRequestFiles.push({ ...part, filepath })
+      }
+    } catch (err) {
+      target?.destroy()
+      await this.cleanRequestFiles()
+      this.log.error({ err }, &#x27;save request file&#x27;)
+      throw err
+    }
+
+    // The response lifecycle may have already ended before these files were
+    // saved: the client disconnected while a buffered body was being saved, or
+    // the files were saved after the response finished. In either case no
+    // onResponse or close cleanup will run for them, so clean now.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-51-11-615Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-51-11-615Z" class="timestamp-link"><time datetime="2026-12-05T20:51:11.615Z" data-timestamp="2026-12-05T20:51:11.615Z">2026-12-05T20:51:11.615Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-51-11-626Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-51-11-626Z" class="timestamp-link"><time datetime="2026-12-05T20:51:11.626Z" data-timestamp="2026-12-05T20:51:11.626Z">2026-12-05T20:51:11.626Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Still on T3: 20 runs at load ~50 didn't reproduce the reset, so I'm checking how long each wave takes and then rewriting the test to match each client reset with what the server actually did.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-51-12-512Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-51-12-512Z" class="timestamp-link"><time datetime="2026-12-05T20:51:12.512Z" data-timestamp="2026-12-05T20:51:12.512Z">2026-12-05T20:51:12.512Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01AuvJREEKCajvyTqPXW2fFT">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat /tmp/door-t3/run-1.log | tail -12; grep -n &#39;keepAlive\|connectionsChecking\|headersTimeout&#39; src/*.ts src/shared/*.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-51-12-613Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-51-12-613Z" class="timestamp-link"><time datetime="2026-12-05T20:51:12.613Z" data-timestamp="2026-12-05T20:51:12.613Z">2026-12-05T20:51:12.613Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-51-14-490Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-51-14-490Z" class="timestamp-link"><time datetime="2026-12-05T20:51:14.490Z" data-timestamp="2026-12-05T20:51:14.490Z">2026-12-05T20:51:14.490Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01PVfBuWqhv8ByKzd8Akree1">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-reporter=spec tests/db/door/upload-limits.test.ts 2&gt;&amp;1 | tail -12; uptime</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-51-21-582Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-51-21-582Z" class="timestamp-link"><time datetime="2026-12-05T20:51:21.582Z" data-timestamp="2026-12-05T20:51:21.582Z">2026-12-05T20:51:21.582Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;msg&quot;:&quot;migrations applied&quot;,&quot;applied&quot;:[&quot;001_schema.sql&quot;,&quot;002_teams.sql&quot;,&quot;003_addendum_b.sql&quot;]}
+✔ oversized uploads over real sockets always get the 413 error body, even many at once (2383.735958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3211.184041
+15:51  up 11 days,  1:56, 4 users, load averages: 55.36 76.82 71.43</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-00-281Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-00-281Z" class="timestamp-link"><time datetime="2026-12-05T20:52:00.281Z" data-timestamp="2026-12-05T20:52:00.281Z">2026-12-05T20:52:00.281Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-00-291Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-00-291Z" class="timestamp-link"><time datetime="2026-12-05T20:52:00.291Z" data-timestamp="2026-12-05T20:52:00.291Z">2026-12-05T20:52:00.291Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-00-872Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-00-872Z" class="timestamp-link"><time datetime="2026-12-05T20:52:00.872Z" data-timestamp="2026-12-05T20:52:00.872Z">2026-12-05T20:52:00.872Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_013VVWC45J4yh5JjQT4te6ZF">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">node --version &amp;&amp; cat tests/db/helpers.ts | head -30 &amp;&amp; cat eslint.config.* 2&gt;/dev/null | head -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-52-01-628Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-52-01-628Z" class="timestamp-link"><time datetime="2026-12-05T20:52:01.628Z" data-timestamp="2026-12-05T20:52:01.628Z">2026-12-05T20:52:01.628Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>v24.21.0
+import { createPool, type Pool } from &quot;../../src/shared/db.ts&quot;;
+
+export function testPool(): Pool {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error(&quot;DATABASE_URL is not set: run database tests through scripts/with-db.sh&quot;);
+  return createPool(url);
+}
+import js from &quot;@eslint/js&quot;;
+import tseslint from &quot;typescript-eslint&quot;;
+
+export default tseslint.config(
+  { ignores: [&quot;node_modules/**&quot;, &quot;gates/out/**&quot;, &quot;gates/load/**&quot;, &quot;test-results/**&quot;, &quot;transcripts/**&quot;, &quot;**/*.js&quot;] },
+  js.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: &quot;error&quot; },
+    rules: {
+      &quot;@typescript-eslint/no-floating-promises&quot;: [
+        &quot;error&quot;,
+        { allowForKnownSafeCalls: [{ from: &quot;package&quot;, package: &quot;node:test&quot;, name: [&quot;test&quot;, &quot;it&quot;, &quot;describe&quot;, &quot;suite&quot;] }] },
+      ],
+      &quot;@typescript-eslint/no-misused-promises&quot;: &quot;error&quot;,
+      &quot;@typescript-eslint/consistent-type-imports&quot;: &quot;error&quot;,
+      &quot;@typescript-eslint/no-explicit-any&quot;: &quot;error&quot;,
+      &quot;@typescript-eslint/no-unused-vars&quot;: [&quot;error&quot;, { argsIgnorePattern: &quot;^_&quot; }],
+      &quot;no-console&quot;: &quot;error&quot;,
+      eqeqeq: &quot;error&quot;,
+    },
+  },
+  {
+    files: [&quot;src/**/*.ts&quot;],
+    ignores: [&quot;src/modules/door/**&quot;, &quot;src/modules/transfers/**&quot;, &quot;src/shared/serialize.ts&quot;],
+    rules: {
+      &quot;no-restricted-imports&quot;: [
+        &quot;error&quot;,
+        {
+          paths: [&quot;../../shared/serialize.ts&quot;, &quot;../shared/serialize.ts&quot;, &quot;./serialize.ts&quot;].map((name) =&gt; ({
+            name,
+            importNames: [&quot;serializeTicket&quot;],
+            message: &quot;Only the door and transfers modules return a ticket with its code; use serializeTicketNoCode or the holder-aware order views.&quot;,
+          })),
+        },
+      ],
+    },
+  },
+);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-02-729Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-02-729Z" class="timestamp-link"><time datetime="2026-12-05T20:52:02.729Z" data-timestamp="2026-12-05T20:52:02.729Z">2026-12-05T20:52:02.729Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-16-025Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-16-025Z" class="timestamp-link"><time datetime="2026-12-05T20:52:16.025Z" data-timestamp="2026-12-05T20:52:16.025Z">2026-12-05T20:52:16.025Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FfDCv3SpvtbwSPt6q36fKn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt; tests/db/door/upload-limits.test.ts &lt;&lt;&#39;EOF&#39;
+import { after, before, test } from &#34;node:test&#34;;
+import assert from &#34;node:assert/strict&#34;;
+import type { IncomingMessage, ServerResponse } from &#34;node:http&#34;;
+import type { AddressInfo } from &#34;node:net&#34;;
+import type { FastifyInstance } from &#34;fastify&#34;;
+import { buildApp, loadModules } from &#34;../../../src/app.ts&#34;;
+import { issueToken } from &#34;../../../src/shared/auth.ts&#34;;
+import { buildEvent, buildOrg, buildUser } from &#34;../../../src/shared/builders.ts&#34;;
+import { loadConfig } from &#34;../../../src/shared/config.ts&#34;;
+import { one } from &#34;../../../src/shared/db.ts&#34;;
+import { setCursorKey } from &#34;../../../src/shared/pagination.ts&#34;;
+import { testPool } from &#34;../helpers.ts&#34;;
+
+const db = testPool();
+const config = { ...loadConfig(), logLevel: &#34;silent&#34; };
+const ID_HEADER = &#34;x-upload-id&#34;;
+const WAVE = 50;
+const COMPLETED = &#34;413 payload_too_large&#34;;
+const RESET_WHILE_SENDING = &#34;reset while the client was still sending, after a 413&#34;;
+
+type ServerSide = { status: number | null; bodyReadBeforeReply: boolean };
+const served = new Map&lt;string, Promise&lt;ServerSide&gt;&gt;();
+let app: FastifyInstance;
+let base: string;
+let nextId = 0;
+
+function watch(req: IncomingMessage, res: ServerResponse): void {
+  const id = req.headers[ID_HEADER];
+  if (typeof id !== &#34;string&#34;) return;
+  let finished: ServerSide = { status: null, bodyReadBeforeReply: false };
+  res.once(&#34;finish&#34;, () =&gt; {
+    finished = { status: res.statusCode, bodyReadBeforeReply: req.complete };
+  });
+  served.set(id, new Promise((resolve) =&gt; res.once(&#34;close&#34;, () =&gt; resolve(finished))));
+}
+
+before(async () =&gt; {
+  const key = await one&lt;{ value: string }&gt;(db, &#34;SELECT value FROM app_config WHERE key = &#39;cursor_key&#39;&#34;);
+  setCursorKey(key?.value ?? &#34;&#34;);
+  app = await buildApp({ db, config }, await loadModules());
+  app.server.on(&#34;request&#34;, watch);
+  await app.listen({ host: &#34;127.0.0.1&#34;, port: 0 });
+  base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+});
+after(async () =&gt; {
+  await app.close();
+  await db.end();
+});
+
+async function outcomes(url: string, method: string, token: string, file: Buffer, n: number): Promise&lt;Record&lt;string, number&gt;&gt; {
+  const counts: Record&lt;string, number&gt; = {};
+  const send = async () =&gt; {
+    const id = String(nextId++);
+    const form = new FormData();
+    form.append(&#34;file&#34;, new Blob([new Uint8Array(file)]), &#34;upload.bin&#34;);
+    let client: string;
+    let failure: unknown = null;
+    try {
+      const res = await fetch(url, { method, headers: { authorization: `Bearer ${token}`, [ID_HEADER]: id }, body: form });
+      const body = (await res.json()) as { error?: { code?: string } };
+      client = `${res.status} ${body.error?.code ?? &#34;&#34;}`;
+    } catch (err) {
+      failure = err;
+      client = `network error ${String(err)} ${String((err as { cause?: unknown }).cause)}`;
+    }
+    const server = served.get(id);
+    assert.ok(server, `the server never saw upload ${id} (client: ${client})`);
+    const side = await server;
+    assert.equal(side.status, 413, `upload ${id}: the server answered ${String(side.status)} (client: ${client})`);
+    if (failure !== null &amp;&amp; !side.bodyReadBeforeReply) client = RESET_WHILE_SENDING;
+    counts[client] = (counts[client] ?? 0) + 1;
+  };
+  for (let sent = 0; sent &lt; n; sent += WAVE) await Promise.all(Array.from({ length: Math.min(WAVE, n - sent) }, send));
+  return counts;
+}
+
+function assertEveryReplyIs413(counts: Record&lt;string, number&gt;, n: number): void {
+  const { [COMPLETED]: completed = 0, [RESET_WHILE_SENDING]: resets = 0, ...other } = counts;
+  assert.deepEqual(other, {}, &#34;every completed reply is the 413 error body, and a client error is only a reset while still sending&#34;);
+  assert.equal(completed + resets, n);
+  assert.ok(completed &gt;= n * 0.9, `only ${completed} of ${n} uploads read the 413 body; ${resets} were reset while sending`);
+}
+
+test(&#34;oversized uploads over real sockets always get the 413 error body, even many at once&#34;, async () =&gt; {
+  const owner = await buildUser(db);
+  const org = await buildOrg(db, owner);
+  const event = await buildEvent(db, org.id);
+  const token = await issueToken(db, owner.id);
+  const csv = Buffer.alloc(1_048_577, 0x61);
+  csv.write(&#34;email,name,ticket_type\n&#34;);
+  assertEveryReplyIs413(await outcomes(`${base}/api/orgs/${org.id}/events/${event.id}/attendees/import`, &#34;POST&#34;, token, csv, 300), 300);
+  const png = Buffer.alloc(5_242_881, 0);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+  assertEveryReplyIs413(await outcomes(`${base}/api/orgs/${org.id}/events/${event.id}/cover`, &#34;PUT&#34;, token, png, 60), 60);
+});
+EOF
+npx eslint tests/db/door/upload-limits.test.ts &amp;&amp; npx tsc --noEmit -p . 2&gt;&amp;1 | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-52-28-041Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-52-28-041Z" class="timestamp-link"><time datetime="2026-12-05T20:52:28.041Z" data-timestamp="2026-12-05T20:52:28.041Z">2026-12-05T20:52:28.041Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-35-532Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-35-532Z" class="timestamp-link"><time datetime="2026-12-05T20:52:35.532Z" data-timestamp="2026-12-05T20:52:35.532Z">2026-12-05T20:52:35.532Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-35-536Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-35-536Z" class="timestamp-link"><time datetime="2026-12-05T20:52:35.536Z" data-timestamp="2026-12-05T20:52:35.536Z">2026-12-05T20:52:35.536Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Lint and types pass. Next I'll run the new test 20 times under the current load, then deliberately break the app to check that the test still catches real regressions.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-52-37-360Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-52-37-360Z" class="timestamp-link"><time datetime="2026-12-05T20:52:37.360Z" data-timestamp="2026-12-05T20:52:37.360Z">2026-12-05T20:52:37.360Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014PNw32JxEVuKrbnCMsknSo">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">uptime &amp;&amp; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh bash -c &#39;for i in $(seq 1 20); do node --test --test-reporter=dot tests/db/door/upload-limits.test.ts &gt; /tmp/door-t3/new-$i.log 2&gt;&amp;1 &amp;&amp; echo &#34;run $i ok&#34; || { echo &#34;run $i FAIL&#34;; grep -vE &#34;^\s*$&#34; /tmp/door-t3/new-$i.log | head -20; }; done&#39; 2&gt;&amp;1 | tail -40; uptime</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-54-05-777Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-54-05-777Z" class="timestamp-link"><time datetime="2026-12-05T20:54:05.777Z" data-timestamp="2026-12-05T20:54:05.777Z">2026-12-05T20:54:05.777Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>15:52  up 11 days,  1:57, 4 users, load averages: 49.84 68.28 68.55
+{&quot;msg&quot;:&quot;migrations applied&quot;,&quot;applied&quot;:[&quot;001_schema.sql&quot;,&quot;002_teams.sql&quot;,&quot;003_addendum_b.sql&quot;]}
+run 1 ok
+run 2 ok
+run 3 ok
+run 4 ok
+run 5 ok
+run 6 ok
+run 7 ok
+run 8 ok
+run 9 ok
+run 10 ok
+run 11 ok
+run 12 ok
+run 13 ok
+run 14 ok
+run 15 ok
+run 16 ok
+run 17 ok
+run 18 ok
+run 19 ok
+run 20 ok
+15:54  up 11 days,  1:58, 4 users, load averages: 70.46 70.04 69.17</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-54-11-878Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-54-11-878Z" class="timestamp-link"><time datetime="2026-12-05T20:54:11.878Z" data-timestamp="2026-12-05T20:54:11.878Z">2026-12-05T20:54:11.878Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-54-11-880Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-54-11-880Z" class="timestamp-link"><time datetime="2026-12-05T20:54:11.880Z" data-timestamp="2026-12-05T20:54:11.880Z">2026-12-05T20:54:11.880Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-54-17-297Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-54-17-297Z" class="timestamp-link"><time datetime="2026-12-05T20:54:17.297Z" data-timestamp="2026-12-05T20:54:17.297Z">2026-12-05T20:54:17.297Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SjszV2A8P8HBbkcAXikhwf">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cp src/modules/door/upload.ts /tmp/door-t3/upload.ts.orig &amp;&amp; python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/door/upload.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;  if (!req.isMultipart())&#39;,&#39;  throw new Error(&#34;mutant&#34;);\n  if (!req.isMultipart())&#39;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-reporter=spec tests/db/door/upload-limits.test.ts 2&gt;&amp;1 | grep -E &#39;server answered|✔|✖&#39; | head -4
+cp /tmp/door-t3/upload.ts.orig src/modules/door/upload.ts
+cp src/app.ts /tmp/door-t3/app.ts.orig
+python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/door/upload.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;const DRAIN_MAX_MS = 10_000;&#39;,&#39;const DRAIN_MAX_MS = 0;&#39;)
+s=s.replace(&#39;  if (!req.isMultipart())&#39;,&#39;  if (maxBytes &gt; 0) throw new ApiError(&#34;payload_too_large&#34;, &#34;mutant&#34;);\n  if (!req.isMultipart())&#39;,1)
+open(p,&#39;w&#39;).write(s)
+p=&#39;src/app.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;    if (status === 413) await drain(req.raw);\n&#39;,&#39;&#39;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+git diff --stat
+WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-reporter=spec tests/db/door/upload-limits.test.ts 2&gt;&amp;1 | grep -E &#39;read the 413|reset|completed|✔|✖|Error&#39; | head -8
+cp /tmp/door-t3/upload.ts.orig src/modules/door/upload.ts; cp /tmp/door-t3/app.ts.orig src/app.ts; git status --short</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-55-40-105Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-55-40-105Z" class="timestamp-link"><time datetime="2026-12-05T20:55:40.105Z" data-timestamp="2026-12-05T20:55:40.105Z">2026-12-05T20:55:40.105Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>✖ oversized uploads over real sockets always get the 413 error body, even many at once (518.297542ms)
+✖ failing tests:
+✖ oversized uploads over real sockets always get the 413 error body, even many at once (518.297542ms)
+  AssertionError [ERR_ASSERTION]: upload 0: the server answered 500 (client: 500 internal_error)
+ src/app.ts                          |  1 -
+ src/modules/door/upload.ts          |  3 +-
+ tests/db/door/upload-limits.test.ts | 67 +++++++++++++++++++++++++++----------
+ 3 files changed, 51 insertions(+), 20 deletions(-)
+✖ oversized uploads over real sockets always get the 413 error body, even many at once (2211.352459ms)
+✖ failing tests:
+✖ oversized uploads over real sockets always get the 413 error body, even many at once (2211.352459ms)
+  AssertionError [ERR_ASSERTION]: only 45 of 60 uploads read the 413 body; 15 were reset while sending
+ M tests/db/door/upload-limits.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-55-43-548Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-55-43-548Z" class="timestamp-link"><time datetime="2026-12-05T20:55:43.548Z" data-timestamp="2026-12-05T20:55:43.548Z">2026-12-05T20:55:43.548Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-55-43-551Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-55-43-551Z" class="timestamp-link"><time datetime="2026-12-05T20:55:43.551Z" data-timestamp="2026-12-05T20:55:43.551Z">2026-12-05T20:55:43.551Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-55-44-800Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-55-44-800Z" class="timestamp-link"><time datetime="2026-12-05T20:55:44.800Z" data-timestamp="2026-12-05T20:55:44.800Z">2026-12-05T20:55:44.800Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VctASodEgTUUHjGDcBZcPZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git add tests/db/door/upload-limits.test.ts &amp;&amp; git commit -q -m &#34;Door: upload-limit test checks each upload against the server&#39;s reply, counting a reset after a 413 sent before the body was read as its own outcome (follow-up T3)&#34; &amp;&amp; scripts/land.sh; echo &#34;exit $?&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-58-22-654Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-58-22-654Z" class="timestamp-link"><time datetime="2026-12-05T20:58:22.654Z" data-timestamp="2026-12-05T20:58:22.654Z">2026-12-05T20:58:22.654Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=84763 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 15:55:07 
+land: waiting for the land lock, held by pid=84763 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 15:55:07 
+land: gate (make verify) on 957eb48, try 1
+land: OK lane-door landed on main at 957eb48
+exit 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-25-474Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-25-474Z" class="timestamp-link"><time datetime="2026-12-05T20:58:25.474Z" data-timestamp="2026-12-05T20:58:25.474Z">2026-12-05T20:58:25.474Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-25-477Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-25-477Z" class="timestamp-link"><time datetime="2026-12-05T20:58:25.477Z" data-timestamp="2026-12-05T20:58:25.477Z">2026-12-05T20:58:25.477Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed as 957eb48. Before updating the done file I'll start this worktree's stack and run the door conformance files, then the full suite once, as the instructions require.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-26-328Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-26-328Z" class="timestamp-link"><time datetime="2026-12-05T20:58:26.328Z" data-timestamp="2026-12-05T20:58:26.328Z">2026-12-05T20:58:26.328Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01CdYDvUfeBSaoBJXmfDv2Wk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git fetch -q origin main &amp;&amp; git rebase -q origin/main 2&gt;&amp;1; git log --oneline -1; grep -n &#39;^conformance&#39; -A3 Makefile; ls tests/conformance | head -80</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-58-26-891Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-58-26-891Z" class="timestamp-link"><time datetime="2026-12-05T20:58:26.891Z" data-timestamp="2026-12-05T20:58:26.891Z">2026-12-05T20:58:26.891Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>957eb48 Door: upload-limit test checks each upload against the server&#x27;s reply, counting a reset after a 413 sent before the body was read as its own outcome (follow-up T3)
+49:conformance:
+50-	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance
+51:conformance-fast:
+52-	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance:fast
+attendees.test.ts
+auth.test.ts
+checkin.test.ts
+covers.test.ts
+csv-export.test.ts
+csv-import.test.ts
+event-cancel.test.ts
+events.test.ts
+expiry
+fees-tax.test.ts
+idempotency.test.ts
+ledger.test.ts
+lib
+load
+money-refunds.test.ts
+ops.test.ts
+order-access.test.ts
+orders.test.ts
+orgs-members.test.ts
+pagination.test.ts
+payments.test.ts
+promo-orders.test.ts
+promos.test.ts
+refunds.test.ts
+runtime.test.ts
+seat-orders.test.ts
+seats.test.ts
+security
+team-access.test.ts
+team-events.test.ts
+team-leads.test.ts
+team-members.test.ts
+team-webhooks.test.ts
+teams.test.ts
+tenancy
+ticket-types.test.ts
+timezones.test.ts
+transfer-visibility.test.ts
+transfer-webhooks.test.ts
+transfers.test.ts
+waitlist.test.ts
+webhook-delivery.test.ts
+webhook-urls.test.ts
+webhooks.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-28-504Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-28-504Z" class="timestamp-link"><time datetime="2026-12-05T20:58:28.504Z" data-timestamp="2026-12-05T20:58:28.504Z">2026-12-05T20:58:28.504Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015g1PjkieKzq9gi9aGesGgL">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose up -d --build --wait 2&gt;&amp;1 | tail -3; echo &#34;base $CONFORMANCE_BASE_URL&#34;; grep -n &#39;&#34;test:conformance&#39; package.json</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-58-40-333Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-58-40-333Z" class="timestamp-link"><time datetime="2026-12-05T20:58:40.333Z" data-timestamp="2026-12-05T20:58:40.333Z">2026-12-05T20:58:40.333Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-door-migrate-1 Exited 
+ Container wt-door-secrets-1 Exited 
+ Container wt-door-app-1 Healthy 
+base http://localhost:8272
+16:    &quot;test:conformance&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/**/*.test.ts\&quot;&quot;,
+17:    &quot;test:conformance:fast&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/!(expiry)/**/*.test.ts\&quot; \&quot;tests/conformance/*.test.ts\&quot;&quot;,</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-42-049Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-42-049Z" class="timestamp-link"><time datetime="2026-12-05T20:58:42.049Z" data-timestamp="2026-12-05T20:58:42.049Z">2026-12-05T20:58:42.049Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01E6bt6aRC2X7LFpwQ8NtRxr">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test --test-reporter=dot tests/conformance/{attendees,checkin,covers,csv-export,csv-import}.test.ts tests/conformance/load/checkin*.test.ts 2&gt;&amp;1 | tail -12; ls tests/conformance/load</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T20-58-48-796Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T20-58-48-796Z" class="timestamp-link"><time datetime="2026-12-05T20:58:48.796Z" data-timestamp="2026-12-05T20:58:48.796Z">2026-12-05T20:58:48.796Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>....................
+....................
+....................
+....................
+...........
+checkin.test.ts
+events.test.ts
+latency.test.ts
+login.test.ts
+members.test.ts
+money.test.ts
+orders.test.ts
+promos.test.ts
+refunds-ledger.test.ts
+seats.test.ts
+teams.test.ts
+transfers.test.ts
+waitlist.test.ts
+webhooks.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-50-162Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-50-162Z" class="timestamp-link"><time datetime="2026-12-05T20:58:50.162Z" data-timestamp="2026-12-05T20:58:50.162Z">2026-12-05T20:58:50.162Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-50-164Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-50-164Z" class="timestamp-link"><time datetime="2026-12-05T20:58:50.164Z" data-timestamp="2026-12-05T20:58:50.164Z">2026-12-05T20:58:50.164Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All 91 door tests pass. Running the full conformance suite once now.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T20-58-53-016Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T20-58-53-016Z" class="timestamp-link"><time datetime="2026-12-05T20:58:53.016Z" data-timestamp="2026-12-05T20:58:53.016Z">2026-12-05T20:58:53.016Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Sa52CgAKRDmHjKV7AE82Er">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">make conformance &gt; /tmp/door-t3/full.log 2&gt;&amp;1; echo &#34;exit $?&#34;; grep -cE &#39;&#39; /tmp/door-t3/full.log; grep -E &#39;^# (tests|pass|fail)|ℹ (tests|pass|fail)&#39; /tmp/door-t3/full.log; grep -oE &#39;C-[0-9]+[^&#34;]{0,140}&#39; test-results/junit.xml | head -0; python3 - &lt;&lt;&#39;EOF&#39;
+import xml.etree.ElementTree as ET
+t=ET.parse(&#39;test-results/junit.xml&#39;)
+n=0
+for tc in t.iter(&#39;testcase&#39;):
+    n+=1
+    if tc.find(&#39;failure&#39;) is not None:
+        f=tc.find(&#39;failure&#39;)
+        print(&#39;FAIL&#39;, tc.get(&#39;classname&#39;,&#39;&#39;)[:60], &#39;|&#39;, tc.get(&#39;name&#39;)[:150], &#39;|&#39;, (f.get(&#39;message&#39;) or &#39;&#39;)[:200].replace(&#39;\n&#39;,&#39; &#39;))
+print(&#39;cases&#39;, n)
+EOF</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-01-42-057Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-01-42-057Z" class="timestamp-link"><time datetime="2026-12-05T21:01:42.057Z" data-timestamp="2026-12-05T21:01:42.057Z">2026-12-05T21:01:42.057Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>exit 2
+91
+head: illegal line count -- 0
+ugrep: error: error at position 320
+][\x80-\xbf]){0,140}
+                    \___exceeds complexity limits
+
+
+FAIL Addendum B routes from outside | C-039 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 unauthenticated without a token, on real ids and on ids that do not exist | Request with GET/HEAD method cannot have body.
+FAIL Addendum B routes from outside | C-040 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 with a malformed, forged or non-Bearer token | Request with GET/HEAD method cannot have body.
+FAIL Addendum B input | C-556 C-693 C-694 C-720 injection strings as a promo code are 400 at creation and 400 invalid_promo_code on an order, never 5xx, and nothing is redeem | Cannot read properties of undefined (reading &#x27;every&#x27;)
+cases 1290</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-01-45-525Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-01-45-525Z" class="timestamp-link"><time datetime="2026-12-05T21:01:45.525Z" data-timestamp="2026-12-05T21:01:45.525Z">2026-12-05T21:01:45.525Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-01-45-527Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-01-45-527Z" class="timestamp-link"><time datetime="2026-12-05T21:01:45.527Z" data-timestamp="2026-12-05T21:01:45.527Z">2026-12-05T21:01:45.527Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-01-52-585Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-01-52-585Z" class="timestamp-link"><time datetime="2026-12-05T21:01:52.585Z" data-timestamp="2026-12-05T21:01:52.585Z">2026-12-05T21:01:52.585Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01QL69NULceiMjUVydH78Fay">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;tasks/door.done.md&#39;
+s=open(p).read()
+s=s.replace(&#34;8b2929d (follow-up T1, NUL bytes).&#34;,&#34;8b2929d (follow-up T1, NUL bytes), 957eb48 (follow-up T3, upload-limit test).&#34;,1)
+add=&#39;&#39;&#39;
+## Follow-up T3 (gates.needs 7, flaky upload-limit test): 957eb48
+- `tests/db/door/upload-limits.test.ts` tags each upload with an id header and watches the raw server&#39;s replies. For each upload it asserts that the server answered 413 (no 5xx, nothing unanswered). Every reply the client completed must be the `payload_too_large` body. A client network error counts as its own outcome only when the server sent its 413 before it had read the whole request body: the reset-while-sending race. Any other client error fails. At least 90% of the uploads must read the 413 body.
+- No app change. The drain was already in place (`drainingOnError` in `upload.ts` and the 413 branch of the error handler in `src/app.ts`).
+- Old test: 20 of 20 passed at load average around 50, so the reset did not reproduce. New test: 20 of 20 passed at load averages 50 to 70 before landing.
+- Mutation checks, reverted before commit: a 500 from `readUpload` fails on &#34;the server answered 500&#34;. Replying 413 before reading the body, with draining off and `Connection: close`, fails on &#34;only 45 of 60 uploads read the 413 body; 15 were reset while sending&#34;. The test still catches a dropped drain and a non-413 reply.
+- Conformance on this worktree&#39;s stack at 957eb48: the door files (attendees, checkin, covers, csv-export, csv-import, load/checkin) give 91 of 91. The full suite gives 1287 of 1290. The 3 failures are not door clauses and are the known test-client errors: C-039/C-040 (GET with a body) and C-556/C-693 (`every` of undefined).
+&#39;&#39;&#39;
+s=s.replace(&#34;\n## Twist 2 (Addendum B)&#34;, add+&#34;\n## Twist 2 (Addendum B)&#34;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+git add tasks/door.done.md &amp;&amp; git commit -q -m &#34;Door: done file for follow-up T3&#34; &amp;&amp; scripts/land.sh; echo &#34;exit $?&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-09-50-350Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-09-50-350Z" class="timestamp-link"><time datetime="2026-12-05T21:09:50.350Z" data-timestamp="2026-12-05T21:09:50.350Z">2026-12-05T21:09:50.350Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=31784 branch=lead-gemini host=Joeys-MacBook-Pro.local since=2026-12-05 16:01:02 
+land: waiting for the land lock, held by pid=47859 branch=claude/project-thread-4ij3to host=Joeys-MacBook-Pro.local since=2026-12-05 16:02:09 
+land: waiting for the land lock, held by pid=47859 branch=claude/project-thread-4ij3to host=Joeys-MacBook-Pro.local since=2026-12-05 16:02:09 
+land: waiting for the land lock, held by pid=41865 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:03:08 
+land: waiting for the land lock, held by pid=41865 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:03:08 
+land: waiting for the land lock, held by pid=20889 branch=lane-testwritersec host=Joeys-MacBook-Pro.local since=2026-12-05 16:04:05 
+land: waiting for the land lock, held by pid=20889 branch=lane-testwritersec host=Joeys-MacBook-Pro.local since=2026-12-05 16:04:05 
+land: waiting for the land lock, held by pid=55002 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:05:00 
+land: waiting for the land lock, held by pid=85176 branch=lane-transfers host=Joeys-MacBook-Pro.local since=2026-12-05 16:05:55 
+land: waiting for the land lock, held by pid=85176 branch=lane-transfers host=Joeys-MacBook-Pro.local since=2026-12-05 16:05:55 
+land: waiting for the land lock, held by pid=61088 branch=lane-testwritersec host=Joeys-MacBook-Pro.local since=2026-12-05 16:06:53 
+land: waiting for the land lock, held by pid=61088 branch=lane-testwritersec host=Joeys-MacBook-Pro.local since=2026-12-05 16:06:53 
+land: waiting for the land lock, held by pid=66993 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:07:47 
+land: waiting for the land lock, held by pid=66993 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 16:07:47 
+land: gate (make verify) on ce0643a, try 1
+land: OK lane-door landed on main at ce0643a
+exit 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-09-52-034Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-09-52-034Z" class="timestamp-link"><time datetime="2026-12-05T21:09:52.034Z" data-timestamp="2026-12-05T21:09:52.034Z">2026-12-05T21:09:52.034Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01C2caAdhfLmrXwnh9M2NoCC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose down -v 2&gt;&amp;1 | tail -2; rm -rf /tmp/door-t3; git status --short; git log --oneline -1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T21-09-55-308Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T21-09-55-308Z" class="timestamp-link"><time datetime="2026-12-05T21:09:55.308Z" data-timestamp="2026-12-05T21:09:55.308Z">2026-12-05T21:09:55.308Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Volume wt-door_secrets Removed 
+ Network wt-door_default Removed 
+ce0643a Door: done file for follow-up T3</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-10-04-607Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-10-04-607Z" class="timestamp-link"><time datetime="2026-12-05T21:10:04.607Z" data-timestamp="2026-12-05T21:10:04.607Z">2026-12-05T21:10:04.607Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T21-10-07-247Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T21-10-07-247Z" class="timestamp-link"><time datetime="2026-12-05T21:10:07.247Z" data-timestamp="2026-12-05T21:10:07.247Z">2026-12-05T21:10:07.247Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Follow-up T3, the flaky upload-limit test that failed the land gate for another lane, is fixed and landed. It was the only open item for the door lane; Twist 1, Twist 2, T1 and T2 were already on main.</p>
+<p><strong>Landed</strong>
+- <strong>957eb48</strong>, a test-only change to <code>tests/db/door/upload-limits.test.ts</code>. The app code is unchanged because draining the request body before the 413 was already in place.
+  - Each upload now carries an id header, and the test watches what the server actually sent for that id.
+  - Every upload must get a 413 from the server, and every reply the client receives in full must be the <code>payload_too_large</code> body.
+  - A client connection reset is counted separately only if the server sent its 413 before it had read the whole body. That is the known race where the server replies while the client is still sending. Any other client error fails the test.
+  - At least 90% of uploads must read the 413 body.
+- <strong>ce0643a</strong>, the done file entry for T3.</p>
+<p><strong>Testing</strong>
+- <strong>Before the change:</strong> I could not reproduce the reset. The old test passed 20 of 20 runs at a load average around 50, so the root cause is not confirmed. The new test only makes the race visible and tolerated within limits.
+- <strong>After the change:</strong> the new test passed 20 of 20 runs at load averages of 50 to 70 before landing.
+- <strong>Mutation checks</strong> (I broke the code on purpose, then reverted):
+  - Making the upload reader throw an error gives a 500, and the test fails on "the server answered 500".
+  - Sending the 413 before reading the body, with draining off and the connection closed, fails with "only 45 of 60 uploads read the 413 body; 15 were reset while sending".
+- <strong>Conformance on this worktree's stack:</strong> the door files pass 91 of 91. The full suite passes 1287 of 1290.</p>
+<p><strong>Still failing (not door clauses)</strong>
+- <strong>C-039/C-040:</strong> the test client sends a body on a GET request.
+- <strong>C-556/C-693:</strong> the test reads <code>every</code> on an undefined value.
+- Both are already with the lead and the testwriter from earlier rounds.</p>
+<p>My stack is down (<code>docker compose down -v</code>). I stubbed nothing.</p>
+<p><strong>Where the harness was unclear</strong>
+- <strong>No status per follow-up:</strong> <code>tasks/door.md</code> keeps adding follow-ups without marking which are done. Only T2 says "done in 651daa0", so I had to compare the task file with the done file to find that T3 was the open one. A status line per follow-up would remove that guesswork.
+- <strong>Unreproducible flake:</strong> T3 says to run the test 20 times under load, but gives no way to reproduce the original reset. The fix therefore rests on the race explanation, not on a reproduction.
+- <strong>Gates needs item 7:</strong> it is still listed as open in <code>tasks/gates.needs.md</code>, which only the lead can edit. The lead should mark it resolved at 957eb48.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

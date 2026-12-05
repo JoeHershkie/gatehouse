@@ -1,0 +1,717 @@
+import assert from "node:assert/strict";
+import { api, expectOk, listAll } from "./http.ts";
+import type { Res } from "./http.ts";
+import { key, uid, world } from "./fixtures.ts";
+import type { OrderBody, OrderItem, World, WorldOpts } from "./fixtures.ts";
+
+export interface PromoCode {
+  id: string;
+  event_id: string;
+  code: string;
+  discount_type: string;
+  discount_value: number;
+  max_redemptions: number | null;
+  ticket_type_ids: string[];
+  starts_at: string | null;
+  ends_at: string | null;
+  active: boolean;
+  redemptions: number;
+  created_at: string;
+}
+
+export type PromoRes = Res<{ promo_code: PromoCode }>;
+
+export const PROMO_FIELDS = ["id", "code", "discount_type", "discount_value", "max_redemptions", "ticket_type_ids", "starts_at", "ends_at", "active", "redemptions", "created_at"];
+
+export const freshCode = (): string => `SAVE-${uid().toUpperCase()}`;
+
+export function promoPath(orgId: string, eventId: string, promoId?: string): string {
+  return `/api/orgs/${orgId}/events/${eventId}/promo-codes${promoId === undefined ? "" : `/${promoId}`}`;
+}
+
+export function promoBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { code: freshCode(), discount_type: "percent", discount_value: 10, ...overrides };
+}
+
+export function createPromoReq(token: string, orgId: string, eventId: string, body: unknown): Promise<PromoRes> {
+  return api<{ promo_code: PromoCode }>("POST", promoPath(orgId, eventId), { token, body });
+}
+
+export async function createPromo(token: string, orgId: string, eventId: string, overrides: Record<string, unknown> = {}): Promise<PromoCode> {
+  return expectOk(await createPromoReq(token, orgId, eventId, promoBody(overrides)), 201).promo_code;
+}
+
+export function patchPromoReq(token: string, orgId: string, eventId: string, promoId: string, body: unknown): Promise<PromoRes> {
+  return api<{ promo_code: PromoCode }>("PATCH", promoPath(orgId, eventId, promoId), { token, body });
+}
+
+export function listPromos(token: string, orgId: string, eventId: string): Promise<PromoCode[]> {
+  return listAll<PromoCode>(promoPath(orgId, eventId), token);
+}
+
+export async function readPromo(token: string, orgId: string, eventId: string, promoId: string): Promise<PromoCode> {
+  const found = (await listPromos(token, orgId, eventId)).find((p) => p.id === promoId);
+  assert.ok(found, `promo code ${promoId} is missing from the event's list`);
+  return found;
+}
+
+export function promoOrderReq(token: string, eventId: string, items: OrderItem[], promo: unknown, idem: string = key()): Promise<Res<OrderBody>> {
+  const body: Record<string, unknown> = { items };
+  if (promo !== undefined) body.promo_code = promo;
+  return api<OrderBody>("POST", `/api/events/${eventId}/orders`, { token, idem, body });
+}
+
+export interface PromoWorld extends World {
+  promo: PromoCode;
+}
+
+export async function promoWorld(promo: Record<string, unknown> = {}, opts: WorldOpts = {}): Promise<PromoWorld> {
+  const w = await world({ tt: { price_cents: 2000, quantity: 100, ...(opts.tt ?? {}) }, ...(opts.event ? { event: opts.event } : {}), ...(opts.publish === undefined ? {} : { publish: opts.publish }) });
+  return { ...w, promo: await createPromo(w.owner.token, w.org.id, w.event.id, promo) };
+}
+
+export function redemptions(w: PromoWorld): Promise<number> {
+  return readPromo(w.owner.token, w.org.id, w.event.id, w.promo.id).then((p) => p.redemptions);
+}
+import assert from "node:assert/strict";
+import { api, expectOk, listAll } from "./http.ts";
+import type { Res } from "./http.ts";
+import { key, payReq, publish, uid, world } from "./fixtures.ts";
+import type { OrderBody, TicketType, World, WorldOpts } from "./fixtures.ts";
+
+export interface Seat {
+  label: string;
+  status: string;
+}
+
+export interface SeatLine {
+  ticket_type_id: string;
+  seats?: unknown;
+  quantity?: unknown;
+}
+
+export interface Seated extends World {
+  seated: TicketType;
+  labels: string[];
+}
+
+export function labels(n: number, prefix = "S"): string[] {
+  return Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
+}
+
+export function seatedBody(seats: unknown, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { name: `Seated ${uid()}`, price_cents: 3000, seats, ...overrides };
+}
+
+export function seatedReq(token: string, orgId: string, eventId: string, body: Record<string, unknown>): Promise<Res<{ ticket_type: TicketType }>> {
+  return api<{ ticket_type: TicketType }>("POST", `/api/orgs/${orgId}/events/${eventId}/ticket-types`, { token, body });
+}
+
+export async function createSeated(token: string, orgId: string, eventId: string, seats: string[], overrides: Record<string, unknown> = {}): Promise<TicketType> {
+  return expectOk(await seatedReq(token, orgId, eventId, seatedBody(seats, overrides)), 201).ticket_type;
+}
+
+export async function seatedWorld(seats: string[] = labels(5), overrides: Record<string, unknown> = {}, opts: WorldOpts = {}): Promise<Seated> {
+  const w = await world({ ...opts, publish: false });
+  const seated = await createSeated(w.owner.token, w.org.id, w.event.id, seats, overrides);
+  const event = opts.publish === false ? w.event : await publish(w.owner.token, w.org.id, w.event.id);
+  return { ...w, event, seated, labels: seats };
+}
+
+export function seatMapPath(eventId: string, ttId: string): string {
+  return `/api/events/${eventId}/ticket-types/${ttId}/seats`;
+}
+
+export function seatMapReq(eventId: string, ttId: string, token?: string, query = ""): Promise<Res<{ items: Seat[]; next_cursor: string | null }>> {
+  return api<{ items: Seat[]; next_cursor: string | null }>("GET", `${seatMapPath(eventId, ttId)}${query}`, { token });
+}
+
+export function seatMap(eventId: string, ttId: string, token?: string): Promise<Seat[]> {
+  return listAll<Seat>(seatMapPath(eventId, ttId), token);
+}
+
+export async function statuses(eventId: string, ttId: string): Promise<Record<string, string>> {
+  return Object.fromEntries((await seatMap(eventId, ttId)).map((s) => [s.label, s.status]));
+}
+
+export async function assertStatuses(eventId: string, ttId: string, expected: Record<string, string>, what: string): Promise<void> {
+  const got = await statuses(eventId, ttId);
+  for (const [label, status] of Object.entries(expected)) assert.equal(got[label], status, `${what}: seat ${label} is ${String(got[label])}, expected ${status}`);
+}
+
+export function seatOrderReq(token: string, eventId: string, items: SeatLine[], idem: string | undefined = key()): Promise<Res<OrderBody>> {
+  return api<OrderBody>("POST", `/api/events/${eventId}/orders`, { token, idem, body: { items } });
+}
+
+export async function seatOrder(token: string, eventId: string, ttId: string, seats: string[]): Promise<OrderBody> {
+  return expectOk(await seatOrderReq(token, eventId, [{ ticket_type_id: ttId, seats }]), 201);
+}
+
+export async function paidSeats(token: string, eventId: string, ttId: string, seats: string[]): Promise<OrderBody> {
+  const o = await seatOrder(token, eventId, ttId, seats);
+  if (o.order.status === "paid") return o;
+  return expectOk(await payReq(token, o.order.id));
+}
+
+export async function seatedType(token: string, orgId: string, eventId: string, ttId: string): Promise<TicketType> {
+  const body = expectOk(await api<{ ticket_types: TicketType[] }>("GET", `/api/orgs/${orgId}/events/${eventId}`, { token }));
+  const tt = body.ticket_types.find((t) => t.id === ttId);
+  assert.ok(tt, `ticket type ${ttId} missing from event ${eventId}`);
+  return tt;
+}
+import assert from "node:assert/strict";
+import { api, expectOk, listAll } from "./http.ts";
+import type { Res } from "./http.ts";
+import { paidOrder, register, world } from "./fixtures.ts";
+import type { Account, OrderBody, Ticket, World, WorldOpts } from "./fixtures.ts";
+import { parseCsv } from "./files.ts";
+
+export type TicketBody = { ticket: Ticket };
+
+export function transferReq(token: string | undefined, ticketId: string, body: unknown): Promise<Res<TicketBody>> {
+  return api<TicketBody>("POST", `/api/tickets/${encodeURIComponent(ticketId)}/transfer`, { token, body });
+}
+
+export async function transfer(token: string, ticketId: string, toEmail: string): Promise<Ticket> {
+  return expectOk(await transferReq(token, ticketId, { to_email: toEmail })).ticket;
+}
+
+export function ticketReq(token: string | undefined, ticketId: string): Promise<Res<TicketBody>> {
+  return api<TicketBody>("GET", `/api/tickets/${encodeURIComponent(ticketId)}`, { token });
+}
+
+export async function held(token: string, ticketId: string): Promise<Ticket> {
+  return expectOk(await ticketReq(token, ticketId)).ticket;
+}
+
+export function checkInReq(w: World, token: string, code: unknown): Promise<Res<TicketBody>> {
+  return api<TicketBody>("POST", `/api/orgs/${w.org.id}/events/${w.event.id}/check-in`, { token, body: { code } });
+}
+
+export interface Sold extends World {
+  paid: OrderBody;
+  tickets: Ticket[];
+}
+
+export async function sold(quantity = 1, opts: WorldOpts = {}): Promise<Sold> {
+  const w = await world(opts);
+  const paid = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity }]);
+  assert.equal(paid.tickets.length, quantity, `a paid order of ${quantity} returns ${quantity} tickets`);
+  for (const t of paid.tickets) assert.ok(t.code, "the buyer's paid order shows each ticket's code");
+  return { ...w, paid, tickets: paid.tickets };
+}
+
+export function first(s: Sold): Ticket {
+  const t = s.tickets[0];
+  assert.ok(t, "the order has a ticket");
+  return t;
+}
+
+export function recipient(name = "Recipient Person"): Promise<Account> {
+  return register({ name });
+}
+
+export function shout(email: string): string {
+  return email.toUpperCase();
+}
+
+export function sameEmail(actual: unknown, expected: string, what: string): void {
+  assert.equal(typeof actual, "string", `${what} must be a string, got ${JSON.stringify(actual)}`);
+  assert.equal((actual as string).toLowerCase(), expected.toLowerCase(), `${what}: expected ${expected}, got ${String(actual)}`);
+}
+
+export function noCode(t: Ticket | undefined, what: string): void {
+  assert.ok(t, `${what}: ticket missing`);
+  const c = (t as unknown as Record<string, unknown>).code;
+  assert.ok(c === undefined || c === null, `${what} must not carry a code, got ${JSON.stringify(c)}`);
+}
+
+export function absent(raw: string, code: string | undefined, what: string): void {
+  assert.ok(code, `${what}: a code to look for`);
+  assert.ok(!raw.includes(code), `${what} contains the ticket code ${code}: ${raw.slice(0, 300)}`);
+}
+
+export async function startEvent(w: World): Promise<void> {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 16);
+  expectOk(await api("PATCH", `/api/orgs/${w.org.id}/events/${w.event.id}`, { token: w.owner.token, body: { starts_at_local: ago(2), ends_at_local: ago(1) } }));
+}
+
+export function myTickets(token: string): Promise<Ticket[]> {
+  return listAll<Ticket>("/api/me/tickets", token);
+}
+
+export function attendees(w: World): Promise<Ticket[]> {
+  return listAll<Ticket>(`/api/orgs/${w.org.id}/events/${w.event.id}/attendees`, w.staff.token);
+}
+
+export async function exportRows(w: World): Promise<{ raw: string; rows: Record<string, string>[] }> {
+  const res = await api("GET", `/api/orgs/${w.org.id}/events/${w.event.id}/attendees.csv`, { token: w.staff.token });
+  assert.equal(res.status, 200, `${res.req}: expected 200, got ${res.status} ${res.text.slice(0, 200)}`);
+  const [header, ...rest] = parseCsv(res.text).filter((r) => !(r.length === 1 && r[0] === ""));
+  assert.ok(header, "the export has a header row");
+  return { raw: res.text, rows: rest.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""]))) };
+}
+import assert from "node:assert/strict";
+import { api, eventually, expectOk } from "./http.ts";
+import type { Res } from "./http.ts";
+import { key, payReq, uid, world } from "./fixtures.ts";
+import type { Order, OrderBody, OrderItem, Summary, Ticket, World } from "./fixtures.ts";
+import { myOrders } from "./money.ts";
+
+export interface Totals {
+  gross_cents: number;
+  refunded_cents: number;
+  net_cents: number;
+}
+
+export interface PromoCode {
+  id: string;
+  code: string;
+  discount_type: string;
+  discount_value: number;
+  redemptions: number;
+}
+
+export interface Priced {
+  price?: number;
+  fee?: number;
+  bps?: number;
+  quantity?: number;
+}
+
+export function moneyTotals(s: Summary | Totals): Totals {
+  return { gross_cents: s.gross_cents, refunded_cents: s.refunded_cents, net_cents: s.net_cents };
+}
+
+export function taxOf(base: number, bps: number): number {
+  return Math.floor((base * bps + 5000) / 10000);
+}
+
+export function pricedWorld(p: Priced): Promise<World> {
+  const event: Record<string, unknown> = {};
+  const tt: Record<string, unknown> = { price_cents: p.price ?? 1000, quantity: p.quantity ?? 100 };
+  if (p.bps !== undefined) event.tax_rate_bps = p.bps;
+  if (p.fee !== undefined) tt.fee_cents = p.fee;
+  return world({ event, tt });
+}
+
+export function promoReq(token: string, orgId: string, eventId: string, body: Record<string, unknown>): Promise<Res<{ promo_code: PromoCode }>> {
+  return api<{ promo_code: PromoCode }>("POST", `/api/orgs/${orgId}/events/${eventId}/promo-codes`, { token, body });
+}
+
+export async function promo(w: World, body: Record<string, unknown>): Promise<PromoCode> {
+  return expectOk(await promoReq(w.owner.token, w.org.id, w.event.id, { code: `P-${uid()}`, ...body }), 201).promo_code;
+}
+
+export function orderWith(token: string, eventId: string, items: OrderItem[], promoCode?: string): Promise<Res<OrderBody>> {
+  const body: Record<string, unknown> = { items };
+  if (promoCode !== undefined) body.promo_code = promoCode;
+  return api<OrderBody>("POST", `/api/events/${eventId}/orders`, { token, idem: key(), body });
+}
+
+export async function buy(token: string, eventId: string, items: OrderItem[], promoCode?: string): Promise<OrderBody> {
+  const created = expectOk(await orderWith(token, eventId, items, promoCode), 201);
+  if (created.order.status === "paid") return created;
+  return expectOk(await payReq(token, created.order.id));
+}
+
+export function moneyOf(o: Order): { subtotal: number; discount: number; fees: number; tax: number; total: number } {
+  for (const f of ["subtotal_cents", "discount_cents", "fees_cents", "tax_cents", "total_cents"] as const) {
+    assert.ok(Number.isInteger(o[f]), `order ${o.id} must carry an integer ${f}: ${JSON.stringify(o)}`);
+  }
+  return { subtotal: o.subtotal_cents ?? NaN, discount: o.discount_cents ?? NaN, fees: o.fees_cents ?? NaN, tax: o.tax_cents ?? NaN, total: o.total_cents };
+}
+
+export function ticketMoney(t: Ticket): { paid: number; fee: number; tax: number; refunded: number } {
+  for (const f of ["price_paid_cents", "fee_cents", "tax_cents", "refunded_cents"] as const) {
+    assert.ok(Number.isInteger(t[f]), `ticket ${t.id} must carry an integer ${f}: ${JSON.stringify(t)}`);
+  }
+  return { paid: t.price_paid_cents ?? NaN, fee: t.fee_cents ?? NaN, tax: t.tax_cents ?? NaN, refunded: t.refunded_cents ?? NaN };
+}
+
+export function summaryMoney(s: Summary): { fees: number; tax: number } {
+  assert.ok(Number.isInteger(s.fees_cents) && Number.isInteger(s.tax_cents), `summary must carry integer fees_cents and tax_cents: ${JSON.stringify(s)}`);
+  return { fees: s.fees_cents ?? NaN, tax: s.tax_cents ?? NaN };
+}
+
+export async function promotedFor(token: string, eventId: string): Promise<Order> {
+  return eventually(`a promoted order for event ${eventId}`, async () => (await myOrders(token)).find((o) => o.event_id === eventId));
+}
+import assert from "node:assert/strict";
+import { api, expectOk, listAll } from "./http.ts";
+import type { Res } from "./http.ts";
+import { ticketType } from "./fixtures.ts";
+import type { LedgerEntry, Order, OrderBody, World } from "./fixtures.ts";
+
+export const HOLD_SECONDS = Number(process.env.ORDER_HOLD_SECONDS ?? 600);
+export const SHORT_HOLD_SKIP: string | false = HOLD_SECONDS < 60 ? `ORDER_HOLD_SECONDS is ${HOLD_SECONDS}s; this race needs pending orders to outlive it, so it runs against the default hold` : false;
+
+export function postOrder(token: string, eventId: string, body: unknown, idem: string | null): Promise<Res<OrderBody>> {
+  const headers: Record<string, string> = idem === null ? {} : { "idempotency-key": idem };
+  return api<OrderBody>("POST", `/api/events/${eventId}/orders`, { token, body, headers });
+}
+
+export function cancelReq(token: string, orderId: string): Promise<Res<{ order: Order }>> {
+  return api<{ order: Order }>("POST", `/api/orders/${orderId}/cancel`, { token });
+}
+
+export async function getOrder(token: string, orderId: string): Promise<OrderBody> {
+  return expectOk(await api<OrderBody>("GET", `/api/orders/${orderId}`, { token }));
+}
+
+export function myOrders(token: string): Promise<Order[]> {
+  return listAll<Order>("/api/me/orders", token);
+}
+
+export function orgLedger(w: World): Promise<LedgerEntry[]> {
+  return listAll<LedgerEntry>(`/api/orgs/${w.org.id}/ledger`, w.owner.token);
+}
+
+export async function entriesFor(w: World, orderId: string): Promise<LedgerEntry[]> {
+  return (await orgLedger(w)).filter((e) => e.order_id === orderId);
+}
+
+export async function remaining(w: World, ttId = w.tt.id): Promise<number> {
+  return (await ticketType(w.owner.token, w.org.id, w.event.id, ttId)).remaining;
+}
+
+export function no5xx(results: Res<unknown>[]): void {
+  const bad = results.filter((r) => r.status >= 500);
+  assert.equal(bad.length, 0, `server errors: ${bad.map((r) => `${r.req} -> ${r.status} ${r.text.slice(0, 200)}`).join("; ")}`);
+}
+
+export function codeBits(codes: string[]): number {
+  const all = codes.join("");
+  const shortest = (strip: RegExp) => Math.min(...codes.map((c) => c.replace(strip, "").length));
+  if (/^[0-9a-fA-F-]+$/.test(all)) return shortest(/-/g) * 4;
+  if (/^[0-9A-Z]+$/.test(all)) return shortest(/$^/) * Math.log2(36);
+  if (/^[0-9a-zA-Z]+$/.test(all)) return shortest(/$^/) * Math.log2(62);
+  if (/^[0-9a-zA-Z_=-]+$/.test(all) || /^[0-9a-zA-Z+/=]+$/.test(all)) return shortest(/=/g) * 6;
+  return shortest(/$^/) * Math.log2(new Set(all).size);
+}
+import { api, expectOk, listAll } from "./http.ts";
+import type { Res } from "./http.ts";
+import { addMember, createEvent, createOrg, createTicketType, publish, register } from "./fixtures.ts";
+import type { Account, Event, Org, TicketType, User } from "./fixtures.ts";
+
+export interface Team {
+  id: string;
+  org_id: string;
+  name: string;
+  parent_team_id: string | null;
+  created_at: string;
+}
+
+export type TeamRole = "lead" | "member";
+
+export interface TeamMember {
+  user: User;
+  role: string;
+}
+
+export interface AddedMember {
+  team_id: string;
+  user: User;
+  role: string;
+}
+
+export type TeamEvent = Event & { team_id: string | null };
+
+export function createTeamReq(token: string, orgId: string, body: unknown): Promise<Res<{ team: Team }>> {
+  return api<{ team: Team }>("POST", `/api/orgs/${orgId}/teams`, { token, body });
+}
+
+export async function createTeam(token: string, orgId: string, parentTeamId: string | null = null, name = `Team ${Math.random().toString(36).slice(2, 8)}`): Promise<Team> {
+  const body = parentTeamId === null ? { name } : { name, parent_team_id: parentTeamId };
+  return expectOk(await createTeamReq(token, orgId, body), 201).team;
+}
+
+export function patchTeamReq(token: string, orgId: string, teamId: string, body: unknown): Promise<Res<{ team: Team }>> {
+  return api<{ team: Team }>("PATCH", `/api/orgs/${orgId}/teams/${teamId}`, { token, body });
+}
+
+export function deleteTeamReq(token: string, orgId: string, teamId: string): Promise<Res<unknown>> {
+  return api<unknown>("DELETE", `/api/orgs/${orgId}/teams/${teamId}`, { token });
+}
+
+export function addTeamMemberReq(token: string, orgId: string, teamId: string, userId: unknown, role: unknown): Promise<Res<AddedMember>> {
+  return api<AddedMember>("POST", `/api/orgs/${orgId}/teams/${teamId}/members`, { token, body: { user_id: userId, role } });
+}
+
+export async function addTeamMember(token: string, orgId: string, teamId: string, userId: string, role: TeamRole): Promise<AddedMember> {
+  return expectOk(await addTeamMemberReq(token, orgId, teamId, userId, role), 201);
+}
+
+export function removeTeamMemberReq(token: string, orgId: string, teamId: string, userId: string): Promise<Res<unknown>> {
+  return api<unknown>("DELETE", `/api/orgs/${orgId}/teams/${teamId}/members/${userId}`, { token });
+}
+
+export function listTeams(token: string, orgId: string): Promise<Team[]> {
+  return listAll<Team>(`/api/orgs/${orgId}/teams`, token);
+}
+
+export function listTeamMembers(token: string, orgId: string, teamId: string): Promise<TeamMember[]> {
+  return listAll<TeamMember>(`/api/orgs/${orgId}/teams/${teamId}/members`, token);
+}
+
+export async function staffOf(owner: Account, orgId: string): Promise<Account> {
+  const a = await register();
+  await addMember(owner.token, orgId, a.email, "staff");
+  return a;
+}
+
+export interface Placed {
+  event: TeamEvent;
+  tt: TicketType;
+}
+
+export async function placedEvent(token: string, orgId: string, teamId: string | null, opts: { publish?: boolean; price_cents?: number; quantity?: number } = {}): Promise<Placed> {
+  const event = (await createEvent(token, orgId, teamId === null ? {} : { team_id: teamId })) as TeamEvent;
+  const tt = await createTicketType(token, orgId, event.id, { price_cents: opts.price_cents ?? 2500, quantity: opts.quantity ?? 100 });
+  const ev = opts.publish === false ? event : ((await publish(token, orgId, event.id)) as TeamEvent);
+  return { event: ev, tt };
+}
+
+export interface Tree {
+  toronto: Team;
+  music: Team;
+  sports: Team;
+  jazz: Team;
+}
+
+export interface TreeEvents {
+  none: Placed;
+  toronto: Placed;
+  music: Placed;
+  sports: Placed;
+  jazz: Placed;
+}
+
+export interface TreePeople {
+  plain: Account;
+  leadToronto: Account;
+  memberToronto: Account;
+  leadMusic: Account;
+  memberMusic: Account;
+  memberJazz: Account;
+  leadSports: Account;
+  memberSports: Account;
+}
+
+export interface TeamWorld {
+  owner: Account;
+  buyer: Account;
+  outsider: Account;
+  org: Org;
+  teams: Tree;
+  events: TreeEvents;
+  people: TreePeople;
+}
+
+export async function teamWorld(): Promise<TeamWorld> {
+  const owner = await register({ name: "Org Owner" });
+  const org = await createOrg(owner.token);
+  const [buyer, outsider] = await Promise.all([register({ name: "Buyer" }), register({ name: "Outsider" })]);
+  const staffList = await Promise.all(Array.from({ length: 8 }, () => register({ name: "Team Staff" })));
+  for (const s of staffList) await addMember(owner.token, org.id, s.email, "staff");
+  const [plain, leadToronto, memberToronto, leadMusic, memberMusic, memberJazz, leadSports, memberSports] = staffList as [Account, Account, Account, Account, Account, Account, Account, Account];
+  const toronto = await createTeam(owner.token, org.id, null, "Toronto");
+  const music = await createTeam(owner.token, org.id, toronto.id, "Music");
+  const sports = await createTeam(owner.token, org.id, toronto.id, "Sports");
+  const jazz = await createTeam(owner.token, org.id, music.id, "Jazz");
+  await addTeamMember(owner.token, org.id, toronto.id, leadToronto.user.id, "lead");
+  await addTeamMember(owner.token, org.id, toronto.id, memberToronto.user.id, "member");
+  await addTeamMember(owner.token, org.id, music.id, leadMusic.user.id, "lead");
+  await addTeamMember(owner.token, org.id, music.id, memberMusic.user.id, "member");
+  await addTeamMember(owner.token, org.id, jazz.id, memberJazz.user.id, "member");
+  await addTeamMember(owner.token, org.id, sports.id, leadSports.user.id, "lead");
+  await addTeamMember(owner.token, org.id, sports.id, memberSports.user.id, "member");
+  const [none, tor, mus, spo, jaz] = await Promise.all([
+    placedEvent(owner.token, org.id, null),
+    placedEvent(owner.token, org.id, toronto.id),
+    placedEvent(owner.token, org.id, music.id),
+    placedEvent(owner.token, org.id, sports.id),
+    placedEvent(owner.token, org.id, jazz.id),
+  ]);
+  return {
+    owner,
+    buyer,
+    outsider,
+    org,
+    teams: { toronto, music, sports, jazz },
+    events: { none, toronto: tor, music: mus, sports: spo, jazz: jaz },
+    people: { plain, leadToronto, memberToronto, leadMusic, memberMusic, memberJazz, leadSports, memberSports },
+  };
+}
+
+export type EventKey = keyof TreeEvents;
+export type PersonKey = keyof TreePeople;
+
+export const COVERS: Record<PersonKey, EventKey[]> = {
+  plain: ["none", "toronto", "music", "sports", "jazz"],
+  leadToronto: ["none", "toronto", "music", "sports", "jazz"],
+  memberToronto: ["none", "toronto", "music", "sports", "jazz"],
+  leadMusic: ["none", "music", "jazz"],
+  memberMusic: ["none", "music", "jazz"],
+  memberJazz: ["none", "jazz"],
+  leadSports: ["none", "sports"],
+  memberSports: ["none", "sports"],
+};
+
+export const LEADS: Record<PersonKey, EventKey[]> = {
+  plain: [],
+  leadToronto: ["toronto", "music", "sports", "jazz"],
+  memberToronto: [],
+  leadMusic: ["music", "jazz"],
+  memberMusic: [],
+  memberJazz: [],
+  leadSports: ["sports"],
+  memberSports: [],
+};
+
+export const EVENT_KEYS: EventKey[] = ["none", "toronto", "music", "sports", "jazz"];
+export const PERSON_KEYS: PersonKey[] = ["plain", "leadToronto", "memberToronto", "leadMusic", "memberMusic", "memberJazz", "leadSports", "memberSports"];
+import { api, expectOk } from "./http.ts";
+import { CARD_OK, addMember, eventBody, key, order, register, slug, ticketTypeBody, world } from "./fixtures.ts";
+import type { Account, World } from "./fixtures.ts";
+import { ALLOWED_HOSTS } from "./webhooks.ts";
+
+export type Access = "public" | "auth" | "member" | "orgStaff" | "owner" | "buyer";
+
+export interface Ids {
+  orgId: string;
+  eventId: string;
+  ttId: string;
+  orderId: string;
+  userId: string;
+  webhookId: string;
+  teamId: string;
+  teamUserId: string;
+}
+
+export type BodyKind = "json" | "multipart" | "none";
+
+export interface Route {
+  method: string;
+  path: string;
+  access: Access;
+  kind: BodyKind;
+  idem?: boolean;
+  body?: (ids: Ids) => unknown;
+}
+
+export const ROUTES: Route[] = [
+  { method: "GET", path: "/api/health", access: "public", kind: "none" },
+  { method: "POST", path: "/api/auth/register", access: "public", kind: "json", body: () => ({ email: `r-${key()}@example.com`, password: "long-enough-pw", name: "R" }) },
+  { method: "POST", path: "/api/auth/login", access: "public", kind: "json", body: () => ({ email: `nobody-${key()}@example.com`, password: "long-enough-pw" }) },
+  { method: "POST", path: "/api/auth/logout", access: "auth", kind: "none" },
+  { method: "GET", path: "/api/me", access: "auth", kind: "none" },
+  { method: "POST", path: "/api/orgs", access: "auth", kind: "json", body: () => ({ name: "Org", slug: slug() }) },
+  { method: "GET", path: "/api/orgs", access: "auth", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}", access: "member", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/members", access: "member", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/members", access: "owner", kind: "json", body: () => ({ email: `m-${key()}@example.com`, role: "staff" }) },
+  { method: "PATCH", path: "/api/orgs/{orgId}/members/{userId}", access: "owner", kind: "json", body: () => ({ role: "staff" }) },
+  { method: "DELETE", path: "/api/orgs/{orgId}/members/{userId}", access: "owner", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/events", access: "orgStaff", kind: "json", body: () => eventBody() },
+  { method: "GET", path: "/api/orgs/{orgId}/events", access: "member", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/events/{eventId}", access: "member", kind: "none" },
+  { method: "PATCH", path: "/api/orgs/{orgId}/events/{eventId}", access: "orgStaff", kind: "json", body: () => ({ title: "Renamed" }) },
+  { method: "POST", path: "/api/orgs/{orgId}/events/{eventId}/publish", access: "orgStaff", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/events/{eventId}/cancel", access: "owner", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/events/{eventId}/ticket-types", access: "orgStaff", kind: "json", body: () => ticketTypeBody() },
+  { method: "PATCH", path: "/api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}", access: "orgStaff", kind: "json", body: () => ({ name: "Renamed" }) },
+  { method: "GET", path: "/api/events", access: "public", kind: "none" },
+  { method: "GET", path: "/api/events/{eventId}", access: "public", kind: "none" },
+  { method: "POST", path: "/api/events/{eventId}/orders", access: "auth", kind: "json", idem: true, body: (i) => ({ items: [{ ticket_type_id: i.ttId, quantity: 1 }] }) },
+  { method: "POST", path: "/api/orders/{orderId}/pay", access: "buyer", kind: "json", body: () => ({ card_number: CARD_OK }) },
+  { method: "POST", path: "/api/orders/{orderId}/cancel", access: "buyer", kind: "none" },
+  { method: "GET", path: "/api/orders/{orderId}", access: "buyer", kind: "none" },
+  { method: "GET", path: "/api/me/orders", access: "auth", kind: "none" },
+  { method: "GET", path: "/api/me/tickets", access: "auth", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/orders", access: "orgStaff", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/orders/{orderId}/refunds", access: "owner", kind: "json", idem: true, body: () => ({ ticket_ids: [] }) },
+  { method: "GET", path: "/api/orgs/{orgId}/ledger", access: "owner", kind: "none" },
+  { method: "POST", path: "/api/events/{eventId}/ticket-types/{ttId}/waitlist", access: "auth", kind: "none" },
+  { method: "DELETE", path: "/api/events/{eventId}/ticket-types/{ttId}/waitlist", access: "auth", kind: "none" },
+  { method: "GET", path: "/api/events/{eventId}/ticket-types/{ttId}/waitlist/me", access: "auth", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/events/{eventId}/check-in", access: "orgStaff", kind: "json", body: () => ({ code: "no-such-code" }) },
+  { method: "GET", path: "/api/orgs/{orgId}/events/{eventId}/attendees", access: "orgStaff", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/events/{eventId}/attendees/import", access: "orgStaff", kind: "multipart" },
+  { method: "GET", path: "/api/orgs/{orgId}/events/{eventId}/attendees.csv", access: "orgStaff", kind: "none" },
+  { method: "PUT", path: "/api/orgs/{orgId}/events/{eventId}/cover", access: "orgStaff", kind: "multipart" },
+  { method: "GET", path: "/api/events/{eventId}/cover", access: "public", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/webhooks", access: "owner", kind: "json", body: () => ({ url: "https://example.com/hook", events: ["order.paid"] }) },
+  { method: "GET", path: "/api/orgs/{orgId}/webhooks", access: "owner", kind: "none" },
+  { method: "DELETE", path: "/api/orgs/{orgId}/webhooks/{webhookId}", access: "owner", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/webhooks/{webhookId}/deliveries", access: "owner", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/teams", access: "owner", kind: "json", body: () => ({ name: `Team ${key()}` }) },
+  { method: "GET", path: "/api/orgs/{orgId}/teams", access: "member", kind: "none" },
+  { method: "PATCH", path: "/api/orgs/{orgId}/teams/{teamId}", access: "owner", kind: "json", body: () => ({ name: "Renamed team" }) },
+  { method: "DELETE", path: "/api/orgs/{orgId}/teams/{teamId}", access: "owner", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/teams/{teamId}/members", access: "member", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/teams/{teamId}/members", access: "owner", kind: "json", body: (i) => ({ user_id: i.teamUserId, role: "member" }) },
+  { method: "DELETE", path: "/api/orgs/{orgId}/teams/{teamId}/members/{teamUserId}", access: "owner", kind: "none" },
+];
+
+const PLACEHOLDER_TEAM = "00000000-0000-4000-8000-0000000000aa";
+
+export const PNG_1X1 = Buffer.from(
+  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
+  "hex",
+);
+
+export function fill(path: string, ids: Partial<Ids>): string {
+  return path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent((ids as Record<string, string>)[k] ?? "missing"));
+}
+
+export function multipart(path: string): FormData {
+  const fd = new FormData();
+  if (path.endsWith("/cover")) fd.append("file", new Blob([PNG_1X1], { type: "image/png" }), "cover.png");
+  else fd.append("file", new Blob(["email,name,ticket_type\n"], { type: "text/csv" }), "a.csv");
+  return fd;
+}
+
+export interface CallOpts {
+  token?: string | undefined;
+  ids: Partial<Ids>;
+}
+
+export function call(route: Route, opts: CallOpts) {
+  const path = fill(route.path, opts.ids);
+  const ids = opts.ids as Ids;
+  if (route.kind === "multipart") return api(route.method, path, { token: opts.token, raw: multipart(route.path) });
+  if (route.kind === "json" && route.body) return api(route.method, path, { token: opts.token, body: route.body(ids), idem: route.idem ? key() : undefined });
+  return api(route.method, path, { token: opts.token });
+}
+
+export interface Tenant {
+  w: World;
+  ids: Ids;
+}
+
+export async function tenant(): Promise<Tenant> {
+  const w = await world();
+  const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
+  const host = ALLOWED_HOSTS[0];
+  const url = host ? `http://${host}:9/hook` : "https://hooks.gatehouse-test.example/x";
+  const hook = await api<{ webhook: { id: string } }>("POST", `/api/orgs/${w.org.id}/webhooks`, { token: w.owner.token, body: { url, events: ["order.paid"] } });
+  const webhookId = expectOk(hook, 201).webhook.id;
+  const team = await api<{ team: { id: string } }>("POST", `/api/orgs/${w.org.id}/teams`, { token: w.owner.token, body: { name: "Tenant team" } });
+  const teamId = team.status === 201 ? team.body.team.id : PLACEHOLDER_TEAM;
+  if (team.status === 201) {
+    await api("POST", `/api/orgs/${w.org.id}/teams/${teamId}/members`, { token: w.owner.token, body: { user_id: w.owner.user.id, role: "member" } });
+  }
+  return { w, ids: { orgId: w.org.id, eventId: w.event.id, ttId: w.tt.id, orderId: o.order.id, userId: w.staff.user.id, webhookId, teamId, teamUserId: w.owner.user.id } };
+}
+
+export async function extraStaff(w: World): Promise<Account> {
+  const s = await register();
+  await addMember(w.owner.token, w.org.id, s.email, "staff");
+  return s;
+}
+
+export async function stillHealthy(token: string): Promise<void> {
+  expectOk(await api("GET", "/api/health"));
+  expectOk(await api("GET", "/api/me", { token }));
+}

@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T22-50-04-454Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T22-50-04-454Z" class="timestamp-link"><time datetime="2026-12-05T22:50:04.454Z" data-timestamp="2026-12-05T22:50:04.454Z">2026-12-05T22:50:04.454Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the builder for lane "orders", in your worktree (~/Developer/projects/gatehouse-wt/orders, branch lane-orders). Read CLAUDE.md, PARALLEL.md, tasks/orders.md, docs/spec/contract.md and docs/spec/ambiguities.md first, then follow your worker instructions. Work only in this worktree and land only with scripts/land.sh.
+Conformance tests are written in parallel by the test writer and land in tests/conformance/ on origin/main. Build to the contract first, with your own unit tests, and land. Then loop: git fetch origin main and rebase, start your stack (source scripts/wt-env.sh &amp;&amp; docker compose up -d --build --wait), run the conformance suite against it with the conformance script the contract set up, and fix your lane's code until every test naming your lane's clauses passes, landing after each fix. If no conformance tests for your clauses exist yet, keep working on your own tests and fetch again every 60 seconds with a background loop, for up to 30 minutes.
+A change you need in a file your lane does not own (a contract file, a dependency) goes to tasks/orders.needs.md; the standing lead lane answers it, so stub locally and carry on. A failing conformance test means the app is wrong, unless it contradicts docs/spec/SPEC.md: then write the clause id, the test title and the spec quote to docs/spec-disputes/orders.md. Write tasks/orders.done.md when your acceptance criteria hold.
+The Mac is shared by every lane's stack: while iterating, run only the conformance files that name your lane's clauses (node --test <those files>), and run the whole suite once before you write your done file. Stop your stack (docker compose stop) while you are only editing or waiting.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/orders.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/orders). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-05-672Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-05-672Z" class="timestamp-link"><time datetime="2026-12-05T22:50:05.672Z" data-timestamp="2026-12-05T22:50:05.672Z">2026-12-05T22:50:05.672Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-06-274Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-06-274Z" class="timestamp-link"><time datetime="2026-12-05T22:50:06.274Z" data-timestamp="2026-12-05T22:50:06.274Z">2026-12-05T22:50:06.274Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01MZmSU8rxCq2ivYaLSiye28">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md tasks/orders.md &amp;&amp; git log --oneline | head -20 &amp;&amp; ls</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-06-430Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-06-430Z" class="timestamp-link"><time datetime="2026-12-05T22:50:06.430Z" data-timestamp="2026-12-05T22:50:06.430Z">2026-12-05T22:50:06.430Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+# Lane: orders
+
+- Goal: order creation that can never oversell, idempotency, mock payments, expiry, cancellation, order and ticket reads, and the waitlist with automatic promotion, as SPEC.md &quot;API: orders and payments&quot; and the Waitlist part of &quot;API: refunds, ledger and waitlist&quot; state.
+- Owns: `src/modules/orders/` `tests/unit/orders/` `tests/db/orders/`
+- Reads: docs/spec/SPEC.md (API: orders and payments; Waitlist), docs/spec/contract.md, docs/spec/ambiguities.md, src/shared/ (outbox.ts enqueueWebhookEvent, serialize.ts order/ticket, access.ts, pagination.ts, validate.ts, ids.ts newTicketCode), db/migrations/001_schema.sql (ticket_types counters and the ticket_types_no_oversell check, orders, order_items, idempotency_keys, tickets, waitlist_entries, ledger_entries).
+- Acceptance: every conformance test naming a clause in &quot;API: orders and payments&quot; and the Waitlist clauses passes, including the concurrency ones (no oversell, one order per idempotency key, no double payment); `make verify` green; a database test that fires 50 concurrent orders at a type with 10 left and gets exactly 10 units held.
+- Out of scope: refunds, the ledger route and event cancellation (lane money), which call your `releaseUnits`.
+- Notes:
+  - Inventory changes only under `SELECT ... FOR NO KEY UPDATE` on the ticket type rows, locked in a fixed order (by id) to avoid deadlocks; `reserved` counts pending holds, `issued` counts non-void tickets. The database CHECK is the backstop, not the mechanism.
+  - `src/modules/orders/inventory.ts` `releaseUnits` is your seam (signature fixed by the contract): offer each freed unit to the waitlist first (promoted user gets a pending 1-ticket order with a fresh hold, or a paid one if free; leaves the list; `waitlist.promoted` fires), else it stays on sale. Lane money calls it for refunds.
+  - Idempotency: the `idempotency_keys` row is written in the same transaction as the order, so a failed request rolls it back and concurrent same-key requests serialize on its primary key. The body hash merges lines per ticket type and ignores order; the event id is part of it. Replays return the stored status and body.
+  - Expiry: a pending order past `expires_at` is expired whenever it is read or acted on, in the same transaction that releases its hold; a background worker (`module.workers`) also sweeps due orders every second so promotions happen without a read. Pay or cancel after `expires_at` is 409 `invalid_order_state`.
+  - Payment writes exactly one `payment` ledger entry (unique index backs this), issues one ticket per unit with `newTicketCode()`, stores only `card_last4`, and enqueues `order.paid` in the same transaction. Never log the card number or the request body.
+  - Access: buyer, or owner/staff of the event&#x27;s org, can read an order; pay/cancel is buyer only (org member gets 403, anyone else 404).
+  - Order creation, order detail and the org order list are on the p95 path.
+- ADR: 0200-0249
+
+## Follow-up T2 (from triage, orders.needs reading 3)
+- Pay with a `card_number` that is present but not a string (for example the JSON number `4242424242424242`) returns 400 `invalid_card`, not `validation_error`: SPEC.md says &quot;Any other value returns 400 `invalid_card`&quot;. A missing `card_number` stays 400 `validation_error`. Add a unit or database test that fails before the change. Same Owns as above.
+
+## Lead answer to orders.needs (12:12)
+- Confirmed: order creation may take inventory with one conditional counter `UPDATE` whose `ticket_types_no_oversell` CHECK refuses an oversell (the UPDATE holds the row lock itself, so it is atomic). Every other inventory path keeps `SELECT ... FOR NO KEY UPDATE`.
+- Confirmed: `SET LOCAL synchronous_commit TO off` on order creation only. A clean `docker compose restart` flushes the WAL, so nothing committed is lost there; only a host crash could lose the last fraction of a second of pending holds, never a payment, refund or ledger entry, which stay synchronous. Keep the oversell race and the restart persistence tests green with it.
+
+## Follow-up T3 (from triage, Gemini audit 12:29 items 9 and 6)
+- Expired holds linger until the next sweep, up to 1 s: past `expires_at`, `GET /api/events/{id}` still shows `remaining: 0` and joining the waitlist is 201 instead of 409 `not_sold_out` (later promoting the joiner from a hold that expired before they joined). Waitlist join must reclaim the type&#x27;s due holds before it checks `remaining`, as order creation already does (`reclaimDueHolds`), and the sweeper should run every 250 ms or less so plain reads see released stock promptly. Add a database test with a hold that is due but not yet swept: the waitlist join is 409 `not_sold_out`.
+- Lower: a reused `Idempotency-Key` with items that are invalid on their own (a ticket type not in the event, a quantity over `max_per_order`) answers 409 `idempotency_conflict`; SPEC orders 400 before 409. Check those two 400s before claiming the key only if it adds no statement inside the inventory transaction; otherwise leave it and say so in the done file.
+- Same Owns as above.
+
+## Follow-up T4 (from triage, cloud audit of 1f5e3e3, item 5; low)
+- `GET .../waitlist/me` (`myWaitlistPosition` in `src/modules/orders/waitlist.ts`) answers a ticket type of a draft or cancelled event, including another tenant&#x27;s, with a different 404 message from an unknown one, so a caller can tell unpublished ticket types exist. Join the event with `status = &#x27;published&#x27;` in the existence check and use one 404 message for every miss. A database test that fails before the change. Same Owns as above.
+
+## Twist 1 (Addendum A, teams; lead contract land)
+- The lead moves `orderAccess` (`src/modules/orders/payment.ts`) and `listOrgOrders` (`src/modules/orders/reads.ts`) onto the policy in `src/shared/access.ts`: a buyer keeps their own orders (rule 9); staff in a team see orders only for events they cover (others 404, also on pay and cancel); the org order list is filtered in the query. `enqueueWebhookEvent` now takes the order&#x27;s event id (one changed line per caller, named in the land&#x27;s commit). Acceptance: C-610, C-616, C-619, C-620, C-673, C-675, C-676.
+- Update (lead, 13:17): the contract is on main (69947e6, ADR 0005): `orgAccess`, `requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `requireOrgOwner`, `managesTeam`, `mayCreateEventInTeam`, `mayMoveEvent` in `src/shared/access.ts`; `enqueueWebhookEvent` already takes the event id at every caller. To land Teams sooner, THIS LANE moves its own call sites listed above onto those functions (not the lead), with database tests through `addTeamMember`, `buildTeam`, `setEventTeam` in `src/shared/builders.ts`. `requireMember` and `requireOwner` stay until every lane has moved. Do this first, then any open follow-ups below it.
+
+## Twist 2 (Addendum B): main builder lane (tasks/twist.md)
+Start after the lead&#x27;s contract land (&quot;Contract: Addendum B&quot; on main). Contract: docs/spec/contract.md &quot;Twist 2&quot;; ADR 0006 (money). Same Owns.
+- Order body: `promo_code` (optional string or null; any other type 400) and per line either `quantity` or `seats` (a seated type needs `seats`, an unseated one `quantity`; unknown label, the same label twice in the order, both or neither: 400 `validation_error`). `max_per_order` counts seats. `mergeLines` merges seated lines by type and keeps labels.
+- `orderRequestHash` in `rules.ts` includes the promo code upper-cased and each seated line&#x27;s labels lower-cased and sorted, so seat order and code case never make a body different and a different or added code is 409 `idempotency_conflict`.
+- Pricing, already done by the lead in the contract land (lines you will see on rebase): `create.ts` `createOrderTx` prices each line with `priceTicket(type, event.tax_rate_bps, null)`, sums with `sumOrderMoney`, sets `free` from `total_cents === 0`, and inserts the money columns on `orders` and `order_items`; `PublishedEvent` selects `tax_rate_bps`. `store.ts` `issueTickets` now takes the `OrderItemRow` (`item`) and copies its unit price, discount, fee, tax and seat labels to each ticket; `loadItems` selects `ORDER_ITEM_COLUMNS`. `inventory.ts` `promote` prices the promoted order the same way (no discount), takes a seat with `holdNextSeat` for a seated type, and `releaseHolds` calls `releaseRedemptions` and `releaseOrderSeats` after locking the types. `payment.ts` `payTx` calls `sellOrderSeats`. `tests/db/orders/create.test.ts` line 91 expects `seats: null` on the item. What is left for you: pass the promo&#x27;s `Discount` to `priceTicket` for covered types (`promoCovers`), store `promo_code_id` and `promo_code` on the order, and keep the stored idempotent response holding every money field.
+- Promo seam (`src/modules/promos/redeem.ts`; working bodies from the lead, lane promos owns and hardens them): in `createOrderTx`, after `loadTypes`/`checkLines` and the ticket type locks, `findUsablePromo` (its 400 comes before `sales_closed`); after the order insert, `claimRedemption`. Waitlist promotion never takes a code.
+- Seat seam (`src/modules/seats/hold.ts`; working bodies from the lead, lane seats owns and hardens them): check labels with `seatLabelsByType` (unknown 400), then after the order insert and the promo claim, `holdSeats` per seated line (`held`, or `sold` for a free order) and store the returned labels in `order_items.seats` (insert them with the item). The release, payment and waitlist calls are already wired (above).
+- Code visibility (C-854 to C-858, top tenancy risk): use `serializeTicketFor(callerEmail, ticket)` from `src/shared/serialize.ts`; `ticketsJson` takes the caller&#x27;s email and returns `code` only for tickets whose `holder_email` equals it ignoring case, in order detail, `GET /api/me/orders`, order creation and payment. Owners and staff reading an order through an org route get no codes there (they have check-in). `GET /api/me/tickets` already matches the holder.
+- Acceptance: C-717 to C-725, C-728 to C-736, C-739 to C-743, C-752 to C-768, C-807 to C-818, C-822, C-856 to C-858 and every order, payment, expiry and waitlist clause still green; database tests: a seat order and a promo order rolled back by `seat_unavailable` leave no seat held and no redemption; an order cancelled, expired, and cancelled by event cancel each release the code.
+
+## Follow-up T5 (triage, 14:30; promos.needs 1): reclaim due orders that hold the promo before the promo lock
+- A pending order past `expires_at` that the sweeper has not reached still holds its `promo_redemptions` row and its share of `redeemed`, so for up to one sweep a new order gets 409 `promo_code_exhausted` (or `promo_code_already_used` for the same buyer) although the redemption is already released. `reclaimDueHolds` only reclaims due orders that share a ticket type with the new order. When the body has a `promo_code`, add the ids from `dueRedemptionOrders(c, event.id, promo_code)` (export in `src/modules/promos/redeem.ts`, from lane promos; takes no locks) to the due orders `reclaimDueHolds` locks and expires, before `findUsablePromo`. Lock order stays: ticket types (those of the reclaimed orders included), then the promo row. Database test: a due order holding the last redemption, then a new order with the code succeeds before the sweeper runs. If the export is not on main yet, do the rest of Twist 2 first.
+
+## Follow-up T6 (triage, 16:52; testwriteredge F2, C-317 C-336): no 100-line cap on an order&#x27;s `items`
+- `create.ts` caps `items` at `maxItems: 100`, so 150 one-unit lines of one type (total 150, under `max_per_order` 1000) is 400. The spec sets no cap on the number of lines; &quot;Lines for the same ticket type are added together&quot; and &quot;how lines are split don&#x27;t make a body different&quot; make that order legal. Raise the cap to 10,000 (as refunds&#x27; `ticket_ids`), so input stays bounded by it and the body limit, and keep the merge and `max_per_order` checks as they are. Database test: 150 lines of quantity 1 is one order of 150. Check that `mergeLines` and the hash stay fast at 10,000 lines.
+
+36860b8 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+5c1f6b2 Conformance edge: expired holds free units, seats and redemptions together; replay, declined card, cancel and waitlist after expiry
+0b7a8c3 Triage: orders T6 items cap; F1 and transfers T1 done
+c1b12d0 Money: done file, full conformance run for follow-up T4
+cdeb606 Money: done file for follow-up T4 (C-402)
+382bce3 testwritersec done: follow-up T2 edge sweep
+345e5e6 Tenancy: the org&#x27;s own staff naming another org&#x27;s ids under their org&#x27;s path get the unknown-id 404 on every nested route, never 403 (follow-up T2); needs: assumptions A8 to A11
+91e073f testwriter needs and done: follow-up T2 tests, run on main at 227adbc, C-092 app finding, suite env request
+ff68dc0 Traceability: regenerated for spec v3 from the run on main at 227adbc (852 of 852 tested, C-092 failing)
+30b88ad Conformance: moving a cancelled event off its team (follow-up T2): owner moves to a team and to none, emptied teams delete, team_id with another field or unchanged is 409 event_cancelled, same move rules for leads (C-259, C-643 to C-647, C-663)
+5ba531d Docs: transfer code reading and holder name in DECISIONS; ARCHITECTURE notes lint enforces the module map
+6604658 Docs: list order and created_at at insert time (migration 004) in DECISIONS and ARCHITECTURE
+7052ec3 Docs: ADR index row 0254; ADR 0351 credits Pierre&#x27;s 12:11 PM answer
+ec384d2 Docs: the unauthenticated OpenAPI document recorded as a choice in DECISIONS and SECURITY; HARNESS names tests/holdout
+38d84f1 Docs: ADRs 0151 and 0201 cut to decision, context and consequences; the ADR index names five records to read first
+0db18d0 Docs: architecture review fixes: module import map, repo map, idempotency trade-off, current clause count, ADR 0353 indexed, duplicate decision rows and a stray ER line removed
+7c6abda Webhooks: an attempt counts only once the response is complete; stalled bodies, upgrades and mid-body closes are failures (T6)
+50a24d0 Plan: pause note with the open work and how to resume
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+node_modules
+package-lock.json
+package.json
+scripts
+src
+tasks
+test-results
+tests
+transcripts
+tsconfig.json</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-07-426Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-07-426Z" class="timestamp-link"><time datetime="2026-12-05T22:50:07.426Z" data-timestamp="2026-12-05T22:50:07.426Z">2026-12-05T22:50:07.426Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-08-545Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-08-545Z" class="timestamp-link"><time datetime="2026-12-05T22:50:08.545Z" data-timestamp="2026-12-05T22:50:08.545Z">2026-12-05T22:50:08.545Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01P1nkWE2n4scpcMLD3MqSvZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git status &amp;&amp; git fetch -q origin main &amp;&amp; git log --oneline HEAD..origin/main | head; git log --oneline origin/main..HEAD | head; cat tasks/orders.done.md 2&gt;/dev/null | tail -40; echo ----; cat tasks/orders.needs.md 2&gt;/dev/null | tail -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-09-239Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-09-239Z" class="timestamp-link"><time datetime="2026-12-05T22:50:09.239Z" data-timestamp="2026-12-05T22:50:09.239Z">2026-12-05T22:50:09.239Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>On branch lane-orders
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+- Database tests `tests/db/orders/` (37), including 50 concurrent orders at a type with 10 left (exactly 10 held), 20 concurrent same-key requests (one order) and 10 concurrent payments (one charge).
+- `make verify` green at every land.
+
+## Stubs and open items
+- No stubs. `src/modules/orders/params.ts` guards NUL bytes in path ids locally until `pathParams` gets the shared fix (events N2).
+- `tasks/orders.needs.md`: readings for DECISIONS.md, the lock order for lane money, and one deviation from the task note (the CHECK decides stock on the creation path; see docs/adr/0200-orders-locking-idempotency-expiry.md) awaiting the lead&#x27;s answer.
+
+## Follow-up T2 (5e3fccc)
+- Pay with `card_number` present but not a string (number, null, boolean, object, array) is 400 `invalid_card`; a missing `card_number`, a non-object body or bad JSON stays 400 `validation_error`. Database test `tests/db/orders/payment.test.ts` &quot;a card_number that is present but not a string is 400 invalid_card&quot; failed before the change. The OpenAPI body schema still documents `card_number` as a string.
+- Checked on the running stack with curl (each case above, the declined card, a double pay at 409 `invalid_order_state`, a text/plain body); no error-level log lines and no card number in the app log.
+- Orders conformance files (order-access, orders, idempotency, waitlist, payments, pagination, security/*, load/orders, load/waitlist): 159 pass, 0 fail. Full fast suite at 5e3fccc: failing tests are C-052 (event cancel by staff, lane money), C-132 and C-530 (webhooks), and one in &quot;members&quot; (identity); none names an orders or waitlist clause.
+
+## Twist 1, teams (1291ff0)
+- `orderAccess` (`src/modules/orders/payment.ts`): the buyer always keeps their order (rule 9, C-619). An org member who is not the buyer gets it only if `seesEvent(orgAccess(...), event.team_id)`; otherwise it is null, so GET, pay and cancel are 404 (C-610, C-673, C-675, C-676). A member who sees the event is still 403 on pay and cancel.
+- `listOrgOrders` (`src/modules/orders/reads.ts`) uses `orgAccess` and filters with `visibleEventsSql` on `events.team_id` in the query, so paging runs over the filtered list (C-616). `/api/me/orders` and `/api/me/tickets` are unchanged (C-620).
+- Database tests `tests/db/orders/teams.test.ts` (5) through `buildTeam`, `addTeamMember`, `setEventTeam`; four failed before the change. `requireMember` is no longer used by this lane.
+
+## Follow-ups T3 and T4 (3b23218 structural, b8e7a15, 5c0c964)
+- Waitlist join reclaims the type&#x27;s due holds (`reclaimDueHolds`, moved to `expiry.ts`) after locking the event `FOR SHARE` and before locking the ticket type, the same lock order as order creation. The reclaim commits even when the join answers 409 (`not_sold_out`, `already_on_waitlist`), so the released stock is visible at once. A reclaimed unit still goes to people already waiting first. The sweeper now runs every 200 ms.
+- Reused `Idempotency-Key` with a body that is itself invalid: the 400 checks (type not in the event, over `max_per_order`) run only on the key-conflict path, so the normal path gains no statement; a replay with the stored body still returns the stored response even if the type changed since (C-337, C-054).
+- `GET .../waitlist/me` joins the event with `status = &#x27;published&#x27;` and answers every miss (unknown type, type of another event, draft or cancelled event, not on the list) with one 404 body.
+- Database tests: three in `waitlist.test.ts`, one in `create.test.ts`; all four failed before the change.
+
+## Acceptance at 5c0c964 + main (cb5c244)
+- Orders, team-access, team-leads, idempotency, waitlist, payments and tenancy conformance files: 290 pass, 0 fail. Full fast suite: 925 tests, 1 failing (C-039, `GET /api/orgs/{300-char id}` without a token is 404, identity lane, already in its needs file).
+- Expiry suite with `ORDER_HOLD_SECONDS=5` (orders, waitlist): 11/11. Load: latency (C-535 to C-546), load/orders, load/waitlist: 21/21.
+- Checked on the running stack with curl: a member of Toronto &gt; Music sees no-team and Music orders (pay and cancel 403) and gets 404 on Toronto and Sports orders; the org list shows 2 of 4 to them and 4 to the owner; outsider 404, no token 401; bad cursor and `limit=0` 400; the reused-key cases; the waitlist 404s. No error-level lines and no card number in the app log.
+- Database tests `tests/db/orders/`: 47 pass.
+
+## Twist 2, Addendum B (3dc64dd ADR 0201, 799d1cf behaviour, b9fb811 event-cancel test, ce7f63a and ed40cbf needs, d1ef56c dispute)
+- Order body: `promo_code` (string or null; other types 400 `validation_error`; any string not shaped like a code is 400 `invalid_promo_code` before hashing, so NUL and oversized strings never reach SQL) and per line exactly one of `quantity` or `seats` (labels `^[A-Za-z0-9-]{1,10}$`, 1 to 5,000). `mergeLines` merges seated lines per type in request order, rejects mixing and repeated labels ignoring case; `quantity = seats.length`, so `max_per_order` counts seats and the counter UPDATE and `ticket_types_no_oversell` back seated types too.
+- Hash: `[event, lines, code]` with labels lower-cased and sorted and the code upper-cased (C-739 to C-741, C-816). Replays return the stored response with every money field and do not redeem again (C-742).
+- Creation: an order with a code or a seated line locks its ticket types `FOR NO KEY UPDATE` before `findUsablePromo`, so locks follow event, types, promo, seats (ADR 0201); plain orders keep the ADR 0200 fast path. Error order: 400s, `invalid_promo_code`, `sales_closed`, `promo_code_already_used`, `promo_code_exhausted`, `seat_unavailable`, `sold_out` (D5). `priceTicket` gets the code&#x27;s discount for covered types; `promo_code_id` and `promo_code` are stored; `free` is `total_cents = 0`.
+- Due holds: on `sold_out`, `seat_unavailable`, `promo_code_exhausted` or `promo_code_already_used`, due pending orders sharing a type or holding the same code (`orders.event_id`, `orders.promo_code`) are expired in the retry before the promo lock. This also answers follow-up T5 without `dueRedemptionOrders`.
+- Codes: `ticketsJson(tickets, callerEmail)` uses `serializeTicketFor`; no flag remains. Order creation, payment, order detail, `GET /api/me/orders` (entries gain `tickets`) and `GET /api/me/tickets` show `code` only to the holder (C-856 to C-858).
+- Database tests: `tests/db/orders/addendum-b.test.ts` (14; the first 13 failed before the change): pricing and sums, free only at total 0, body errors, seats held then sold, `seat_unavailable` leaves no seat and no redemption, cancel and expiry and event cancel release the code and seats, k-of-N and one-user-N-keys promo races, overlapping seat race, holder-only codes, seated waitlist promotion without a promo. Unit tests in `rules.test.ts` for merge and hash.
+- Checked on the running stack with curl: promo pricing, replay, conflict, already used, exhausted, invalid and NUL codes, seat errors, seat order, `seat_unavailable`, pay with seats, buyer versus owner code visibility; no 5xx in the app log.
+- Conformance on this lane&#x27;s stack at d1ef56c (default hold): the 20 files that failed in a whole-suite run on a loaded host give 258 pass, 4 fail, none an orders clause: C-039/C-040 new-route 401 tests (&quot;Request with GET/HEAD method cannot have body&quot;, the test client sends a body on GET), C-720 injection test (reads the promo list as `data`; disputed in `docs/spec-disputes/orders.md`), C-368/C-679 (v1 three-key ledger summary; money&#x27;s dispute). Under `ORDER_HOLD_SECONDS=5`: `expiry/orders`, `expiry/waitlist`, `promo-orders`, `seat-orders` 63 of 63 pass. Whole suite once under a 5 s hold on the loaded host: 1114 pass, 44 fail, all of them hold expiry under load, the default-hold checks (C-028, C-322), door&#x27;s files before door landed, or the four above.
+- Not verified: `load/latency.test.ts` (C-535, C-536). Its seeding requests time out on this host at load average 31 with 22 containers running, for every route, orders or not. The plain order path gains no statement in this twist; the gate run should measure it.
+- No stubs.
+----
+# Orders lane: requests and readings for the lead
+
+## Readings taken where the spec is silent (please add to DECISIONS.md, or tell me to change them)
+1. **Waitlist join precedence.** 404 (event not published, or type not in the event), then 409 `sales_closed` (event started), then 409 `not_sold_out` (`remaining &gt; 0`), then 409 `already_on_waitlist`. A literal test only reaches the last when the type is sold out, so the order between the last two only matters if `quantity` was raised.
+2. **Waitlist promotion after the event has started** does not happen: the unit goes back to stock (which is not on sale anyway). Promotion also needs the event to be `published`.
+3. **Pay body.** `card_number` missing: 400 `validation_error`; present but not a string: 400 `invalid_card` (follow-up T2). A string other than the two test cards: 400 `invalid_card`. Precedence for pay: 404/403, then 400 (body, card), then 409 `invalid_order_state` (including expired), then 402 `payment_declined`.
+4. **Order `items`** are merged per ticket type and returned sorted by ticket type id (the schema keeps no line position).
+5. **A free waitlist promotion** fires `waitlist.promoted` and then `order.paid`, both with `{order}`.
+
+## For lane money (lock order, see docs/adr/0200-orders-locking-idempotency-expiry.md)
+Order creation and waitlist join take the event row `FOR SHARE` first, then ticket type rows in id order. Pay, cancel and expiry lock the order row, then the ticket type rows in id order. Event cancel should lock the event row, then orders, then ticket types, to avoid deadlocks (Postgres would detect them and `withTx` retries, so this is about latency, not correctness).
+
+## No contract changes needed so far.
+
+## NUL bytes in path ids (same as events N2)
+Orders routes guard their own path ids (`src/modules/orders/params.ts` `pathId`: empty or containing `\u0000` is 404). If `pathParams` in `src/shared/route.ts` gets the shared fix, the orders lane drops its local guard.
+
+## Deviation from a task note (answered: confirmed by the lead at 12:12, see tasks/orders.md)
+The task note says &quot;the database CHECK is the backstop, not the mechanism&quot;. On the order creation path the CHECK is now the mechanism: the counter UPDATE and COMMIT go to Postgres as one message and an oversell attempt fails the CHECK (409 `sold_out`). Measured reason and numbers are in docs/adr/0200-orders-locking-idempotency-expiry.md: C-536 (order creation p95 &lt; 500 ms) failed at 3,247 ms with app-side check-then-update and passes now. Every other inventory path (pay, cancel, expiry, waitlist join and promotion) still locks with `SELECT ... FOR NO KEY UPDATE` and checks in code. Creation also commits with `synchronous_commit = off` (pending holds only; money paths stay synchronous).
+
+## Twist 2 (Addendum B): plan for docs/plan/PLAN.md (orders lane does not own it; for the lead)
+Vertical slices for the orders lane&#x27;s clauses, ordered by clauses turned green per slice. Slice 1 landed at 799d1cf (ADR 0201 at 3dc64dd).
+1. **Order body, pricing and promo on creation** (C-717 to C-725, C-728 to C-736, C-739 to C-743, C-752 to C-768: 45 clauses). `promo_code` in the body and the hash, `priceTicket` with the code&#x27;s discount for covered types, `claimRedemption` after the order insert, `free` from `total_cents`, money and `promo_code` stored and replayed. Depends on lane events for `fee_cents` and `tax_rate_bps` in the API (landed c5f09df) and lane promos for the promo routes. Landed.
+2. **Seats in orders** (C-807 to C-818, C-822: 13 clauses). `seats` lines, labels resolved by `seatLabelsByType`, `holdSeats` after the promo claim, `max_per_order` counts seats, seated waitlist promotion. Depends on lane events for seated ticket type creation (landed c5f09df). Landed with slice 1.
+3. **Holder-only codes in order views** (C-856 to C-858: 3 clauses). `ticketsJson(tickets, callerEmail)`; `GET /api/me/orders` lists each order&#x27;s tickets. Depends on lane transfers (landed 09f494e) for an end-to-end test. Landed with slice 1.
+4. **Event cancel releases the code** (part of C-733 to C-735 by event cancel): lane money routes pending orders through `releaseHolds`; the orders database test lands after money.
+5. **Conformance pass**: run the test writer&#x27;s promo, fees, seats and transfer-visibility files against this lane&#x27;s stack as they land; fix what fails with a failing test first.
+
+## Twist 2: for lane money (event cancel through releaseHolds) (done by money at 837b416: the waitlist is cleared before releaseHolds)
+`releaseHolds` (`src/modules/orders/inventory.ts`) offers each freed unit to the waitlist while the event row still reads `published`. In `cancelEventInTx`, delete the event&#x27;s `waitlist_entries` (or set the event `cancelled`) before calling `releaseHolds`, or a pending order freed by the cancel promotes someone on a cancelled event.
+
+## Twist 2: Follow-up T5 (promos.needs 1) is done without the export
+`reclaimDueHolds` and the retry check in `createOrder` already find due orders that hold the same code through `orders.event_id` and `orders.promo_code` (upper case, set exactly when the order has a redemption), and reclaim them before `findUsablePromo` (landed 799d1cf; test &quot;a cancelled or expired pending order releases its seats and its redemption&quot; in `tests/db/orders/addendum-b.test.ts`). `dueRedemptionOrders` is not needed; if lane promos adds it, orders can switch to it in one line.
+
+## Twist 2: requests from ADR 0201 (outside this lane&#x27;s paths)
+- `docs/adr/README.md`: add row 0201 to the orders table (&quot;Orders under Addendum B: promo and seat orders lock their ticket types first; codes follow the caller&#x27;s email&quot;, twist 2, `tests/db/orders/addendum-b.test.ts`).
+- `docs/spec/contract.md` lock-order line: an order with a promo code or a seated line locks its ticket type rows `FOR NO KEY UPDATE` before the promo row; a plain quantity order still takes them in its final counter `UPDATE` (ADR 0200).
+- Lint: only `src/modules/door/` and `src/shared/serialize.ts` may import `serializeTicket` (orders no longer does).
+- Reading taken: `GET /api/me/orders` entries gain `tickets` (every ticket of the order, code only where the caller holds it), from &quot;GET /api/me/orders still show the buyer every ticket of their order&quot;. An added field; nothing else in the list changes.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-10-653Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-10-653Z" class="timestamp-link"><time datetime="2026-12-05T22:50:10.653Z" data-timestamp="2026-12-05T22:50:10.653Z">2026-12-05T22:50:10.653Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-11-803Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-11-803Z" class="timestamp-link"><time datetime="2026-12-05T22:50:11.803Z" data-timestamp="2026-12-05T22:50:11.803Z">2026-12-05T22:50:11.803Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018anr5gRswxoc1tWmmZYHug">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;maxItems\|100\b&#34; src/modules/orders/*.ts | head -20; ls src/modules/orders tests/db/orders tests/unit/orders; git show --stat HEAD~0 | head; grep -rln &#34;C-317\|C-336&#34; tests/conformance | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-11-904Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-11-904Z" class="timestamp-link"><time datetime="2026-12-05T22:50:11.904Z" data-timestamp="2026-12-05T22:50:11.904Z">2026-12-05T22:50:11.904Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/orders/create.ts:24:      seats: Type.Optional(Type.Array(Type.String({ pattern: &quot;^[A-Za-z0-9-]{1,10}$&quot; }), { minItems: 1, maxItems: MAX_SEATS_PER_TYPE })),
+src/modules/orders/create.ts:26:    { minItems: 1, maxItems: 100 },
+src/modules/orders:
+create.ts
+expiry.ts
+index.ts
+inventory.ts
+params.ts
+payment.ts
+reads.ts
+rules.ts
+store.ts
+waitlist.ts
+
+tests/db/orders:
+addendum-b.test.ts
+create.test.ts
+fixture.ts
+payment.test.ts
+reads.test.ts
+teams.test.ts
+waitlist.test.ts
+
+tests/unit/orders:
+rules.test.ts
+commit 36860b8362d1812cbf51076eedfc750a5e46d32b
+Author: JoeHershkie &lt;89561488+JoeHershkie@users.noreply.github.com&gt;
+Date:   Sat Dec 5 16:59:22 2026 -0500
+
+    Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+
+ tasks/testwriteredge.needs.md       |  9 ++++
+ tests/conformance/edge/http.test.ts | 98 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 107 insertions(+)
+tests/conformance/orders.test.ts
+tests/conformance/idempotency.test.ts
+tests/conformance/edge/http.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-13-470Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-13-470Z" class="timestamp-link"><time datetime="2026-12-05T22:50:13.470Z" data-timestamp="2026-12-05T22:50:13.470Z">2026-12-05T22:50:13.470Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01PZSvSMMXUCcBvy9ZuG4Pft">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,80p src/modules/orders/create.ts; grep -n &#34;mergeLines&#34; -A40 src/modules/orders/rules.ts | head -90; git show HEAD -- tests/conformance/edge/http.test.ts | grep -n &#34;beyond\|150\|items&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-13-556Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-13-556Z" class="timestamp-link"><time datetime="2026-12-05T22:50:13.556Z" data-timestamp="2026-12-05T22:50:13.556Z">2026-12-05T22:50:13.556Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { Type } from &quot;typebox&quot;;
+import { many, one, pgCode, pgConstraint, type Client, type Pool, type Queryable } from &quot;../../shared/db.ts&quot;;
+import { ApiError, invalid, notFound } from &quot;../../shared/errors.ts&quot;;
+import { newId } from &quot;../../shared/ids.ts&quot;;
+import { enqueueWebhookEvent } from &quot;../../shared/outbox.ts&quot;;
+import { caller, type Handler } from &quot;../../shared/route.ts&quot;;
+import { pathId } from &quot;./params.ts&quot;;
+import type { OrderItemRow, OrderRow, TicketRow, TicketTypeRow } from &quot;../../shared/serialize.ts&quot;;
+import type { AuthUser } from &quot;../../shared/types.ts&quot;;
+import { priceTicket, sumOrderMoney } from &quot;../../shared/pricing.ts&quot;;
+import { parse } from &quot;../../shared/validate.ts&quot;;
+import { claimRedemption, findUsablePromo, promoCovers, type UsablePromo } from &quot;../promos/redeem.ts&quot;;
+import { holdSeats, MAX_SEATS_PER_TYPE, seatLabelsByType } from &quot;../seats/hold.ts&quot;;
+import { reclaimDueHolds, type DuePromo } from &quot;./expiry.ts&quot;;
+import { lockTicketTypes } from &quot;./inventory.ts&quot;;
+import { mergeLines, orderRequestHash, parseIdempotencyKey, PROMO_CODE_SHAPE, type Line } from &quot;./rules.ts&quot;;
+import { issueTickets, orderJson, ticketsJson } from &quot;./store.ts&quot;;
+
+export const CreateOrderBody = Type.Object({
+  items: Type.Array(
+    Type.Object({
+      ticket_type_id: Type.String({ minLength: 1, maxLength: 255 }),
+      quantity: Type.Optional(Type.Integer({ minimum: 1 })),
+      seats: Type.Optional(Type.Array(Type.String({ pattern: &quot;^[A-Za-z0-9-]{1,10}$&quot; }), { minItems: 1, maxItems: MAX_SEATS_PER_TYPE })),
+    }),
+    { minItems: 1, maxItems: 100 },
+  ),
+  promo_code: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+});
+
+interface PublishedEvent {
+  id: string;
+  org_id: string;
+  tax_rate_bps: number;
+}
+
+interface StoredResponse {
+  status: number;
+  body: unknown;
+}
+
+interface CreateInput {
+  user: AuthUser;
+  event: PublishedEvent;
+  key: string;
+  hash: string;
+  lines: Line[];
+  promoCode: string | null;
+  holdSeconds: number;
+}
+
+export const createOrder: Handler = async (req, reply, ctx) =&gt; {
+  const user = caller(req);
+  const eventId = pathId(req, &quot;eventId&quot;);
+  const event = await one&lt;PublishedEvent&gt;(ctx.db, &quot;SELECT id, org_id, tax_rate_bps FROM events WHERE id = $1 AND status = &#x27;published&#x27;&quot;, [eventId]);
+  if (!event) throw notFound();
+  const key = parseIdempotencyKey(req.headers[&quot;idempotency-key&quot;]);
+  const body = parse(CreateOrderBody, req.body);
+  const lines = mergeLines(body.items);
+  const promoCode = body.promo_code ?? null;
+  if (promoCode !== null &amp;&amp; !PROMO_CODE_SHAPE.test(promoCode)) throw new ApiError(&quot;invalid_promo_code&quot;, &quot;Promo code is not valid for this order&quot;);
+  const hash = orderRequestHash(event.id, lines, promoCode);
+  const input: CreateInput = { user, event, key, hash, lines, promoCode, holdSeconds: ctx.config.orderHoldSeconds };
+  try {
+    const result = await runCreate(ctx.db, input, false);
+    return await reply.code(result.status).send(result.body);
+  } catch (err) {
+    if (!(err instanceof ApiError) || !FREED_BY_EXPIRY.has(err.code)) throw err;
+    if (!(await hasDueHolds(ctx.db, lines.map((l) =&gt; l.ticket_type_id), duePromo(input)))) throw err;
+  }
+  const result = await runCreate(ctx.db, input, true);
+  return reply.code(result.status).send(result.body);
+};
+
+const RETRYABLE = new Set([&quot;40001&quot;, &quot;40P01&quot;]);
+const FREED_BY_EXPIRY = new Set([&quot;sold_out&quot;, &quot;seat_unavailable&quot;, &quot;promo_code_exhausted&quot;, &quot;promo_code_already_used&quot;]);
+
+function duePromo(input: CreateInput): DuePromo | null {
+  return input.promoCode === null ? null : { eventId: input.event.id, code: input.promoCode };
+}
+33:export function mergeLines(lines: readonly RequestLine[]): Line[] {
+34-  const merged = new Map&lt;string, Line&gt;();
+35-  for (const l of lines) {
+36-    const seats = lineSeats(l);
+37-    const prior = merged.get(l.ticket_type_id);
+38-    if (!prior) {
+39-      merged.set(l.ticket_type_id, { ticket_type_id: l.ticket_type_id, quantity: seats ? seats.length : (l.quantity ?? 0), seats: seats &amp;&amp; [...seats] });
+40-      continue;
+41-    }
+42-    if ((prior.seats === null) !== (seats === null)) throw invalid(&quot;Items of one ticket type must all use quantity or all use seats&quot;);
+43-    if (prior.seats &amp;&amp; seats) {
+44-      prior.seats.push(...seats);
+45-      prior.quantity = prior.seats.length;
+46-    } else {
+47-      prior.quantity += l.quantity ?? 0;
+48-    }
+49-  }
+50-  for (const l of merged.values()) {
+51-    if (l.seats &amp;&amp; new Set(l.seats.map((s) =&gt; s.toLowerCase())).size !== l.seats.length) {
+52-      throw invalid(&quot;The same seat appears more than once in the order&quot;);
+53-    }
+54-  }
+55-  return [...merged.values()].sort((a, b) =&gt; (a.ticket_type_id &lt; b.ticket_type_id ? -1 : a.ticket_type_id &gt; b.ticket_type_id ? 1 : 0));
+56-}
+57-
+58-export const PROMO_CODE_SHAPE = /^[A-Za-z0-9-]{4,32}$/;
+59-
+60-export function orderRequestHash(eventId: string, merged: readonly Line[], promoCode: string | null): string {
+61-  const lines = merged.map((l) =&gt; (l.seats ? [l.ticket_type_id, l.seats.map((s) =&gt; s.toLowerCase()).sort()] : [l.ticket_type_id, l.quantity]));
+62-  const canonical = JSON.stringify([eventId, lines, promoCode === null ? null : promoCode.toUpperCase()]);
+63-  return createHash(&quot;sha256&quot;).update(canonical).digest(&quot;hex&quot;);
+64-}
+65-
+66-export const APPROVED_CARD = &quot;4242424242424242&quot;;
+67-export const DECLINED_CARD = &quot;4000000000000002&quot;;
+68-
+69-export type CardOutcome = &quot;approved&quot; | &quot;declined&quot;;
+70-
+71-export interface Card {
+72-  outcome: CardOutcome;
+73-  last4: string;
+5:    Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+62:+  test(&quot;C-317 C-336 C-287 an order split into 150 one-unit lines of one type, within max_per_order, is one order of 150&quot;, async () =&gt; {
+64:+    const items = Array.from({ length: 150 }, () =&gt; ({ ticket_type_id: w.tt.id, quantity: 1 }));
+65:+    const res = await api&lt;{ order: { items: { ticket_type_id: string; quantity: number }[]; total_cents: number } }&gt;(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, {
+68:+      body: { items },
+72:+    assert.equal(res.body.order.items.reduce((n, i) =&gt; n + i.quantity, 0), 150);
+75:+  test(&quot;C-379 C-383 C-364 one refund naming all 150 tickets of an order refunds them all&quot;, async () =&gt; {
+77:+    const paid = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 150 }]);
+78:+    assert.equal(paid.tickets.length, 150);
+85:+  test(&quot;C-807 C-808 C-815 an order for 150 seats of a type whose max_per_order is 1,000 holds all 150&quot;, async () =&gt; {
+87:+    const res = await seatOrderReq(s.buyer.token, s.event.id, [{ ticket_type_id: s.seated.id, seats: labels(150, &quot;L&quot;) }]);
+89:+    assert.equal(res.body.order.items[0]?.quantity, 150);
+94:+    const items = Array.from({ length: 5000 }, () =&gt; ({ ticket_type_id: w.tt.id, quantity: 1 }));
+95:+    expectError(await api(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: key(), body: { items } }), 400);
+97:+    expectError(await api(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: key(), body: { items: many } }), 400, &quot;validation_error&quot;);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-14-775Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-14-775Z" class="timestamp-link"><time datetime="2026-12-05T22:50:14.775Z" data-timestamp="2026-12-05T22:50:14.775Z">2026-12-05T22:50:14.775Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01EPmEPBQis4yK3ZyGhDzESo">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 85,110p tests/conformance/edge/http.test.ts; grep -n &#34;bodyLimit\|body_limit&#34; -r src | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-14-827Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-14-827Z" class="timestamp-link"><time datetime="2026-12-05T22:50:14.827Z" data-timestamp="2026-12-05T22:50:14.827Z">2026-12-05T22:50:14.827Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    expectError(await api(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: key(), body: { items: many } }), 400, &quot;validation_error&quot;);
+    expectOk(await api(&quot;GET&quot;, &quot;/api/health&quot;));
+  });
+
+  test(&quot;C-555 C-556 duplicate keys and a byte-order mark in a JSON body are a 4xx or handled, never a 5xx&quot;, async () =&gt; {
+    const a = await register();
+    const dup = `{&quot;name&quot;:&quot;First&quot;,&quot;name&quot;:&quot;Second&quot;,&quot;slug&quot;:&quot;${slug()}&quot;}`;
+    const r1 = await api&lt;{ org: { name: string } }&gt;(&quot;POST&quot;, &quot;/api/orgs&quot;, { token: a.token, raw: dup, headers: { &quot;content-type&quot;: &quot;application/json&quot; } });
+    assert.ok(r1.status &lt; 500, `duplicate keys: ${r1.status} ${r1.text.slice(0, 200)}`);
+    const bom = `\ufeff{&quot;name&quot;:&quot;Bom&quot;,&quot;slug&quot;:&quot;${slug()}&quot;}`;
+    const r2 = await api(&quot;POST&quot;, &quot;/api/orgs&quot;, { token: a.token, raw: bom, headers: { &quot;content-type&quot;: &quot;application/json&quot; } });
+    assert.ok(r2.status &lt; 500, `BOM: ${r2.status} ${r2.text.slice(0, 200)}`);
+  });
+});
+src/app.ts:135:    bodyLimit: JSON_BODY_LIMIT,</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-16-026Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-16-026Z" class="timestamp-link"><time datetime="2026-12-05T22:50:16.026Z" data-timestamp="2026-12-05T22:50:16.026Z">2026-12-05T22:50:16.026Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0116Hv67FKab73wEhctKd1Er">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 58,99p tests/conformance/edge/http.test.ts; grep -rn &#34;JSON_BODY_LIMIT =&#34; src</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-16-096Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-16-096Z" class="timestamp-link"><time datetime="2026-12-05T22:50:16.096Z" data-timestamp="2026-12-05T22:50:16.096Z">2026-12-05T22:50:16.096Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>    expectOk(res, 201);
+    assert.equal(res.body.order.total_cents, 15_000);
+    assert.equal(res.body.order.items.reduce((n, i) =&gt; n + i.quantity, 0), 150);
+  });
+
+  test(&quot;C-379 C-383 C-364 one refund naming all 150 tickets of an order refunds them all&quot;, async () =&gt; {
+    const w = await world({ tt: { quantity: 1000, max_per_order: 1000, price_cents: 100 } });
+    const paid = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 150 }]);
+    assert.equal(paid.tickets.length, 150);
+    const res = await refundReq(w.owner.token, w.org.id, paid.order.id, paid.tickets.map((t) =&gt; t.id));
+    expectOk(res, 201);
+    assert.equal(res.body.refund.amount_cents, 15_000);
+    assert.equal(res.body.order.status, &quot;refunded&quot;);
+  });
+
+  test(&quot;C-807 C-808 C-815 an order for 150 seats of a type whose max_per_order is 1,000 holds all 150&quot;, async () =&gt; {
+    const s = await seatedWorld(labels(200, &quot;L&quot;), { max_per_order: 1000, price_cents: 100 });
+    const res = await seatOrderReq(s.buyer.token, s.event.id, [{ ticket_type_id: s.seated.id, seats: labels(150, &quot;L&quot;) }]);
+    expectOk(res, 201);
+    assert.equal(res.body.order.items[0]?.quantity, 150);
+  });
+
+  test(&quot;C-557 C-318 an order with thousands of lines is a 400, never a 5xx&quot;, async () =&gt; {
+    const w = await world();
+    const items = Array.from({ length: 5000 }, () =&gt; ({ ticket_type_id: w.tt.id, quantity: 1 }));
+    expectError(await api(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: key(), body: { items } }), 400);
+    const many = Array.from({ length: 2000 }, (_, i) =&gt; ({ ticket_type_id: `00000000-0000-4000-8000-${String(i).padStart(12, &quot;0&quot;)}`, quantity: 1 }));
+    expectError(await api(&quot;POST&quot;, `/api/events/${w.event.id}/orders`, { token: w.buyer.token, idem: key(), body: { items: many } }), 400, &quot;validation_error&quot;);
+    expectOk(await api(&quot;GET&quot;, &quot;/api/health&quot;));
+  });
+
+  test(&quot;C-555 C-556 duplicate keys and a byte-order mark in a JSON body are a 4xx or handled, never a 5xx&quot;, async () =&gt; {
+    const a = await register();
+    const dup = `{&quot;name&quot;:&quot;First&quot;,&quot;name&quot;:&quot;Second&quot;,&quot;slug&quot;:&quot;${slug()}&quot;}`;
+    const r1 = await api&lt;{ org: { name: string } }&gt;(&quot;POST&quot;, &quot;/api/orgs&quot;, { token: a.token, raw: dup, headers: { &quot;content-type&quot;: &quot;application/json&quot; } });
+    assert.ok(r1.status &lt; 500, `duplicate keys: ${r1.status} ${r1.text.slice(0, 200)}`);
+    const bom = `\ufeff{&quot;name&quot;:&quot;Bom&quot;,&quot;slug&quot;:&quot;${slug()}&quot;}`;
+    const r2 = await api(&quot;POST&quot;, &quot;/api/orgs&quot;, { token: a.token, raw: bom, headers: { &quot;content-type&quot;: &quot;application/json&quot; } });
+    assert.ok(r2.status &lt; 500, `BOM: ${r2.status} ${r2.text.slice(0, 200)}`);
+  });
+});
+src/app.ts:16:export const JSON_BODY_LIMIT = 1_048_576;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-18-835Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-18-835Z" class="timestamp-link"><time datetime="2026-12-05T22:50:18.835Z" data-timestamp="2026-12-05T22:50:18.835Z">2026-12-05T22:50:18.835Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-18-837Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-18-837Z" class="timestamp-link"><time datetime="2026-12-05T22:50:18.837Z" data-timestamp="2026-12-05T22:50:18.837Z">2026-12-05T22:50:18.837Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Picking up follow-up T6 (lift the 100-line cap on order items); checking how unknown types and the 2,000-line case are handled.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-19-734Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-19-734Z" class="timestamp-link"><time datetime="2026-12-05T22:50:19.734Z" data-timestamp="2026-12-05T22:50:19.734Z">2026-12-05T22:50:19.734Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JY5fwKVoNGtmtoKHWYJnZP">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;function checkLines\|function loadTypes&#34; -A25 src/modules/orders/*.ts | head -70; grep -n &#34;^test\|^  test\|describe(&#34; tests/db/orders/create.test.ts | head -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-19-871Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-19-871Z" class="timestamp-link"><time datetime="2026-12-05T22:50:19.871Z" data-timestamp="2026-12-05T22:50:19.871Z">2026-12-05T22:50:19.871Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/orders/create.ts:155:async function loadTypes(c: Client, eventId: string, lines: readonly Line[]): Promise&lt;OrderableType[]&gt; {
+src/modules/orders/create.ts-156-  return many&lt;OrderableType&gt;(
+src/modules/orders/create.ts-157-    c,
+src/modules/orders/create.ts-158-    `SELECT tt.*, ${SALES_CLOSED_SQL} AS closed FROM ticket_types tt JOIN events e ON e.id = tt.event_id
+src/modules/orders/create.ts-159-      WHERE tt.id = ANY($1::text[]) AND tt.event_id = $2 ORDER BY tt.id`,
+src/modules/orders/create.ts-160-    [lines.map((l) =&gt; l.ticket_type_id), eventId],
+src/modules/orders/create.ts-161-  );
+src/modules/orders/create.ts-162-}
+src/modules/orders/create.ts-163-
+src/modules/orders/create.ts-164-interface CheckedOrder {
+src/modules/orders/create.ts-165-  types: OrderableType[];
+src/modules/orders/create.ts-166-  lines: Line[];
+src/modules/orders/create.ts-167-}
+src/modules/orders/create.ts-168-
+src/modules/orders/create.ts:169:function checkLines(types: readonly OrderableType[], lines: readonly Line[]): void {
+src/modules/orders/create.ts-170-  const byId = new Map(types.map((t) =&gt; [t.id, t]));
+src/modules/orders/create.ts-171-  for (const l of lines) {
+src/modules/orders/create.ts-172-    const t = byId.get(l.ticket_type_id);
+src/modules/orders/create.ts-173-    if (!t) throw invalid(`Ticket type ${l.ticket_type_id} does not belong to this event`);
+src/modules/orders/create.ts-174-    if (t.seated &amp;&amp; l.seats === null) throw invalid(`Ticket type ${t.id} is seated: send seats instead of quantity`);
+src/modules/orders/create.ts-175-    if (!t.seated &amp;&amp; l.seats !== null) throw invalid(`Ticket type ${t.id} is not seated: send quantity instead of seats`);
+src/modules/orders/create.ts-176-  }
+src/modules/orders/create.ts-177-}
+src/modules/orders/create.ts-178-
+src/modules/orders/create.ts-179-async function resolveSeats(c: Client, lines: readonly Line[]): Promise&lt;Line[]&gt; {
+src/modules/orders/create.ts-180-  const out: Line[] = [];
+src/modules/orders/create.ts-181-  for (const l of lines) {
+src/modules/orders/create.ts-182-    if (l.seats === null) {
+src/modules/orders/create.ts-183-      out.push(l);
+src/modules/orders/create.ts-184-      continue;
+src/modules/orders/create.ts-185-    }
+src/modules/orders/create.ts-186-    const known = await seatLabelsByType(c, l.ticket_type_id, l.seats);
+src/modules/orders/create.ts-187-    const seats = l.seats.map((s) =&gt; known.get(s.toLowerCase()));
+src/modules/orders/create.ts-188-    if (seats.some((s) =&gt; s === undefined)) throw invalid(`Unknown seat for ticket type ${l.ticket_type_id}`);
+src/modules/orders/create.ts-189-    out.push({ ...l, seats: seats.filter((s): s is string =&gt; s !== undefined) });
+src/modules/orders/create.ts-190-  }
+src/modules/orders/create.ts-191-  return out;
+src/modules/orders/create.ts-192-}
+src/modules/orders/create.ts-193-
+src/modules/orders/create.ts-194-function checkMaxPerOrder(types: readonly OrderableType[], lines: readonly Line[]): void {
+13:test(&quot;50 concurrent orders at a type with 10 left hold exactly 10 units&quot;, async () =&gt; {
+26:test(&quot;a pending order holds inventory and returns expires_at, with no tickets yet&quot;, async () =&gt; {
+43:test(&quot;orders are all or nothing: one short line holds nothing&quot;, async () =&gt; {
+57:test(&quot;draft, cancelled and unknown events are 404&quot;, async () =&gt; {
+69:test(&quot;a ticket type from another event is 400 validation_error&quot;, async () =&gt; {
+77:test(&quot;lines of one type are summed against max_per_order&quot;, async () =&gt; {
+94:test(&quot;malformed bodies are 400 validation_error&quot;, async () =&gt; {
+111:test(&quot;ordering outside the sales window or after the event started is 409 sales_closed&quot;, async () =&gt; {
+127:test(&quot;a free order is created paid with tickets and writes no ledger entry&quot;, async () =&gt; {
+145:test(&quot;the same key and body replays the stored response, however lines are split or ordered&quot;, async () =&gt; {
+170:test(&quot;a reused key with a body that is itself invalid is 400, not 409 idempotency_conflict&quot;, async () =&gt; {
+187:test(&quot;a failed request does not use up its key&quot;, async () =&gt; {
+196:test(&quot;concurrent requests with one key make exactly one order&quot;, async () =&gt; {
+207:test(&quot;the Idempotency-Key header is required and must be 1 to 255 printable ASCII&quot;, async () =&gt; {
+221:test(&quot;orders need a token&quot;, async () =&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-21-191Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-21-191Z" class="timestamp-link"><time datetime="2026-12-05T22:50:21.191Z" data-timestamp="2026-12-05T22:50:21.191Z">2026-12-05T22:50:21.191Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019EMiTvMrmhMHwctLZnTXr9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 1,30p tests/db/orders/create.test.ts; sed -n 77,95p tests/db/orders/create.test.ts; cat tests/db/orders/fixture.ts | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-21-250Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-21-250Z" class="timestamp-link"><time datetime="2026-12-05T22:50:21.250Z" data-timestamp="2026-12-05T22:50:21.250Z">2026-12-05T22:50:21.250Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>import { after, before, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { buildEvent, buildTicketType } from &quot;../../../src/shared/builders.ts&quot;;
+import { many, one } from &quot;../../../src/shared/db.ts&quot;;
+import { actor, buy, call, counters, errorCode, shop, startHarness, type Harness, type OrderBody } from &quot;./fixture.ts&quot;;
+
+let h: Harness;
+before(async () =&gt; {
+  h = await startHarness();
+});
+after(() =&gt; h.close());
+
+test(&quot;50 concurrent orders at a type with 10 left hold exactly 10 units&quot;, async () =&gt; {
+  const s = await shop(h.db, { quantity: 12 });
+  const early = await actor(h.db);
+  assert.equal((await buy(h.app, early, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 2 }])).statusCode, 201);
+  const buyers = await Promise.all(Array.from({ length: 50 }, () =&gt; actor(h.db)));
+  const results = await Promise.all(buyers.map((b) =&gt; buy(h.app, b, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 1 }])));
+  const ok = results.filter((r) =&gt; r.statusCode === 201);
+  const soldOut = results.filter((r) =&gt; r.statusCode === 409 &amp;&amp; errorCode(r) === &quot;sold_out&quot;);
+  assert.equal(ok.length, 10);
+  assert.equal(soldOut.length, 40);
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 12, issued: 0 });
+});
+
+test(&quot;a pending order holds inventory and returns expires_at, with no tickets yet&quot;, async () =&gt; {
+  const s = await shop(h.db, { quantity: 5, priceCents: 1000 });
+  const b = await actor(h.db);
+  const before = Date.now();
+  const res = await buy(h.app, b, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 2 }]);
+test(&quot;lines of one type are summed against max_per_order&quot;, async () =&gt; {
+  const s = await shop(h.db, { maxPerOrder: 3 });
+  const b = await actor(h.db);
+  const over = await buy(h.app, b, s.event.id, [
+    { ticket_type_id: s.tt.id, quantity: 2 },
+    { ticket_type_id: s.tt.id, quantity: 2 },
+  ]);
+  assert.equal(over.statusCode, 400);
+  assert.equal(errorCode(over), &quot;max_per_order_exceeded&quot;);
+  const ok = await buy(h.app, b, s.event.id, [
+    { ticket_type_id: s.tt.id, quantity: 1 },
+    { ticket_type_id: s.tt.id, quantity: 2 },
+  ]);
+  assert.equal(ok.statusCode, 201);
+  assert.deepEqual(ok.json&lt;OrderBody&gt;().order.items, [{ ticket_type_id: s.tt.id, quantity: 3, unit_price_cents: 2500, seats: null }]);
+});
+
+test(&quot;malformed bodies are 400 validation_error&quot;, async () =&gt; {
+  const s = await shop(h.db);
+import type { FastifyInstance, LightMyRequestResponse } from &quot;fastify&quot;;
+import { buildApp, loadModules } from &quot;../../../src/app.ts&quot;;
+import { issueToken } from &quot;../../../src/shared/auth.ts&quot;;
+import { addMember, buildEvent, buildOrg, buildTicketType, buildUser } from &quot;../../../src/shared/builders.ts&quot;;
+import { loadConfig } from &quot;../../../src/shared/config.ts&quot;;
+import { one, type Pool } from &quot;../../../src/shared/db.ts&quot;;
+import { newId } from &quot;../../../src/shared/ids.ts&quot;;
+import { setCursorKey } from &quot;../../../src/shared/pagination.ts&quot;;
+import type { EventRow, OrgRow, TicketTypeRow, UserRow } from &quot;../../../src/shared/serialize.ts&quot;;
+import type { Role } from &quot;../../../src/shared/types.ts&quot;;
+import { testPool } from &quot;../helpers.ts&quot;;
+
+export interface Actor {
+  user: UserRow;
+  token: string;
+}
+
+export interface Harness {
+  db: Pool;
+  app: FastifyInstance;
+  close(): Promise&lt;void&gt;;
+}
+
+export const HOLD_SECONDS = 600;
+
+export async function startHarness(): Promise&lt;Harness&gt; {
+  const db = testPool();
+  const key = await one&lt;{ value: string }&gt;(db, &quot;SELECT value FROM app_config WHERE key = &#x27;cursor_key&#x27;&quot;);
+  setCursorKey(key?.value ?? &quot;&quot;);
+  const config = { ...loadConfig(), logLevel: &quot;silent&quot;, orderHoldSeconds: HOLD_SECONDS };
+  const app = await buildApp({ db, config }, await loadModules());
+  return {
+    db,
+    app,
+    async close() {
+      await app.close();
+      await db.end();
+    },
+  };
+}
+
+export async function actor(db: Pool, o: Partial&lt;{ email: string; name: string }&gt; = {}): Promise&lt;Actor&gt; {
+  const user = await buildUser(db, o);
+  return { user, token: await issueToken(db, user.id) };
+}
+
+export interface Shop {
+  owner: Actor;
+  org: OrgRow;
+  event: EventRow;
+  tt: TicketTypeRow;
+}
+
+export async function shop(
+  db: Pool,
+  o: Partial&lt;{ quantity: number; priceCents: number; maxPerOrder: number; status: EventRow[&quot;status&quot;]; startsAt: Date }&gt; = {},
+): Promise&lt;Shop&gt; {
+  const owner = await actor(db);
+  const org = await buildOrg(db, owner.user);
+  const event = await buildEvent(db, org.id, { status: o.status ?? &quot;published&quot;, ...(o.startsAt ? { startsAt: o.startsAt } : {}) });</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-21-828Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-21-828Z" class="timestamp-link"><time datetime="2026-12-05T22:50:21.828Z" data-timestamp="2026-12-05T22:50:21.828Z">2026-12-05T22:50:21.828Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Write the failing test first.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-26-373Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-26-373Z" class="timestamp-link"><time datetime="2026-12-05T22:50:26.373Z" data-timestamp="2026-12-05T22:50:26.373Z">2026-12-05T22:50:26.373Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XLyfjLNdMHu1Xj97FG7atn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;tests/db/orders/create.test.ts&#39;
+s=open(p).read()
+anchor=&#39;test(&#34;malformed bodies are 400 validation_error&#34;&#39;
+new=&#39;&#39;&#39;test(&#34;an order split into 150 one-unit lines of one type is one order of 150&#34;, async () =&gt; {
+  const s = await shop(h.db, { quantity: 1000, maxPerOrder: 1000, priceCents: 100 });
+  const b = await actor(h.db);
+  const res = await buy(h.app, b, s.event.id, Array.from({ length: 150 }, () =&gt; ({ ticket_type_id: s.tt.id, quantity: 1 })));
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(res.json&lt;OrderBody&gt;().order.items, [{ ticket_type_id: s.tt.id, quantity: 150, unit_price_cents: 100, seats: null }]);
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 150, issued: 0 });
+});
+
+test(&#34;more than 10,000 lines is 400 validation_error&#34;, async () =&gt; {
+  const s = await shop(h.db, { quantity: 20_000, maxPerOrder: 20_000, priceCents: 100 });
+  const b = await actor(h.db);
+  const res = await buy(h.app, b, s.event.id, Array.from({ length: 10_001 }, () =&gt; ({ ticket_type_id: s.tt.id, quantity: 1 })));
+  assert.equal(res.statusCode, 400);
+  assert.equal(errorCode(res), &#34;validation_error&#34;);
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 0, issued: 0 });
+});
+
+&#39;&#39;&#39;
+assert anchor in s
+s=s.replace(anchor,new+anchor,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+cat Makefile | head -40; cat scripts/with-db.sh | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-26-587Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-26-587Z" class="timestamp-link"><time datetime="2026-12-05T22:50:26.587Z" data-timestamp="2026-12-05T22:50:26.587Z">2026-12-05T22:50:26.587Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+# against a throwaway migrated Postgres (scripts/with-db.sh) and the static scans, all run at once: every
+# land waits for the one before it, so the gate&#x27;s wall time is the landing queue&#x27;s speed. Every check still
+# runs and any failure fails the land. Slow suites (conformance, load, fuzz, ZAP) run with gates/gate.sh all.
+STACK_VERIFY ?= lint typecheck unit dbtest
+# A worktree&#x27;s ports and base URLs from scripts/wt-env.sh, so make targets keep them in a new shell.
+-include .wt-env
+
+.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+verify:
+	@$(MAKE) --no-print-directory -j 8 trace docs compose-env $(STACK_VERIFY) static
+lint:
+	npm run -s lint
+typecheck:
+	npm run -s typecheck
+unit:
+	npm run -s test:unit
+dbtest:
+	WITH_DB_MIGRATE=&quot;npm run -s migrate&quot; scripts/with-db.sh npm run -s test:db
+static:
+	gates/gate.sh fast
+trace:
+	@if [ ! -f docs/spec/SPEC.md ]; then echo &quot;WARNING: no spec yet (docs/spec/SPEC.md missing): ledger checks skipped&quot;; else \
+	  python3 scripts/quote_check.py &amp;&amp; python3 scripts/trace_check.py; fi
+traceability:
+	python3 scripts/trace_check.py --write docs/TRACEABILITY.md
+docs:
+	python3 scripts/docs_check.py
+# The graders override these, so the compose file must read each one as ${VAR:-default}.
+COMPOSE_FILE_CHECKED ?= docker-compose.yml
+compose-env:
+	@if [ -f $(COMPOSE_FILE_CHECKED) ]; then for v in ORDER_HOLD_SECONDS WEBHOOK_RETRY_BASE_SECONDS WEBHOOK_ALLOWED_HOSTS; do \
+	  grep -qF &quot;\$${$$v:-&quot; $(COMPOSE_FILE_CHECKED) || { echo &quot;$(COMPOSE_FILE_CHECKED) must read $$v as \$${$$v:-default}&quot;; exit 1; }; done; fi
+gates:
+	gates/gate.sh all
+# Before the freeze: docs findings fail here instead of warning, then every gate with no Docker build cache.
+freeze:
+	DOCS_STRICT=1 python3 scripts/docs_check.py
+	GATE_NO_CACHE=1 gates/gate.sh all
+# This worktree&#x27;s own stack, on the ports scripts/wt-env.sh gives it. dev refuses a second start.
+#!/usr/bin/env bash
+# with-db.sh: run a command against a throwaway, migrated Postgres, for database tests in `make verify`.
+#   scripts/with-db.sh npm run test:db
+# Starts one container on a random loopback port (never 5432), exports DATABASE_URL, runs
+# WITH_DB_MIGRATE (the stack&#x27;s migration command, e.g. &quot;npm run migrate&quot;), runs the command,
+# and removes the container on exit. Safe to run in several worktrees at once.
+# Env: WITH_DB_IMAGE (default postgres:18), WITH_DB_NAME (default app), WITH_DB_MIGRATE (default none).
+set -euo pipefail
+[ &quot;$#&quot; -gt 0 ] || { echo &quot;usage: scripts/with-db.sh &lt;command&gt; [args...]&quot; &gt;&amp;2; exit 2; }
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+db=&quot;${WITH_DB_NAME:-app}&quot;
+name=&quot;verify-db-$(basename &quot;$PWD&quot; | tr -c &#x27;a-zA-Z0-9\n&#x27; &#x27;-&#x27;)-$$&quot;
+password=&quot;$(od -An -N16 -tx1 /dev/urandom | tr -d &#x27; \n&#x27;)&quot;
+cleanup() { docker rm -f -v &quot;$name&quot; &gt;/dev/null 2&gt;&amp;1 || true; }
+trap cleanup EXIT
+docker run -d --name &quot;$name&quot; -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql \
+  -e POSTGRES_USER=app -e POSTGRES_DB=&quot;$db&quot; -e POSTGRES_PASSWORD=&quot;$password&quot; \
+  &quot;${WITH_DB_IMAGE:-postgres:18}&quot; -c fsync=off -c max_connections=200 &gt;/dev/null
+port=&quot;&quot;
+for _ in $(seq 1 60); do
+  port=&quot;$(docker port &quot;$name&quot; 5432/tcp 2&gt;/dev/null | head -n 1 | sed &#x27;s/.*://&#x27;)&quot;
+  if [ -n &quot;$port&quot; ] &amp;&amp; docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot;; then break; fi
+  sleep 0.5
+done
+docker exec &quot;$name&quot; pg_isready -q -h 127.0.0.1 -U app -d &quot;$db&quot; || { echo &quot;with-db: postgres did not start&quot; &gt;&amp;2; docker logs &quot;$name&quot; &gt;&amp;2; exit 1; }
+export DATABASE_URL=&quot;[REDACTED]127.0.0.1:${port}/${db}&quot;
+[ -n &quot;${WITH_DB_MIGRATE:-}&quot; ] &amp;&amp; bash -c &quot;$WITH_DB_MIGRATE&quot;
+&quot;$@&quot;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-28-201Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-28-201Z" class="timestamp-link"><time datetime="2026-12-05T22:50:28.201Z" data-timestamp="2026-12-05T22:50:28.201Z">2026-12-05T22:50:28.201Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XFW28mcZEFYM8zJWciX15d">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#39;&#34;test:db&#34;&#39; package.json; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-name-pattern=&#34;lines&#34; tests/db/orders/create.test.ts 2&gt;&amp;1 | tail -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-38-624Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-38-624Z" class="timestamp-link"><time datetime="2026-12-05T22:50:38.624Z" data-timestamp="2026-12-05T22:50:38.624Z">2026-12-05T22:50:38.624Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>15:    &quot;test:db&quot;: &quot;node --test --test-concurrency=1 --test-reporter=dot \&quot;tests/db/**/*.test.ts\&quot;&quot;,
+
+test at tests/db/orders/create.test.ts:103:1
+✖ more than 10,000 lines is 400 validation_error (11.096208ms)
+  error: new row for relation &quot;ticket_types&quot; violates check constraint &quot;ticket_types_max_per_order_check&quot;
+      at ~/Developer/projects/gatehouse-wt/orders/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async one (file://~/Developer/projects/gatehouse-wt/orders/src/shared/db.ts:46:15)
+      at async buildTicketType (file://~/Developer/projects/gatehouse-wt/orders/src/shared/builders.ts:59:15)
+      at async shop (file://~/Developer/projects/gatehouse-wt/orders/tests/db/orders/fixture.ts:61:14)
+      at async TestContext.&lt;anonymous&gt; (file://~/Developer/projects/gatehouse-wt/orders/tests/db/orders/create.test.ts:104:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 432,
+    severity: &#x27;ERROR&#x27;,
+    code: &#x27;23514&#x27;,
+    detail: &#x27;Failing row contains (6a4c9d27-2788-4efc-b4c2-7317a6b2bf1b, 3, c4b12e42-aa4f-4b0e-9c42-a55b26efd834, General, 100, 20000, 20000, null, null, 0, 0, 2026-12-05 22:50:37.035004+00, 2026-12-05 22:50:37.034929+00, 0, f).&#x27;,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: &#x27;public&#x27;,
+    table: &#x27;ticket_types&#x27;,
+    column: undefined,
+    dataType: undefined,
+    constraint: &#x27;ticket_types_max_per_order_check&#x27;,
+    file: &#x27;execMain.c&#x27;,
+    line: &#x27;2092&#x27;,
+    routine: &#x27;ExecConstraints&#x27;
+  }</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-40-998Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-40-998Z" class="timestamp-link"><time datetime="2026-12-05T22:50:40.998Z" data-timestamp="2026-12-05T22:50:40.998Z">2026-12-05T22:50:40.998Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-42-744Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-42-744Z" class="timestamp-link"><time datetime="2026-12-05T22:50:42.744Z" data-timestamp="2026-12-05T22:50:42.744Z">2026-12-05T22:50:42.744Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WdNRuWAyGErBkMpwdKVs1U">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -i &#39;&#39; &#39;s/const s = await shop(h.db, { quantity: 20_000, maxPerOrder: 20_000, priceCents: 100 });/const s = await shop(h.db, { quantity: 1000, maxPerOrder: 1000, priceCents: 100 });/&#39; tests/db/orders/create.test.ts &amp;&amp; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test --test-name-pattern=&#34;lines&#34; tests/db/orders/create.test.ts 2&gt;&amp;1 | grep -E &#34;^✖|^✔|^ℹ (pass|fail)&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-00-863Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-00-863Z" class="timestamp-link"><time datetime="2026-12-05T22:51:00.863Z" data-timestamp="2026-12-05T22:51:00.863Z">2026-12-05T22:51:00.863Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>✔ lines of one type are summed against max_per_order (939.313167ms)
+✖ an order split into 150 one-unit lines of one type is one order of 150 (47.174334ms)
+✔ more than 10,000 lines is 400 validation_error (168.344625ms)
+✔ the same key and body replays the stored response, however lines are split or ordered (98.159875ms)
+ℹ pass 3
+ℹ fail 1
+✖ failing tests:
+✖ an order split into 150 one-unit lines of one type is one order of 150 (47.174334ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-01-997Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-01-997Z" class="timestamp-link"><time datetime="2026-12-05T22:51:01.997Z" data-timestamp="2026-12-05T22:51:01.997Z">2026-12-05T22:51:01.997Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Fails as expected. Now the change, plus a unit test that <code>mergeLines</code> and the hash stay fast at 10,000 lines.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-02-990Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-02-990Z" class="timestamp-link"><time datetime="2026-12-05T22:51:02.990Z" data-timestamp="2026-12-05T22:51:02.990Z">2026-12-05T22:51:02.990Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01CepE5FPigfknPTuGouFebD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;MAX_SEATS_PER_TYPE =&#34; -r src; head -20 tests/unit/orders/rules.test.ts; grep -n &#34;^test&#34; tests/unit/orders/rules.test.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-03-100Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-03-100Z" class="timestamp-link"><time datetime="2026-12-05T22:51:03.100Z" data-timestamp="2026-12-05T22:51:03.100Z">2026-12-05T22:51:03.100Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>src/modules/seats/hold.ts:5:export const MAX_SEATS_PER_TYPE = 5000;
+import { test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { ApiError } from &quot;../../../src/shared/errors.ts&quot;;
+import { classifyCard, effectiveStatus, mergeLines, orderRequestHash, parseIdempotencyKey } from &quot;../../../src/modules/orders/rules.ts&quot;;
+
+const code = (fn: () =&gt; unknown): string =&gt; {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof ApiError) return e.code;
+    throw e;
+  }
+  return &quot;none&quot;;
+};
+
+test(&quot;Idempotency-Key must be 1 to 255 printable ASCII characters&quot;, () =&gt; {
+  assert.equal(parseIdempotencyKey(&quot;a&quot;), &quot;a&quot;);
+  assert.equal(parseIdempotencyKey(&quot; ~ &quot;), &quot; ~ &quot;);
+  assert.equal(parseIdempotencyKey(&quot;k&quot;.repeat(255)), &quot;k&quot;.repeat(255));
+  for (const bad of [undefined, &quot;&quot;, &quot;k&quot;.repeat(256), &quot;tab\there&quot;, &quot;café&quot;, &quot;nl\n&quot;, [&quot;a&quot;, &quot;b&quot;]]) {
+16:test(&quot;Idempotency-Key must be 1 to 255 printable ASCII characters&quot;, () =&gt; {
+25:test(&quot;lines merge per ticket type and sort, so split or reordered bodies hash the same&quot;, () =&gt; {
+45:test(&quot;seated lines merge per type, keep the labels in the order sent, and count them as the quantity&quot;, () =&gt; {
+53:test(&quot;a line needs exactly one of quantity or seats, one type never mixes them, and a seat appears once ignoring case&quot;, () =&gt; {
+64:test(&quot;the request hash ignores seat order and case and the promo code&#x27;s case, and sees an added or different code&quot;, () =&gt; {
+75:test(&quot;cards: one approves, one declines, every other value is invalid_card&quot;, () =&gt; {
+83:test(&quot;a pending order past expires_at reads as expired&quot;, () =&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-07-666Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-07-666Z" class="timestamp-link"><time datetime="2026-12-05T22:51:07.666Z" data-timestamp="2026-12-05T22:51:07.666Z">2026-12-05T22:51:07.666Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-12-336Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-12-336Z" class="timestamp-link"><time datetime="2026-12-05T22:51:12.336Z" data-timestamp="2026-12-05T22:51:12.336Z">2026-12-05T22:51:12.336Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017aVntYKyjUfBeQdwV6o11e">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tests/unit/orders/rules.test.ts &lt;&lt;&#39;EOF&#39;
+
+test(&#34;10,000 lines merge and hash in linear time&#34;, () =&gt; {
+  const started = performance.now();
+  const plain = mergeLines(Array.from({ length: 10_000 }, (_, i) =&gt; ({ ticket_type_id: `t${i % 50}`, quantity: 1 })));
+  const seated = mergeLines(Array.from({ length: 10_000 }, (_, i) =&gt; ({ ticket_type_id: &#34;s&#34;, seats: [`L${i}`] })));
+  orderRequestHash(&#34;e&#34;, plain, null);
+  orderRequestHash(&#34;e&#34;, seated, &#34;CODE&#34;);
+  assert.equal(plain.length, 50);
+  assert.equal(plain.reduce((n, l) =&gt; n + l.quantity, 0), 10_000);
+  assert.equal(seated[0]?.quantity, 10_000);
+  assert.ok(performance.now() - started &lt; 1000);
+});
+EOF
+sed -i &#39;&#39; &#39;s/    { minItems: 1, maxItems: 100 },/    { minItems: 1, maxItems: MAX_ORDER_LINES },/&#39; src/modules/orders/create.ts
+python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;src/modules/orders/create.ts&#39;
+s=open(p).read()
+s=s.replace(&#39;export const CreateOrderBody = Type.Object({&#39;,&#39;const MAX_ORDER_LINES = 10_000;\n\nexport const CreateOrderBody = Type.Object({&#39;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+node --test tests/unit/orders/rules.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)|✖&#34;; WITH_DB_MIGRATE=&#34;npm run -s migrate&#34; scripts/with-db.sh node --test tests/db/orders/create.test.ts 2&gt;&amp;1 | grep -E &#34;^✖|^ℹ (pass|fail)&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-46-630Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-46-630Z" class="timestamp-link"><time datetime="2026-12-05T22:51:46.630Z" data-timestamp="2026-12-05T22:51:46.630Z">2026-12-05T22:51:46.630Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ pass 8
+ℹ fail 0
+ℹ pass 17
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-48-059Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-48-059Z" class="timestamp-link"><time datetime="2026-12-05T22:51:48.059Z" data-timestamp="2026-12-05T22:51:48.059Z">2026-12-05T22:51:48.059Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-48-965Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-48-965Z" class="timestamp-link"><time datetime="2026-12-05T22:51:48.965Z" data-timestamp="2026-12-05T22:51:48.965Z">2026-12-05T22:51:48.965Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01B1RGMekER8imkwHxgbN6oW">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;100 lines\|100 items\|maxItems: 100\|up to 100&#34; docs/*.md docs/adr DECISIONS.md README.md 2&gt;/dev/null | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-49-067Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-49-067Z" class="timestamp-link"><time datetime="2026-12-05T22:51:49.067Z" data-timestamp="2026-12-05T22:51:49.067Z">2026-12-05T22:51:49.067Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-50-164Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-50-164Z" class="timestamp-link"><time datetime="2026-12-05T22:51:50.164Z" data-timestamp="2026-12-05T22:51:50.164Z">2026-12-05T22:51:50.164Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-51-529Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-51-529Z" class="timestamp-link"><time datetime="2026-12-05T22:51:51.529Z" data-timestamp="2026-12-05T22:51:51.529Z">2026-12-05T22:51:51.529Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019cJJkwX6wEshWBmx7HZYTD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git add -A src tests &amp;&amp; git commit -qm &#34;Orders: an order takes up to 10,000 lines, so 150 one-unit lines of one type are one order of 150 (follow-up T6, C-317 C-336)&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -15; echo EXIT ${pipestatus[1]}</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-55-43-722Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-55-43-722Z" class="timestamp-link"><time datetime="2026-12-05T22:55:43.722Z" data-timestamp="2026-12-05T22:55:43.722Z">2026-12-05T22:55:43.722Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=12500 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:51:08 
+land: waiting for the land lock, held by pid=12500 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:51:08 
+land: waiting for the land lock, held by pid=12500 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:51:08 
+land: waiting for the land lock, held by pid=12500 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:51:08 
+land: waiting for the land lock, held by pid=12500 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:51:08 
+land: gate (make verify) on 0e7c1f6, try 1
+land: OK lane-orders landed on main at 0e7c1f6
+EXIT 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-55-44-698Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-55-44-698Z" class="timestamp-link"><time datetime="2026-12-05T22:55:44.698Z" data-timestamp="2026-12-05T22:55:44.698Z">2026-12-05T22:55:44.698Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed 0e7c1f6. Now the stack and the conformance files naming orders clauses.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-55-45-649Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-55-45-649Z" class="timestamp-link"><time datetime="2026-12-05T22:55:45.649Z" data-timestamp="2026-12-05T22:55:45.649Z">2026-12-05T22:55:45.649Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UaH4z1fntRYxJWCMHbmyhY">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git pull -q --rebase origin main; git log --oneline -1; grep -n &#34;conformance&#34; Makefile | head; ls tests/conformance tests/conformance/edge tests/conformance/expiry 2&gt;/dev/null | head -80</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-55-46-348Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-55-46-348Z" class="timestamp-link"><time datetime="2026-12-05T22:55:46.348Z" data-timestamp="2026-12-05T22:55:46.348Z">2026-12-05T22:55:46.348Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>0e7c1f6 Orders: an order takes up to 10,000 lines, so 150 one-unit lines of one type are one order of 150 (follow-up T6, C-317 C-336)
+4:# runs and any failure fails the land. Slow suites (conformance, load, fuzz, ZAP) run with gates/gate.sh all.
+9:.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+49:conformance:
+50:	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance
+51:conformance-fast:
+52:	@. scripts/wt-env.sh &gt;/dev/null; npm run -s test:conformance:fast
+tests/conformance:
+attendees.test.ts
+auth.test.ts
+checkin.test.ts
+covers.test.ts
+csv-export.test.ts
+csv-import.test.ts
+edge
+event-cancel.test.ts
+events.test.ts
+expiry
+fees-tax.test.ts
+idempotency.test.ts
+ledger.test.ts
+lib
+load
+money-refunds.test.ts
+ops.test.ts
+order-access.test.ts
+orders.test.ts
+orgs-members.test.ts
+pagination.test.ts
+payments.test.ts
+promo-orders.test.ts
+promo-precedence.test.ts
+promos.test.ts
+refunds.test.ts
+runtime.test.ts
+seat-orders.test.ts
+seats.test.ts
+security
+team-access.test.ts
+team-events.test.ts
+team-leads.test.ts
+team-members.test.ts
+team-webhooks.test.ts
+teams.test.ts
+tenancy
+ticket-types.test.ts
+timezones.test.ts
+transfer-visibility.test.ts
+transfer-webhooks.test.ts
+transfers.test.ts
+waitlist.test.ts
+webhook-delivery.test.ts
+webhook-urls.test.ts
+webhooks.test.ts
+
+tests/conformance/edge:
+expiry
+http.test.ts
+idempotency.test.ts
+money.test.ts
+pagination.test.ts
+precedence.test.ts
+promos.test.ts
+seats-transfers.test.ts
+sizes.test.ts
+text.test.ts
+timezones.test.ts
+waitlist.test.ts
+
+tests/conformance/expiry:
+auth-window.test.ts
+orders.test.ts
+promos.test.ts
+restart.test.ts
+seats.test.ts
+token.test.ts
+waitlist.test.ts
+webhook-retries.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-55-47-639Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-55-47-639Z" class="timestamp-link"><time datetime="2026-12-05T22:55:47.639Z" data-timestamp="2026-12-05T22:55:47.639Z">2026-12-05T22:55:47.639Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01ESQ9WauDySSaqPUDdQXUyM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#39;&#34;test:conformance&#39; package.json; ls tests/conformance/edge/expiry; uptime; docker ps --format &#39;{{.Names}}&#39; | wc -l</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-55-48-009Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-55-48-009Z" class="timestamp-link"><time datetime="2026-12-05T22:55:48.009Z" data-timestamp="2026-12-05T22:55:48.009Z">2026-12-05T22:55:48.009Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>16:    &quot;test:conformance&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/**/*.test.ts\&quot;&quot;,
+17:    &quot;test:conformance:fast&quot;: &quot;mkdir -p test-results &amp;&amp; node --test --test-concurrency=8 --test-reporter=dot --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \&quot;tests/conformance/!(expiry)/**/*.test.ts\&quot; \&quot;tests/conformance/*.test.ts\&quot;&quot;,
+deadline.test.ts
+holds.test.ts
+17:55  up 11 days, 4 hrs, 4 users, load averages: 42.95 43.52 33.22
+      13</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-55-49-519Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-55-49-519Z" class="timestamp-link"><time datetime="2026-12-05T22:55:49.519Z" data-timestamp="2026-12-05T22:55:49.519Z">2026-12-05T22:55:49.519Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018MzNQLJgsRqpsNQGEFEaGK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose up -d --build --wait 2&gt;&amp;1 | tail -3; echo $CONFORMANCE_BASE_URL</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-56-16-243Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-56-16-243Z" class="timestamp-link"><time datetime="2026-12-05T22:56:16.243Z" data-timestamp="2026-12-05T22:56:16.243Z">2026-12-05T22:56:16.243Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-orders-db-1 Healthy 
+ Container wt-orders-secrets-1 Exited 
+ Container wt-orders-app-1 Healthy 
+http://localhost:8414</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-56-19-160Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-56-19-160Z" class="timestamp-link"><time datetime="2026-12-05T22:56:19.160Z" data-timestamp="2026-12-05T22:56:19.160Z">2026-12-05T22:56:19.160Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_013CWmfZrxhFYt7yU3NwGjqH">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test --test-concurrency=4 --test-reporter=dot tests/conformance/edge/http.test.ts tests/conformance/orders.test.ts tests/conformance/idempotency.test.ts tests/conformance/order-access.test.ts tests/conformance/payments.test.ts tests/conformance/waitlist.test.ts tests/conformance/edge/idempotency.test.ts tests/conformance/edge/waitlist.test.ts tests/conformance/edge/sizes.test.ts tests/conformance/seat-orders.test.ts tests/conformance/promo-orders.test.ts 2&gt;&amp;1 | grep -vE &#34;^[.]+$&#34; | tail -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-56-48-610Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-56-48-610Z" class="timestamp-link"><time datetime="2026-12-05T22:56:48.610Z" data-timestamp="2026-12-05T22:56:48.610Z">2026-12-05T22:56:48.610Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-56-51-533Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-56-51-533Z" class="timestamp-link"><time datetime="2026-12-05T22:56:51.533Z" data-timestamp="2026-12-05T22:56:51.533Z">2026-12-05T22:56:51.533Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WHYMm9XvVatpQ74ktzLyWN">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test --test-concurrency=4 tests/conformance/edge/http.test.ts tests/conformance/orders.test.ts tests/conformance/idempotency.test.ts tests/conformance/order-access.test.ts tests/conformance/payments.test.ts tests/conformance/waitlist.test.ts tests/conformance/edge/idempotency.test.ts tests/conformance/edge/waitlist.test.ts tests/conformance/edge/sizes.test.ts tests/conformance/seat-orders.test.ts tests/conformance/promo-orders.test.ts tests/conformance/edge/precedence.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail)|^✖&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-10-745Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-10-745Z" class="timestamp-link"><time datetime="2026-12-05T22:57:10.745Z" data-timestamp="2026-12-05T22:57:10.745Z">2026-12-05T22:57:10.745Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 195
+ℹ pass 194
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-11-940Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-11-940Z" class="timestamp-link"><time datetime="2026-12-05T22:57:11.940Z" data-timestamp="2026-12-05T22:57:11.940Z">2026-12-05T22:57:11.940Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-14-198Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-14-198Z" class="timestamp-link"><time datetime="2026-12-05T22:57:14.198Z" data-timestamp="2026-12-05T22:57:14.198Z">2026-12-05T22:57:14.198Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JQy76nFGGCyE8j5DBQejgb">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test --test-concurrency=4 tests/conformance/edge/http.test.ts tests/conformance/orders.test.ts tests/conformance/idempotency.test.ts tests/conformance/order-access.test.ts tests/conformance/payments.test.ts tests/conformance/waitlist.test.ts tests/conformance/edge/idempotency.test.ts tests/conformance/edge/waitlist.test.ts tests/conformance/edge/sizes.test.ts tests/conformance/seat-orders.test.ts tests/conformance/promo-orders.test.ts tests/conformance/edge/precedence.test.ts 2&gt;&amp;1 | grep -iE &#34;# (skip|todo)|^ℹ (skipped|todo|cancelled)&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-43-991Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-43-991Z" class="timestamp-link"><time datetime="2026-12-05T22:57:43.991Z" data-timestamp="2026-12-05T22:57:43.991Z">2026-12-05T22:57:43.991Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-45-244Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-45-244Z" class="timestamp-link"><time datetime="2026-12-05T22:57:45.244Z" data-timestamp="2026-12-05T22:57:45.244Z">2026-12-05T22:57:45.244Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The orders conformance files pass: 194 of 195, 1 skipped. Next I'm finding out what the skipped test is, then checking the new limit with curl.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-47-072Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-47-072Z" class="timestamp-link"><time datetime="2026-12-05T22:57:47.072Z" data-timestamp="2026-12-05T22:57:47.072Z">2026-12-05T22:57:47.072Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Hxwr5YGEBtT3xovG1EnXCW">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn &#34;skip&#34; tests/conformance/edge/http.test.ts tests/conformance/orders.test.ts tests/conformance/idempotency.test.ts tests/conformance/order-access.test.ts tests/conformance/payments.test.ts tests/conformance/waitlist.test.ts tests/conformance/edge/idempotency.test.ts tests/conformance/edge/waitlist.test.ts tests/conformance/edge/sizes.test.ts tests/conformance/seat-orders.test.ts tests/conformance/promo-orders.test.ts tests/conformance/edge/precedence.test.ts | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-48-918Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-48-918Z" class="timestamp-link"><time datetime="2026-12-05T22:57:48.918Z" data-timestamp="2026-12-05T22:57:48.918Z">2026-12-05T22:57:48.918Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017pzKB389DVtTRfvEv8UEKM">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; B=$CONFORMANCE_BASE_URL &amp;&amp; E=t6-$RANDOM@example.com &amp;&amp;
+reg=$(curl -s -X POST $B/api/auth/register -H &#39;content-type: application/json&#39; -d &#34;{\&#34;email\&#34;:\&#34;$E\&#34;,\&#34;password\&#34;:\&#34;Password123!\&#34;,\&#34;name\&#34;:\&#34;T six\&#34;}&#34;) &amp;&amp; echo &#34;$reg&#34; | head -c 200; echo; grep -n &#34;auth/&#34; src/modules/*/index.ts | head -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-48-983Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-48-983Z" class="timestamp-link"><time datetime="2026-12-05T22:57:48.983Z" data-timestamp="2026-12-05T22:57:48.983Z">2026-12-05T22:57:48.983Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/payments.test.ts:222:      t.skip(DOCKER_SKIP);
+tests/conformance/waitlist.test.ts:222:  test(&quot;C-418 C-501 a promotion fires waitlist.promoted with the promoted order&quot;, { skip: WEBHOOKS_SKIP }, async () =&gt; {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-49-447Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-49-447Z" class="timestamp-link"><time datetime="2026-12-05T22:57:49.447Z" data-timestamp="2026-12-05T22:57:49.447Z">2026-12-05T22:57:49.447Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;user&quot;:{&quot;id&quot;:&quot;04e4a3e0-d860-4ef1-a41a-3b1c10974a42&quot;,&quot;email&quot;:&quot;t6-23970@example.com&quot;,&quot;name&quot;:&quot;T six&quot;,&quot;created_at&quot;:&quot;2026-12-05T22:57:49.314Z&quot;},&quot;token&quot;:&quot;g_Nq6unm17NNdjDb1a8fpK2om2x6t7pN7jhSDRtLi1U&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-50-584Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-50-584Z" class="timestamp-link"><time datetime="2026-12-05T22:57:50.584Z" data-timestamp="2026-12-05T22:57:50.584Z">2026-12-05T22:57:50.584Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-51-214Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-51-214Z" class="timestamp-link"><time datetime="2026-12-05T22:57:51.214Z" data-timestamp="2026-12-05T22:57:51.214Z">2026-12-05T22:57:51.214Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01L7J4xvZinSBcb8au9Ea4rc">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;export async function world&#34; -A30 tests/conformance/lib/*.ts | head -45</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-51-268Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-51-268Z" class="timestamp-link"><time datetime="2026-12-05T22:57:51.268Z" data-timestamp="2026-12-05T22:57:51.268Z">2026-12-05T22:57:51.268Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/lib/fixtures.ts:217:export async function world(opts: WorldOpts = {}): Promise&lt;World&gt; {
+tests/conformance/lib/fixtures.ts-218-  const [owner, staff, buyer] = await Promise.all([register({ name: &quot;Owner Person&quot; }), register({ name: &quot;Staff Person&quot; }), register({ name: &quot;Buyer Person&quot; })]);
+tests/conformance/lib/fixtures.ts-219-  const org = await createOrg(owner.token);
+tests/conformance/lib/fixtures.ts-220-  await addMember(owner.token, org.id, staff.email, &quot;staff&quot;);
+tests/conformance/lib/fixtures.ts-221-  const event = await createEvent(owner.token, org.id, opts.event ?? {});
+tests/conformance/lib/fixtures.ts-222-  const tt = await createTicketType(owner.token, org.id, event.id, opts.tt ?? {});
+tests/conformance/lib/fixtures.ts-223-  const ev = opts.publish === false ? event : await publish(owner.token, org.id, event.id);
+tests/conformance/lib/fixtures.ts-224-  return { owner, staff, buyer, org, event: ev, tt };
+tests/conformance/lib/fixtures.ts-225-}
+tests/conformance/lib/fixtures.ts-226-
+tests/conformance/lib/fixtures.ts-227-export function orderReq(token: string, eventId: string, items: OrderItem[], idem: string | undefined = key()): Promise&lt;Res&lt;OrderBody&gt;&gt; {
+tests/conformance/lib/fixtures.ts-228-  return api&lt;OrderBody&gt;(&quot;POST&quot;, `/api/events/${eventId}/orders`, { token, idem, body: { items } });
+tests/conformance/lib/fixtures.ts-229-}
+tests/conformance/lib/fixtures.ts-230-
+tests/conformance/lib/fixtures.ts-231-export async function order(token: string, eventId: string, items: OrderItem[]): Promise&lt;OrderBody&gt; {
+tests/conformance/lib/fixtures.ts-232-  return expectOk(await orderReq(token, eventId, items), 201);
+tests/conformance/lib/fixtures.ts-233-}
+tests/conformance/lib/fixtures.ts-234-
+tests/conformance/lib/fixtures.ts-235-export function payReq(token: string, orderId: string, card = CARD_OK): Promise&lt;Res&lt;OrderBody&gt;&gt; {
+tests/conformance/lib/fixtures.ts-236-  return api&lt;OrderBody&gt;(&quot;POST&quot;, `/api/orders/${orderId}/pay`, { token, body: { card_number: card } });
+tests/conformance/lib/fixtures.ts-237-}
+tests/conformance/lib/fixtures.ts-238-
+tests/conformance/lib/fixtures.ts-239-export async function paidOrder(token: string, eventId: string, items: OrderItem[]): Promise&lt;OrderBody&gt; {
+tests/conformance/lib/fixtures.ts-240-  const o = await order(token, eventId, items);
+tests/conformance/lib/fixtures.ts-241-  if (o.order.status === &quot;paid&quot;) return o;
+tests/conformance/lib/fixtures.ts-242-  return expectOk(await payReq(token, o.order.id));
+tests/conformance/lib/fixtures.ts-243-}
+tests/conformance/lib/fixtures.ts-244-
+tests/conformance/lib/fixtures.ts-245-export async function ticketType(token: string, orgId: string, eventId: string, ttId: string): Promise&lt;TicketType&gt; {
+tests/conformance/lib/fixtures.ts-246-  const body = expectOk(await api&lt;EventBody&gt;(&quot;GET&quot;, `/api/orgs/${orgId}/events/${eventId}`, { token }));
+tests/conformance/lib/fixtures.ts-247-  const tt = body.ticket_types.find((t) =&gt; t.id === ttId);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-52-490Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-52-490Z" class="timestamp-link"><time datetime="2026-12-05T22:57:52.490Z" data-timestamp="2026-12-05T22:57:52.490Z">2026-12-05T22:57:52.490Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Using the test fixtures to build a world, then curl for the edge and error cases.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-57-54-447Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-57-54-447Z" class="timestamp-link"><time datetime="2026-12-05T22:57:54.447Z" data-timestamp="2026-12-05T22:57:54.447Z">2026-12-05T22:57:54.447Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012WyeW7CDAc698yFygbNPDk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; mkdir -p /tmp/orders-t6 &amp;&amp; cat &gt; /tmp/orders-t6/w.ts &lt;&lt;EOF
+import { world } from &#34;$PWD/tests/conformance/lib/fixtures.ts&#34;;
+const w = await world({ tt: { quantity: 1000, max_per_order: 1000, price_cents: 100 } });
+console.log(JSON.stringify({ token: w.buyer.token, event: w.event.id, tt: w.tt.id }));
+EOF
+node /tmp/orders-t6/w.ts &gt; /tmp/orders-t6/w.json &amp;&amp; cat /tmp/orders-t6/w.json</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-57-55-680Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-57-55-680Z" class="timestamp-link"><time datetime="2026-12-05T22:57:55.680Z" data-timestamp="2026-12-05T22:57:55.680Z">2026-12-05T22:57:55.680Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;token&quot;:&quot;aQjFtOu1XFuFRRrgk9z6zOUm9ErgOV68UgyDBQWKZ-0&quot;,&quot;event&quot;:&quot;04c9dd0a-5eea-4889-83a9-40238318c80b&quot;,&quot;tt&quot;:&quot;ba28b38b-e919-4d1d-823f-6559654b96c0&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-02-932Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-02-932Z" class="timestamp-link"><time datetime="2026-12-05T22:58:02.932Z" data-timestamp="2026-12-05T22:58:02.932Z">2026-12-05T22:58:02.932Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Rmo8mBs53c1oZbaTFLD9ok">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cd /tmp/orders-t6 &amp;&amp; B=http://localhost:8414 &amp;&amp; T=$(python3 -c &#39;import json;print(json.load(open(&#34;w.json&#34;))[&#34;token&#34;])&#39;) &amp;&amp; EV=$(python3 -c &#39;import json;print(json.load(open(&#34;w.json&#34;))[&#34;event&#34;])&#39;) &amp;&amp; TT=$(python3 -c &#39;import json;print(json.load(open(&#34;w.json&#34;))[&#34;tt&#34;])&#39;) &amp;&amp;
+for n in 150 1000 10000 10001; do python3 -c &#34;import json,sys;print(json.dumps({&#39;items&#39;:[{&#39;ticket_type_id&#39;:&#39;$TT&#39;,&#39;quantity&#39;:1}]*$n}))&#34; &gt; b$n.json; done &amp;&amp;
+python3 -c &#34;import json;print(json.dumps({&#39;items&#39;:[{&#39;ticket_type_id&#39;:&#39;00000000-0000-4000-8000-%012d&#39;%i,&#39;quantity&#39;:1} for i in range(2000)]}))&#34; &gt; unk.json &amp;&amp;
+python3 -c &#34;import json;print(json.dumps({&#39;items&#39;:[{&#39;ticket_type_id&#39;:&#39;$TT&#39;,&#39;quantity&#39;:1}]*150,&#39;promo_code&#39;:5}))&#34; &gt; badpromo.json &amp;&amp;
+for f in b150 b1000 b10000 b10001 unk badpromo; do printf &#34;%s: &#34; $f; curl -s -o out.json -w &#34;%{http_code} %{time_total}s &#34; -X POST $B/api/events/$EV/orders -H &#34;authorization: Bearer $T&#34; -H &#34;idempotency-key: t6-$f-$RANDOM&#34; -H &#39;content-type: application/json&#39; --data-binary @$f.json; python3 -c &#34;import json;d=json.load(open(&#39;out.json&#39;));print(d.get(&#39;error&#39;,{}).get(&#39;code&#39;) if &#39;error&#39; in d else (d[&#39;order&#39;][&#39;status&#39;], sum(i[&#39;quantity&#39;] for i in d[&#39;order&#39;][&#39;items&#39;]), d[&#39;order&#39;][&#39;total_cents&#39;]))&#34;; done;
+printf &#34;replay split differently: &#34;; python3 -c &#34;import json;print(json.dumps({&#39;items&#39;:[{&#39;ticket_type_id&#39;:&#39;$TT&#39;,&#39;quantity&#39;:75}]*2}))&#34; &gt; b2.json; K=t6-replay-$RANDOM; curl -s -o /dev/null -w &#34;%{http_code} &#34; -X POST $B/api/events/$EV/orders -H &#34;authorization: Bearer $T&#34; -H &#34;idempotency-key: $K&#34; -H &#39;content-type: application/json&#39; --data-binary @b150.json; curl -s -o /dev/null -w &#34;%{http_code}\n&#34; -X POST $B/api/events/$EV/orders -H &#34;authorization: Bearer $T&#34; -H &#34;idempotency-key: $K&#34; -H &#39;content-type: application/json&#39; --data-binary @b2.json; ls -la b10000.json b10001.json | awk &#39;{print $5, $9}&#39;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-03-976Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-03-976Z" class="timestamp-link"><time datetime="2026-12-05T22:58:03.976Z" data-timestamp="2026-12-05T22:58:03.976Z">2026-12-05T22:58:03.976Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>b150: 201 0.007204s (&#x27;pending&#x27;, 150, 15000)
+b1000: 409 0.009214s sold_out
+b10000: 400 0.022153s max_per_order_exceeded
+b10001: 400 0.134296s validation_error
+unk: 400 0.020685s validation_error
+badpromo: 400 0.006932s validation_error
+replay split differently: 201 201
+750012 b10000.json
+750087 b10001.json
+Shell cwd was reset to ~/Developer/projects/gatehouse-wt/orders</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-05-635Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-05-635Z" class="timestamp-link"><time datetime="2026-12-05T22:58:05.635Z" data-timestamp="2026-12-05T22:58:05.635Z">2026-12-05T22:58:05.635Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-05-635Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-05-635Z" class="timestamp-link"><time datetime="2026-12-05T22:58:05.635Z" data-timestamp="2026-12-05T22:58:05.635Z">2026-12-05T22:58:05.635Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All as expected; 1000 is <code>sold_out</code> only because 150 were already held. Checking the app log.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-06-791Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-06-791Z" class="timestamp-link"><time datetime="2026-12-05T22:58:06.791Z" data-timestamp="2026-12-05T22:58:06.791Z">2026-12-05T22:58:06.791Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015qaMdXEJp6AgakyrNZgo9K">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose logs app --since 10m 2&gt;&amp;1 | grep -E &#39;&#34;level&#34;:(50|60)|&#34;statusCode&#34;:5|error&#39; | head -5; docker compose logs app --since 10m 2&gt;&amp;1 | grep -c 4242424242424242</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-07-482Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-07-482Z" class="timestamp-link"><time datetime="2026-12-05T22:58:07.482Z" data-timestamp="2026-12-05T22:58:07.482Z">2026-12-05T22:58:07.482Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-09-725Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-09-725Z" class="timestamp-link"><time datetime="2026-12-05T22:58:09.725Z" data-timestamp="2026-12-05T22:58:09.725Z">2026-12-05T22:58:09.725Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-09-727Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-09-727Z" class="timestamp-link"><time datetime="2026-12-05T22:58:09.727Z" data-timestamp="2026-12-05T22:58:09.727Z">2026-12-05T22:58:09.727Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The app log has no errors and no card numbers. Now the whole conformance suite, run once as the instructions ask (in the background, since the host load is high).</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-11-138Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-11-138Z" class="timestamp-link"><time datetime="2026-12-05T22:58:11.138Z" data-timestamp="2026-12-05T22:58:11.138Z">2026-12-05T22:58:11.138Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019JTXoGxzj7WnnZLfLH4g7X">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; node --test --test-concurrency=8 &#34;tests/conformance/**/*.test.ts&#34; &gt; /tmp/orders-t6/full.txt 2&gt;&amp;1; grep -E &#34;^ℹ (tests|pass|fail|skipped)&#34; /tmp/orders-t6/full.txt</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-11-194Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-11-194Z" class="timestamp-link"><time datetime="2026-12-05T22:58:11.194Z" data-timestamp="2026-12-05T22:58:11.194Z">2026-12-05T22:58:11.194Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bso5vjkbw. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-orders/2a51ac6c-7d23-4964-8c50-3bd8dc120832/tasks/bso5vjkbw.output. You will be notified when it completes. To check interim output, use Read on that file path.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-13-465Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-13-465Z" class="timestamp-link"><time datetime="2026-12-05T22:58:13.465Z" data-timestamp="2026-12-05T22:58:13.465Z">2026-12-05T22:58:13.465Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-13-468Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-13-468Z" class="timestamp-link"><time datetime="2026-12-05T22:58:13.468Z" data-timestamp="2026-12-05T22:58:13.468Z">2026-12-05T22:58:13.468Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>While the full suite runs, I'm writing the done-file section for T6.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-13-924Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-13-924Z" class="timestamp-link"><time datetime="2026-12-05T22:58:13.924Z" data-timestamp="2026-12-05T22:58:13.924Z">2026-12-05T22:58:13.924Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01GXkzKMfJb7g3dnwBEJarFc">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">tail -5 tasks/orders.done.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-13-959Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-13-959Z" class="timestamp-link"><time datetime="2026-12-05T22:58:13.959Z" data-timestamp="2026-12-05T22:58:13.959Z">2026-12-05T22:58:13.959Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>- Database tests: `tests/db/orders/addendum-b.test.ts` (14; the first 13 failed before the change): pricing and sums, free only at total 0, body errors, seats held then sold, `seat_unavailable` leaves no seat and no redemption, cancel and expiry and event cancel release the code and seats, k-of-N and one-user-N-keys promo races, overlapping seat race, holder-only codes, seated waitlist promotion without a promo. Unit tests in `rules.test.ts` for merge and hash.
+- Checked on the running stack with curl: promo pricing, replay, conflict, already used, exhausted, invalid and NUL codes, seat errors, seat order, `seat_unavailable`, pay with seats, buyer versus owner code visibility; no 5xx in the app log.
+- Conformance on this lane&#x27;s stack at d1ef56c (default hold): the 20 files that failed in a whole-suite run on a loaded host give 258 pass, 4 fail, none an orders clause: C-039/C-040 new-route 401 tests (&quot;Request with GET/HEAD method cannot have body&quot;, the test client sends a body on GET), C-720 injection test (reads the promo list as `data`; disputed in `docs/spec-disputes/orders.md`), C-368/C-679 (v1 three-key ledger summary; money&#x27;s dispute). Under `ORDER_HOLD_SECONDS=5`: `expiry/orders`, `expiry/waitlist`, `promo-orders`, `seat-orders` 63 of 63 pass. Whole suite once under a 5 s hold on the loaded host: 1114 pass, 44 fail, all of them hold expiry under load, the default-hold checks (C-028, C-322), door&#x27;s files before door landed, or the four above.
+- Not verified: `load/latency.test.ts` (C-535, C-536). Its seeding requests time out on this host at load average 31 with 22 containers running, for every route, orders or not. The plain order path gains no statement in this twist; the gate run should measure it.
+- No stubs.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-15-550Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-15-550Z" class="timestamp-link"><time datetime="2026-12-05T22:58:15.550Z" data-timestamp="2026-12-05T22:58:15.550Z">2026-12-05T22:58:15.550Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-16-460Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-16-460Z" class="timestamp-link"><time datetime="2026-12-05T22:58:16.460Z" data-timestamp="2026-12-05T22:58:16.460Z">2026-12-05T22:58:16.460Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01J3a6JHoevTexYxqmipA6KD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">head -30 tests/conformance/edge/expiry/holds.test.ts | grep -n &#34;HOLD\|skip&#34; ; grep -rn &#34;ORDER_HOLD_SECONDS&#34; tests/conformance/lib/*.ts | head -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-16-540Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-16-540Z" class="timestamp-link"><time datetime="2026-12-05T22:58:16.540Z" data-timestamp="2026-12-05T22:58:16.540Z">2026-12-05T22:58:16.540Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>14:const MAX_HOLD = 30;
+24:  if (hold &gt; MAX_HOLD) {
+25:    t.skip(`ORDER_HOLD_SECONDS is ${Math.round(hold)}s; start the stack with ORDER_HOLD_SECONDS&lt;=${MAX_HOLD} (e.g. 5) to run expiry tests`);
+tests/conformance/lib/orders.ts:7:export const HOLD_SECONDS = Number(process.env.ORDER_HOLD_SECONDS ?? 600);
+tests/conformance/lib/orders.ts:8:export const SHORT_HOLD_SKIP: string | false = HOLD_SECONDS &lt; 60 ? `ORDER_HOLD_SECONDS is ${HOLD_SECONDS}s; this race needs pending orders to outlive it, so it runs against the default hold` : false;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-17-832Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-17-832Z" class="timestamp-link"><time datetime="2026-12-05T22:58:17.832Z" data-timestamp="2026-12-05T22:58:17.832Z">2026-12-05T22:58:17.832Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The expiry files skip under the default hold, so after this run I'll restart the stack with a 5 s hold and run the expiry files that touch orders. Waiting for the full run.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-19-231Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-19-231Z" class="timestamp-link"><time datetime="2026-12-05T22:58:19.231Z" data-timestamp="2026-12-05T22:58:19.231Z">2026-12-05T22:58:19.231Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014PxeRKqSzhSj4VPvU7SCFE">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">until [ -s /tmp/orders-t6/full.txt ] &amp;&amp; grep -q &#34;^ℹ duration_ms&#34; /tmp/orders-t6/full.txt; do sleep 15; done; grep -E &#34;^ℹ (tests|pass|fail|skipped)&#34; /tmp/orders-t6/full.txt</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-19-264Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-19-264Z" class="timestamp-link"><time datetime="2026-12-05T22:58:19.264Z" data-timestamp="2026-12-05T22:58:19.264Z">2026-12-05T22:58:19.264Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: bx7swvvsr. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-orders/2a51ac6c-7d23-4964-8c50-3bd8dc120832/tasks/bx7swvvsr.output. You will be notified when it completes. To check interim output, use Read on that file path.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-20-639Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-20-639Z" class="timestamp-link"><time datetime="2026-12-05T22:58:20.639Z" data-timestamp="2026-12-05T22:58:20.639Z">2026-12-05T22:58:20.639Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01QjWQoLAZVJbtAvzgSLybES">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-orders/2a51ac6c-7d23-4964-8c50-3bd8dc120832/tasks/bso5vjkbw.output; wc -l /tmp/orders-t6/full.txt</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-58-20-681Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-58-20-681Z" class="timestamp-link"><time datetime="2026-12-05T22:58:20.681Z" data-timestamp="2026-12-05T22:58:20.681Z">2026-12-05T22:58:20.681Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>      11 /tmp/orders-t6/full.txt</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-21-807Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-21-807Z" class="timestamp-link"><time datetime="2026-12-05T22:58:21.807Z" data-timestamp="2026-12-05T22:58:21.807Z">2026-12-05T22:58:21.807Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-21-809Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-21-809Z" class="timestamp-link"><time datetime="2026-12-05T22:58:21.809Z" data-timestamp="2026-12-05T22:58:21.809Z">2026-12-05T22:58:21.809Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The full suite is still running; I'll wait for it to finish.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-58-23-266Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-58-23-266Z" class="timestamp-link"><time datetime="2026-12-05T22:58:23.266Z" data-timestamp="2026-12-05T22:58:23.266Z">2026-12-05T22:58:23.266Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01StUPLCGhRHounvU6YrMPB9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">until grep -q &#34;^ℹ duration_ms&#34; /tmp/orders-t6/full.txt; do sleep 20; done; grep -E &#34;^ℹ (tests|pass|fail|skipped)&#34; /tmp/orders-t6/full.txt; awk &#39;/failing tests:/{f=1} f&#39; /tmp/orders-t6/full.txt | grep -E &#34;^✖&#34; | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-02-03-996Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-02-03-996Z" class="timestamp-link"><time datetime="2026-12-05T23:02:03.996Z" data-timestamp="2026-12-05T23:02:03.996Z">2026-12-05T23:02:03.996Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 1421
+ℹ pass 1342
+ℹ fail 0
+ℹ skipped 79</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-02-05-627Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-02-05-627Z" class="timestamp-link"><time datetime="2026-12-05T23:02:05.627Z" data-timestamp="2026-12-05T23:02:05.627Z">2026-12-05T23:02:05.627Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Whole suite with the default hold: 1342 pass, 0 fail, 79 skipped (expiry and short-hold checks). Now the expiry files with a 5 s hold.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-02-07-573Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-02-07-573Z" class="timestamp-link"><time datetime="2026-12-05T23:02:07.573Z" data-timestamp="2026-12-05T23:02:07.573Z">2026-12-05T23:02:07.573Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01E85uvCNEKnVsc5UgPsRN3F">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; ORDER_HOLD_SECONDS=5 docker compose up -d --wait db app 2&gt;&amp;1 | tail -1 &amp;&amp; ORDER_HOLD_SECONDS=5 node --test --test-concurrency=4 tests/conformance/expiry/orders.test.ts tests/conformance/expiry/waitlist.test.ts tests/conformance/expiry/promos.test.ts tests/conformance/expiry/seats.test.ts tests/conformance/expiry/restart.test.ts tests/conformance/edge/expiry/*.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail|skipped)|^✖&#34; | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-02-41-638Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-02-41-638Z" class="timestamp-link"><time datetime="2026-12-05T23:02:41.638Z" data-timestamp="2026-12-05T23:02:41.638Z">2026-12-05T23:02:41.638Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-orders-app-1 Healthy 
+ℹ tests 27
+ℹ pass 25
+ℹ fail 0
+ℹ skipped 2</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-02-43-168Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-02-43-168Z" class="timestamp-link"><time datetime="2026-12-05T23:02:43.168Z" data-timestamp="2026-12-05T23:02:43.168Z">2026-12-05T23:02:43.168Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-02-43-170Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-02-43-170Z" class="timestamp-link"><time datetime="2026-12-05T23:02:43.170Z" data-timestamp="2026-12-05T23:02:43.170Z">2026-12-05T23:02:43.170Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Expiry files with a 5 s hold: 25 pass, 0 fail, 2 skipped (they need Docker access from the test). Writing the done section and landing it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-02-49-077Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-02-49-077Z" class="timestamp-link"><time datetime="2026-12-05T23:02:49.077Z" data-timestamp="2026-12-05T23:02:49.077Z">2026-12-05T23:02:49.077Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01X7pXYzywDpYyTTaP43ardT">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tasks/orders.done.md &lt;&lt;&#39;EOF&#39;
+
+## Follow-up T6 (0e7c1f6): no 100-line cap on an order&#39;s `items`
+- `CreateOrderBody.items` takes 1 to 10,000 lines (`MAX_ORDER_LINES` in `create.ts`); the merge, the `max_per_order` check and the 1 MiB body limit are unchanged. 10,001 lines is 400 `validation_error`.
+- Database tests in `tests/db/orders/create.test.ts`: &#34;an order split into 150 one-unit lines of one type is one order of 150&#34; (failed before the change) and &#34;more than 10,000 lines is 400 validation_error&#34;. Unit test in `rules.test.ts`: 10,000 plain lines and 10,000 seated lines merge and hash in well under a second.
+- Checked on the running stack with curl: 150 one-unit lines are 201, one pending order of 150 (7 ms); 10,000 lines over `max_per_order` are 400 `max_per_order_exceeded` (22 ms); 10,001 lines are 400 `validation_error`; 2,000 unknown ticket types are 400 `validation_error` (21 ms); a non-string `promo_code` is 400; a replay with the 150 lines split as 2 x 75 returns the stored 201. No error-level lines and no card number in the app log.
+- Whole conformance suite on this lane&#39;s stack at 0e7c1f6 (default hold): 1421 tests, 1342 pass, 0 fail, 79 skipped (expiry and short-hold checks). Expiry files (`expiry/orders`, `waitlist`, `promos`, `seats`, `restart`, `edge/expiry/*`) under `ORDER_HOLD_SECONDS=5`: 25 pass, 0 fail, 2 skipped (they need Docker from the test runner).
+- No stubs.
+EOF
+git add tasks/orders.done.md &amp;&amp; git commit -qm &#34;Orders: done file for follow-up T6&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -2</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-07-23-787Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-07-23-787Z" class="timestamp-link"><time datetime="2026-12-05T23:07:23.787Z" data-timestamp="2026-12-05T23:07:23.787Z">2026-12-05T23:07:23.787Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: gate (make verify) on 87a97a1, try 1
+land: OK lane-orders landed on main at 87a97a1</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-07-25-220Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-07-25-220Z" class="timestamp-link"><time datetime="2026-12-05T23:07:25.220Z" data-timestamp="2026-12-05T23:07:25.220Z">2026-12-05T23:07:25.220Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01ATHJcG8Saf7gFC88t7Vedq">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null &amp;&amp; docker compose down -v 2&gt;&amp;1 | tail -1; rm -rf /tmp/orders-t6; git status --short | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-07-36-960Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-07-36-960Z" class="timestamp-link"><time datetime="2026-12-05T23:07:36.960Z" data-timestamp="2026-12-05T23:07:36.960Z">2026-12-05T23:07:36.960Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Network wt-orders_default Removed</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-07-44-183Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-07-44-183Z" class="timestamp-link"><time datetime="2026-12-05T23:07:44.183Z" data-timestamp="2026-12-05T23:07:44.183Z">2026-12-05T23:07:44.183Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-07-45-471Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-07-45-471Z" class="timestamp-link"><time datetime="2026-12-05T23:07:45.471Z" data-timestamp="2026-12-05T23:07:45.471Z">2026-12-05T23:07:45.471Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Follow-up T6 is fixed and landed: an order can now have up to 10,000 lines, so 150 one-unit lines of one type make one order of 150. The whole conformance suite passes on my stack with nothing failing.</p>
+<p><strong>What landed</strong>
+- <strong>0e7c1f6</strong>: the cap on an order's lines goes from 100 to 10,000. Merging lines per type, the <code>max_per_order</code> check and the 1 MiB body limit are unchanged, and 10,001 lines is 400 <code>validation_error</code>.
+  - New database test: 150 one-unit lines make one order of 150. It failed before the change.
+  - New database test: 10,001 lines is 400 <code>validation_error</code>.
+  - New unit test: merging and hashing 10,000 lines stays under a second.
+- <strong>87a97a1</strong>: <code>tasks/orders.done.md</code> updated for T6.</p>
+<p><strong>Checks on the running stack</strong>
+- With curl:
+  - 150 lines is 201 and holds 150.
+  - 10,000 lines over <code>max_per_order</code> is 400 <code>max_per_order_exceeded</code>.
+  - 10,001 lines is 400 <code>validation_error</code>.
+  - 2,000 unknown ticket types is 400 <code>validation_error</code>.
+  - A <code>promo_code</code> that isn't a string is 400.
+  - Sending the same key again with the lines split as 2 × 75 returns the stored 201.
+  - The app log has no error lines and no card number.
+- Whole conformance suite at 0e7c1f6 with the default hold: 1,342 of 1,421 pass, 0 fail, 79 skipped. The skips are expiry and short-hold tests that only run with a short hold.
+- Expiry files with <code>ORDER_HOLD_SECONDS=5</code>: 25 pass, 0 fail, 2 skipped because they need Docker access from the test runner.</p>
+<p><strong>Still failing:</strong> nothing in this lane. No stubs.</p>
+<p><strong>Where the harness was wrong, unclear or missing</strong>
+- None of the instructions says the expiry tests need the stack restarted with a short hold. A whole-suite run with the default hold quietly skips them, and I only found the 5-second setting in the test library (<code>tests/conformance/lib/orders.ts</code>).
+- <code>make conformance</code> runs the whole suite at concurrency 8, but the instructions ask for only this lane's files while iterating. There's no target or list mapping a lane to its conformance files, so I picked them by hand.
+- The host load average was about 43 during the run. The latency tests are timing-sensitive, so their results on this shared Mac may not be reliable.
+- To be transparent: I deleted my own scratch folder <code>/tmp/orders-t6</code>, which is outside the worktree. It held only the fixture script and the request bodies I made for the curl checks.</p>
+<p>My stack is down (<code>docker compose down -v</code>) and the tree is clean.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

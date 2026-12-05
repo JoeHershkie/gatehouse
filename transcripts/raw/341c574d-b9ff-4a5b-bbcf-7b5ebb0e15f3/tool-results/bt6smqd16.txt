@@ -1,0 +1,924 @@
+PASS C-427 C-428 C-125 the owner gets a paginated list of the event's tickets with holder and status
+PASS C-427 C-670 staff can view attendees
+PASS C-127 a non-member, even a buyer, gets 404 for the attendee list
+PASS C-427 the list holds only this event's tickets and pages oldest first
+PASS C-429 C-449 ?q= matches a substring of the holder's name
+PASS C-450 ?q= matches a substring of the holder's email
+PASS C-451 ?q= is case-insensitive for name and email
+PASS C-452 % in ?q= is matched literally
+PASS C-453 _ in ?q= is matched literally
+PASS C-429 C-449 a search that matches nothing returns an empty page, and an empty q returns everyone
+PASS C-429 C-449 search combines with pagination
+PASS C-428 C-449 bought tickets are searchable by the buyer's name
+PASS C-149 C-150 register returns 201 with {user, token}
+PASS C-100 user objects carry id, email and name
+PASS C-151 register needs no auth and ignores an Authorization header
+PASS C-150 register rejects a missing, null, empty or wrongly typed field with 400
+PASS C-178 a password of 9 characters is rejected and 10 is accepted
+PASS C-179 a password of 1,024 characters is accepted and 1,025 is rejected
+PASS C-178 C-179 password length counts characters, not bytes
+PASS C-179 C-185 a long password is compared in full, not truncated
+PASS C-101 C-181 C-065 a duplicate email on register returns 409 email_taken
+PASS C-102 C-182 the register duplicate check ignores case
+PASS C-184 registration reveals a taken email with 409 email_taken
+PASS C-208 C-209 the register response user has no password hash or token
+PASS C-152 C-153 login returns 200 with {user, token} for the registered user
+PASS C-154 login needs no auth and ignores an Authorization header
+PASS C-153 login rejects a missing, null or wrongly typed field with 400
+PASS C-102 C-183 login matches the email case-insensitively
+PASS C-185 a wrong password returns 401 unauthenticated
+PASS C-185 an unknown email returns 401 unauthenticated
+PASS C-184 C-186 login failure is identical whether or not the email exists
+PASS C-208 C-209 the login response user has no password hash or token
+PASS C-157 GET /api/me returns 200 {user} for the token's user
+PASS C-158 GET /api/me without a valid token is 401
+PASS C-208 C-209 GET /api/me returns a user with no password hash or token
+PASS C-155 logout returns 204 with no body
+PASS C-156 logout without a valid token is 401
+PASS C-189 after logout that token is rejected with 401
+PASS C-189 logout revokes only that token; another token of the same user still works
+PASS C-190 C-191 C-083 C-048 ten failed logins are 401, the eleventh attempt is 429 rate_limited
+PASS C-194 once limited, the right password is also 429
+PASS C-191 nine failures do not limit: the right password still logs in
+PASS C-193 the limit is scoped to that email; another email logs in normally
+PASS C-183 C-193 failures count against the email whatever its case
+PASS C-184 C-190 an unknown email is limited the same way, so the limit reveals nothing
+PASS C-190 C-191 successful logins never count toward the limit
+PASS C-190 C-191 30 concurrent logins with the right password all succeed
+PASS C-193 a limited email does not block that user's existing tokens
+PASS C-180 passwords are stored only as a slow salted hash
+PASS C-424 C-425 C-442 C-443 C-125 the owner checks in a valid ticket by code: 200 {ticket} checked_in with checked_in_at
+PASS C-424 C-670 staff can check in a ticket
+PASS C-127 an attendee (non-member) checking in gets 404, even the ticket's own buyer
+PASS C-444 C-080 a second check-in of the same code returns 409 already_checked_in
+PASS C-446 C-081 a void (refunded) ticket returns 409 ticket_void
+PASS C-446 a ticket voided by cancelling the event returns 409 ticket_void
+PASS C-447 an unknown code returns 404
+PASS C-448 a ticket for a different event of the same org returns 404 and stays valid
+PASS C-448 a ticket from another org's event returns 404
+PASS C-425 a missing, null or wrong-type code is 400 validation_error
+PASS C-425 an empty code is rejected with a 4xx error
+PASS C-447 C-555 a code with a NUL or other control character is 400 or 404, never 5xx, and checks nothing in
+PASS C-442 C-428 a checked-in ticket shows checked_in with checked_in_at in the attendee list
+PASS C-442 C-424 an imported ticket can be checked in with the code its holder sees
+PASS C-444 C-387 a checked-in ticket cannot then be refunded and stays checked in
+PASS C-436 C-437 C-474 C-125 the owner uploads a PNG: 200 {cover_url}
+PASS C-439 C-440 C-480 the cover is served without auth as the uploaded PNG bytes with Content-Type image/png
+PASS C-475 C-480 a JPEG is accepted and served as image/jpeg
+PASS C-436 C-670 staff can upload a cover
+PASS C-127 a non-member upload is 404 and leaves no cover
+PASS C-482 C-483 event objects carry cover_url, null without a cover and set after an upload
+PASS C-481 a new upload replaces the old one
+PASS C-476 C-477 a PNG named .txt and sent as text/plain is accepted and served as image/png
+PASS C-477 C-480 a JPEG sent as image/png with a .png name is served as image/jpeg
+PASS C-478 C-060 C-476 C-477 a GIF named .png and sent as image/png is 400 unsupported_media_type
+PASS C-478 text, an empty file and a truncated PNG signature are 400 unsupported_media_type
+PASS C-478 a rejected upload keeps the previous cover
+PASS C-479 a PNG of exactly 5,242,880 bytes is accepted
+PASS C-479 C-082 a PNG of 5,242,881 bytes is 413 payload_too_large and leaves no cover
+PASS C-437 an upload without a file field is 400
+PASS C-441 the public cover of a draft event is 404
+PASS C-441 the public cover of a cancelled event is 404
+PASS C-439 a published event without a cover returns 404 for the cover route
+PASS C-434 C-471 C-125 the owner gets 200 text/csv with the stated header row
+PASS C-434 C-670 staff can export
+PASS C-127 a non-member gets 404 for the export
+PASS C-471 C-472 every ticket of the event in every status is exported with its columns
+PASS C-472 an event with no tickets exports only the header
+PASS C-472 C-275 after the event is cancelled every ticket is exported as void
+PASS C-473 names that start with a formula character are neutralised in every cell
+PASS C-473 a formula behind leading spaces, a line break or a full-width sign is neutralised too
+PASS C-473 a ticket type name starting with = is neutralised too
+PASS C-471 names with commas and quotes survive as one cell
+PASS C-431 C-432 C-454 C-455 C-456 C-458 C-125 the owner imports valid rows: 200 {imported, errors} with one ticket per row
+PASS C-459 C-460 C-462 imported tickets are complimentary: price 0, no order, holder from the row, status valid
+PASS C-461 C-460 an import writes no ledger entry and creates no order
+PASS C-462 the row's holder sees the imported ticket in GET /api/me/tickets
+PASS C-458 C-273 remaining drops by the number of imported tickets, per ticket type
+PASS C-431 C-670 staff can import
+PASS C-127 a non-member gets 404 and nothing is imported
+PASS C-463 C-464 C-465 C-466 invalid rows are skipped and reported as {row, reason} counted from 1; valid rows are imported
+PASS C-463 C-465 a row with a missing column is reported as an invalid row
+PASS C-463 C-555 a NUL byte in a row's email or ticket type makes that row invalid; the file is never a 5xx
+PASS C-555 a NUL byte in a row's name is a row error or stored, never a 5xx
+PASS C-456 a ticket type name from another event is an invalid row
+PASS C-463 C-466 a file of only invalid rows imports nothing and reports every row
+PASS C-455 a header-only file imports nothing
+PASS C-454 C-455 a file without the email,name,ticket_type header row is rejected with 400
+PASS C-432 a request without a file field is 400
+PASS C-457 UTF-8 names round-trip into the attendee list
+PASS C-454 quoted fields with commas and quotes are parsed as CSV
+PASS C-467 C-468 C-072 valid rows needing more tickets than remaining reject the whole import with 409 sold_out
+PASS C-467 C-468 one over-subscribed type rejects the rows for every other type too
+PASS C-467 valid rows needing exactly remaining are imported; invalid rows do not count
+PASS C-467 C-273 tickets held by pending orders count against remaining for an import
+PASS C-470 1,000 data rows are accepted
+PASS C-470 C-082 1,001 data rows return 413 payload_too_large and import nothing
+PASS C-469 a file of exactly 1,048,576 bytes is not rejected as too large
+PASS C-469 C-082 a file of 1,048,577 bytes returns 413 payload_too_large and imports nothing
+PASS C-431 importing twice issues tickets twice (no dedupe is stated)
+PASS C-225 C-226 C-122 the owner cancels an event: 200 {event} with status cancelled
+PASS C-226 C-123 C-063 staff cancelling an event get 403 forbidden and the event stays published
+PASS C-226 C-124 a non-member cancelling an event gets 404 and no token gets 401
+PASS C-225 cancelling an unknown event is 404
+PASS C-283 a draft event can be cancelled
+PASS C-284 an event that has already started can be cancelled
+PASS C-284 an event that has already ended can be cancelled
+PASS C-255 C-070 editing a cancelled event is 409 event_cancelled
+PASS C-256 publishing a cancelled event is 409 event_cancelled
+PASS C-256 C-283 publishing a cancelled draft is 409 event_cancelled
+PASS C-257 cancelling a cancelled event is 409 event_cancelled
+PASS C-258 adding a ticket type to a cancelled event is 409 event_cancelled
+PASS C-259 editing a ticket type of a cancelled event is 409 event_cancelled
+PASS C-255 C-054 an invalid edit of a cancelled event is 400 before 409
+PASS C-285 C-148 cancelling is permanent: the event stays cancelled and there is no delete
+PASS C-148 an event cannot be deleted
+PASS C-275 C-277 C-383 cancelling voids every valid paid ticket and the order ends refunded
+PASS C-276 C-277 checked-in tickets are voided and refunded too
+PASS C-278 C-401 one refund ledger entry per paid order, for the price of its voided tickets
+PASS C-278 C-401 a partially refunded order is refunded only for its remaining tickets
+PASS C-275 C-277 free tickets are voided and no payment is refunded
+PASS C-280 cancelling an event cancels its pending orders
+PASS C-280 C-277 the org order list shows the outcome for each order
+PASS C-281 cancelling an event clears its waitlist
+PASS C-275 every ticket of a cancelled event is void in the attendee list
+PASS C-275 a ticket that is already void stays void and is not refunded twice
+PASS C-279 C-282 C-499 C-502 cancelling fires order.refunded per paid order, then event.cancelled
+PASS C-282 C-283 cancelling a draft fires event.cancelled and no order.refunded
+PASS C-210 C-212 POST /api/orgs/{orgId}/events returns 201 {event} echoing the fields sent
+PASS C-211 a new event has status draft
+PASS C-106 C-107 an event carries the domain fields and a status from draft, published, cancelled
+PASS C-213 C-119 C-669 owner and staff can create events
+PASS C-213 C-121 a non-member creating an event gets 404 and no token gets 401
+PASS C-210 missing or wrongly typed required fields are 400 validation_error
+PASS C-214 C-215 GET /api/orgs/{orgId}/events lists events of every status
+PASS C-216 C-116 C-668 C-118 the org event list is for members only
+PASS C-217 C-218 GET an org event returns {event, ticket_types} for a draft, published and cancelled event
+PASS C-219 C-118 a non-member reading an org event gets 404 and no token gets 401
+PASS C-220 C-221 PATCH accepts each create field and returns 200 {event}
+PASS C-250 PATCH changes only the fields sent
+PASS C-222 C-669 staff can edit an event
+PASS C-222 C-121 a non-member editing an event gets 404 and nothing changes
+PASS C-221 PATCH with wrong types is 400 validation_error
+PASS C-223 C-224 owner publishes an event with a ticket type: 200 {event} with status published
+PASS C-224 C-669 staff can publish and a non-member gets 404
+PASS C-252 C-069 publishing an event with no ticket types is 409 no_ticket_types and it stays draft
+PASS C-253 C-254 publishing an already published event returns 200 and changes nothing
+PASS C-233 C-234 C-235 GET /api/events lists published events without auth
+PASS C-236 ?org={slug} limits the public list to that org's published events
+PASS C-236 the ?org filter combines with pagination
+PASS C-237 an unknown org slug gives an empty list
+PASS C-238 C-239 GET /api/events/{eventId} returns {event, ticket_types} for a published event without auth
+PASS C-235 C-239 an invalid Authorization header on a public route is ignored
+PASS C-240 C-260 a draft event is 404 on the public routes, even for its owner
+PASS C-240 C-261 a cancelled event is 404 on the public routes and leaves the public list
+PASS C-238 an unknown event id is 404 on the public route
+PASS C-134 an owner can view a published event, buy tickets and join a waitlist
+PASS C-135 staff can view a published event, buy tickets and join a waitlist
+PASS C-136 an attendee can view a published event, buy tickets and join a waitlist
+PASS C-119 C-669 an added staff member and an added owner both create and publish events
+PASS C-195 C-192 the limit lifts once the 60 second window passes
+PASS C-192 failures more than 60 seconds apart do not add up
+PASS C-192 C-191 failures inside 60 seconds add up across the window
+PASS C-352 C-353 an unpaid order past expires_at becomes expired and its units are released
+PASS C-353 C-352 released units can be bought again after expiry without any read of the expired order
+PASS C-353 C-273 remaining counts the units back once expires_at has passed, without any read of the order
+PASS C-353 C-273 a public read of the event after expires_at shows the released units
+PASS C-352 the expired status is reached without the buyer reading the order
+PASS C-322 the units stay held until expires_at
+PASS C-354 paying after expires_at is 409 invalid_order_state and charges nothing
+PASS C-354 a declined card after expires_at is still 409 invalid_order_state
+PASS C-355 cancelling after expires_at is 409 invalid_order_state
+PASS C-413 C-416 C-421 an expired order promotes the first in line, and an expired promotion promotes the next
+PASS C-413 C-423 an expired order with nobody waiting returns its units to public sale
+PASS C-519 C-520 C-030 C-031 a receiver that always fails gets exactly 5 attempts spaced base x 2^(attempt-1) apart
+PASS C-519 C-520 a receiver that recovers stops the retries at its first success
+PASS C-327 C-289 an order without an Idempotency-Key is 400 and creates nothing
+PASS C-328 an empty Idempotency-Key is 400
+PASS C-328 an Idempotency-Key of 1 and of 255 characters is accepted and 256 is 400
+PASS C-329 an Idempotency-Key with a non-printable or non-ASCII character is 400
+PASS C-332 C-333 C-334 the same key and body returns the original response and status and creates nothing new
+PASS C-332 C-334 a replay after the order was paid returns the same order and creates nothing
+PASS C-332 C-333 a replayed free order returns the same paid order and tickets
+PASS C-335 line order does not make a body different
+PASS C-336 how lines are split does not make a body different
+PASS C-337 C-074 the same key with a different body is 409 idempotency_conflict and creates nothing
+PASS C-337 C-313 the same key with a different body that could not be filled is still 409 idempotency_conflict, not sold_out
+PASS C-337 the same key on another event's order is 409 idempotency_conflict
+PASS C-330 keys are scoped per user: two users with one key get two orders
+PASS C-338 a request that failed with 409 does not use up its key
+PASS C-338 a request that failed with 400 does not use up its key, even with the same body
+PASS C-338 a sold_out failure retried with the same key and body succeeds once inventory is back
+PASS C-331 a key is still remembered after a pause (the 24 hour lower bound cannot be waited out here)
+PASS C-368 C-392 C-113 C-114 the ledger returns 200 {items, next_cursor, summary} with entry fields and payment/refund types
+PASS C-392 ledger entries are paginated oldest first
+PASS C-679 the summary covers the whole org on every page
+PASS C-396 C-397 C-398 C-399 summary is {gross_cents, refunded_cents, net_cents} summed from the entries
+PASS C-396 an org with no activity has an empty ledger and a zero summary
+PASS C-394 C-395 entries are append-only: earlier entries never change
+PASS C-400 gross_cents equals the total of every order ever paid, whatever its status now
+PASS C-400 pending, declined and cancelled orders add nothing to gross_cents
+PASS C-401 refunded_cents includes every ticket voided by an event cancellation, checked-in tickets included
+PASS C-401 refunded_cents counts the price each ticket was bought at
+PASS C-392 the ledger only holds the org's own entries
+PASS C-678 C-671 C-674 staff reading the ledger is 403 forbidden
+PASS C-678 C-130 a buyer or stranger reading the ledger is 404, without a token 401
+PASS C-128 C-368 an owner reads the ledger with the default limit
+PASS C-445 C-444 ten scanners submitting the same code at once: exactly one 200, the rest 409 already_checked_in
+PASS C-467 C-468 C-458 concurrent imports that together exceed remaining never oversell
+PASS C-467 C-468 concurrent imports racing paid orders never oversell
+PASS C-274 C-565 C-273 lowering quantity while orders race never leaves sold plus held above quantity
+PASS C-223 C-253 C-254 concurrent publishes all return 200 and the event is published once
+PASS C-257 C-278 C-401 concurrent cancels: exactly one 200, the rest 409 event_cancelled, refunds written once
+PASS C-280 C-311 orders racing an event cancellation end cancelled or are refused with 404
+PASS C-275 C-277 C-401 cancelling while payments race leaves no paid ticket unrefunded
+PASS C-190 C-191 C-048 20 concurrent wrong passwords for one email: exactly 10 are 401 and the rest 429, then the right password is 429
+PASS C-190 C-193 concurrent failures for one email never limit concurrent logins of other emails
+PASS C-207 C-204 two owners demoting each other at the same moment leave exactly one owner
+PASS C-207 C-205 two owners removing each other at the same moment leave exactly one owner
+PASS C-207 C-206 every owner demoting themselves at once leaves at least one owner
+PASS C-101 C-181 concurrent registrations with the same email create exactly one user
+PASS C-198 C-199 concurrent org creation with the same slug creates exactly one org
+PASS C-286 C-314 C-315 50 concurrent buyers of a 10-unit ticket type never oversell
+PASS C-286 C-313 concurrent multi-unit and multi-line orders never oversell either ticket type
+PASS C-286 C-356 concurrent cancels and new orders keep remaining exact
+PASS C-339 20 concurrent requests with one Idempotency-Key produce exactly one order
+PASS C-339 concurrent requests with one key for a free order issue its tickets once
+PASS C-345 C-346 10 concurrent payments of one order succeed once, charge once and issue tickets once
+PASS C-344 C-357 a payment racing a cancel ends in exactly one consistent state
+PASS C-286 C-345 concurrent buy-and-pay by many buyers leaves sold tickets equal to paid units
+PASS C-402 C-400 C-401 C-397 C-398 C-399 after concurrent buying and refunding the summary matches every paid order and refunded ticket
+PASS C-389 C-386 concurrent refunds of the same ticket with different keys refund it exactly once
+PASS C-563 C-389 concurrent refunds with the same key produce one refund
+PASS C-388 C-383 concurrent refunds of disjoint tickets of one order all apply and the order ends refunded
+PASS C-402 C-401 concurrent refunds racing an event cancellation never refund a ticket twice
+PASS C-661 C-665 two concurrent moves that would build a cycle: exactly one succeeds, the other is 400 team_cycle
+PASS C-661 C-665 a three-way concurrent rotation never leaves a cycle
+PASS C-659 C-664 two concurrent moves that together would pass level 5: exactly one succeeds, the other is 400 team_too_deep
+PASS C-658 C-664 concurrent child creations under a level-4 team and a move deepening it never pass level 5
+PASS C-631 C-667 concurrent adds of one user to one team: exactly one 201, the rest 409 already_member
+PASS C-628 two leads removing a user's last two teams at once: exactly one 204, the other 403, and the user keeps one team
+PASS C-633 C-596 adding a team member while the owner removes them from the org leaves them in no team
+PASS C-663 C-662 a team delete racing an event moved into it never leaves an event in a deleted team
+PASS C-662 a child created while its parent is deleted: either the delete is 409 or the create is 404, never an orphan
+PASS C-407 C-408 concurrent joins get unique consecutive positions from 1
+PASS C-406 the same user joining concurrently is on the list once
+PASS C-420 C-417 concurrent cancellations promote each waiter at most once and never oversell
+PASS C-412 C-415 concurrent joins racing a cancellation promote exactly one waiter for one unit
+PASS C-523 C-521 C-522 concurrent payments and check-ins give exactly one delivery per action per subscribed webhook
+PASS C-001 C-010 DECISIONS.md lists the judgment calls
+PASS C-004 C-005 C-006 README.md covers the architecture, how to run the tests and known limitations
+PASS C-007 C-008 C-009 HARNESS.md describes the agent setup and every repo path it names is in the repo
+PASS C-002 C-003 C-015 docker compose up from the repo root needs no other step: no env_file, every variable has a default, health is ok
+PASS C-011 compose publishes the API on host port 8080 by default
+PASS C-018 database data lives in a named volume, so down -v resets state
+PASS C-027 C-029 C-031 C-033 compose sets the spec's defaults: ORDER_HOLD_SECONDS 600, WEBHOOK_RETRY_BASE_SECONDS 2, WEBHOOK_ALLOWED_HOSTS empty
+PASS C-554 config comes from environment variables in the compose file
+PASS C-028 C-029 C-322 a pending order holds for ORDER_HOLD_SECONDS (600 by default)
+PASS C-553 no hardcoded credentials in tracked files
+PASS C-296 C-297 the buyer reads their order as 200 {order, tickets}
+PASS C-137 C-298 an owner of the event's org reads a buyer's order
+PASS C-673 C-298 staff of the event's org read a buyer's order
+PASS C-139 C-045 another attendee, or a member of another org, gets 404 for someone else's order
+PASS C-139 an attendee reads their own order but not one bought by a member of the org
+PASS C-296 reading an order needs a token, before any 404
+PASS C-140 an owner pays and cancels their own orders in their own org
+PASS C-141 staff pay and cancel their own orders
+PASS C-142 C-293 C-295 an attendee pays and cancels their own orders
+PASS C-675 C-140 C-293 an owner paying a buyer's order in their org gets 403 forbidden and the order stays pending
+PASS C-676 C-141 C-295 staff cancelling a buyer's order in their org get 403 forbidden and the order stays pending
+PASS C-675 C-053 an owner paying a buyer's order with an invalid card gets 403 before 400
+PASS C-147 C-142 C-293 anyone else paying someone's order gets 404
+PASS C-569 C-147 C-295 anyone else cancelling someone's order gets 404
+PASS C-147 a paid order of someone else is still 404 to a stranger, not 409
+PASS C-675 C-676 an owner cancelling a buyer's paid order gets 403, not 409
+PASS C-293 C-295 paying or cancelling without a token is 401
+PASS C-299 C-300 /api/me/orders lists only the caller's orders, oldest first
+PASS C-301 /api/me/orders needs a token
+PASS C-305 C-306 C-137 /api/orgs/{orgId}/orders lists orders for the org's events only
+PASS C-307 C-673 staff list the org's orders and attendees and strangers get 404
+PASS C-296 C-298 an order read by the org's staff matches what the buyer sees
+PASS C-287 C-288 C-289 C-109 C-308 C-309 an order for a published event returns 201 {order, tickets} with the order's fields
+PASS C-322 C-323 a pending order returns expires_at about ORDER_HOLD_SECONDS after it was created and holds its units
+PASS C-310 an order for a draft event is 404
+PASS C-311 an order for a cancelled event is 404
+PASS C-312 an order for an unknown event is 404
+PASS C-313 C-314 C-315 C-072 an order where one line cannot be filled is 409 sold_out and holds nothing
+PASS C-314 ordering exactly the remaining units succeeds and one more is 409 sold_out
+PASS C-570 lines for one ticket type are summed against remaining
+PASS C-316 a ticket type of another event is 400 validation_error
+PASS C-317 C-318 C-059 lines for one ticket type are added together against max_per_order
+PASS C-318 C-266 a single line over the default max_per_order of 10 is 400 max_per_order_exceeded
+PASS C-318 max_per_order of 1 allows 1 and rejects 2
+PASS C-318 C-054 over max_per_order and over remaining at once is 400 before 409
+PASS C-319 C-073 ordering before sales_start is 409 sales_closed
+PASS C-320 ordering after sales_end is 409 sales_closed
+PASS C-319 C-320 ordering inside the sales window succeeds
+PASS C-321 ordering after the event has started is 409 sales_closed
+PASS C-321 an open sales_end does not keep sales open after the event has started
+PASS C-324 C-325 C-326 a free order is created paid with its tickets and writes no ledger entry
+PASS C-324 C-325 a mixed order with a free line and a paid line is not free
+PASS C-288 C-038 a malformed items list is 400 validation_error and creates nothing
+PASS C-288 C-557 a huge quantity is a 400, never a 5xx
+PASS C-290 creating an order needs a valid token
+PASS C-286 C-314 sequential orders never sell more than quantity
+PASS C-159 C-103 POST /api/orgs returns 201 {org} with id, name and slug
+PASS C-161 the creator becomes owner
+PASS C-162 creating an org without a valid token is 401
+PASS C-160 a missing, null or wrongly typed name or slug is 400
+PASS C-196 slugs of lowercase letters, digits and hyphens are accepted
+PASS C-196 slugs with uppercase, underscore, space or other characters are 400
+PASS C-197 slug length boundaries: 2 is 400, 3 and 40 are accepted, 41 is 400
+PASS C-197 a 3-character slug is accepted
+PASS C-104 C-198 C-199 C-066 a duplicate slug returns 409 slug_taken
+PASS C-096 the same user can create several orgs
+PASS C-163 C-164 GET /api/orgs lists only the orgs the caller belongs to
+PASS C-163 a new user has an empty org list
+PASS C-165 each listed org carries the caller's role
+PASS C-166 GET /api/orgs without a valid token is 401
+PASS C-167 C-103 a member reads the org with 200 {org}
+PASS C-168 a non-member reading the org gets 404, no token gets 401
+PASS C-116 an owner views the org, its events including drafts, and its orders
+PASS C-668 staff view the org, its events including drafts, and its orders
+PASS C-118 an attendee gets 404 for the org, its events and its orders
+PASS C-169 C-105 a member lists members as a paginated list of {user, role}
+PASS C-170 a non-member listing members gets 404, no token gets 401
+PASS C-208 C-209 member list users carry no password hash or token
+PASS C-171 C-172 an owner adds a member by email with 201 {user, role}
+PASS C-172 adding a member with a missing, null, wrongly typed or unknown role or email is 400
+PASS C-182 adding a member finds the user by email whatever its case
+PASS C-200 adding an email with no user returns 404
+PASS C-201 C-067 adding an existing member returns 409 already_member whatever the role
+PASS C-173 C-672 staff adding a member gets 403, a non-member gets 404
+PASS C-174 an owner changes a member's role with 200 {user, role}
+PASS C-174 setting the same role again returns 200 and keeps it
+PASS C-174 a missing, null or unknown role on PATCH is 400
+PASS C-175 staff changing a role gets 403, a non-member gets 404
+PASS C-053 C-175 staff sending an invalid role on PATCH gets 403 before 400
+PASS C-202 PATCH for a user who is not a member returns 404
+PASS C-176 an owner removes a member with 204, and the member loses access
+PASS C-176 a removed member can be added again
+PASS C-177 C-672 staff removing a member gets 403, a non-member gets 404
+PASS C-203 DELETE for a user who is not a member returns 404
+PASS C-131 an owner manages members and webhooks
+PASS C-672 staff managing webhooks get 403
+PASS C-133 an attendee managing members or webhooks gets 404
+PASS C-174 C-131 a member demoted to staff can no longer manage members
+PASS C-174 C-131 a member promoted to owner can manage members
+PASS C-205 C-068 removing the last owner returns 409 last_owner
+PASS C-206 C-068 demoting the last owner returns 409 last_owner
+PASS C-204 C-205 C-206 with two owners one can be demoted, then the other is the last
+PASS C-204 C-205 an owner may remove themselves while another owner remains
+PASS C-204 C-206 an owner may demote themselves while another owner remains
+PASS C-204 C-205 removing a staff member never trips the last-owner rule
+PASS C-085 C-088 C-089 C-090 C-091 every list walks page by page with limit=1 to the same items as one page
+PASS C-092 every list returns items oldest first
+PASS C-094 a limit under 1 is 400 validation_error on every list
+PASS C-095 a cursor the server did not issue is 400 validation_error on every list
+PASS C-087 C-093 a limit over 100 is treated as 100 on every list
+PASS C-086 C-093 the public event list defaults to 50 items and caps at 100
+PASS C-090 C-091 a cursor walk of the public list ends with next_cursor null
+PASS C-291 C-292 C-340 C-349 paying with 4242424242424242 returns 200 {order, tickets} with the order paid
+PASS C-351 C-110 C-111 C-363 payment issues one valid ticket per unit, held by the buyer
+PASS C-350 a successful payment writes one payment ledger entry for the order total
+PASS C-341 C-342 C-062 C-042 a declined card is 402 payment_declined, the order stays pending and can be paid later
+PASS C-343 C-058 any other card value is 400 invalid_card and the order stays pending
+PASS C-343 C-292 a missing or non-string card_number is 400
+PASS C-344 C-345 C-346 C-075 paying a paid order is 409 invalid_order_state and never charges or issues twice
+PASS C-344 paying a cancelled order is 409 invalid_order_state
+PASS C-344 paying a free order that was created paid is 409 invalid_order_state
+PASS C-294 C-356 cancelling a pending order returns 200 {order} cancelled and releases its units immediately
+PASS C-357 cancelling an order that is not pending is 409 invalid_order_state
+PASS C-359 C-360 C-361 C-362 ticket codes are present, unique, carry at least 128 bits and are not sequential
+PASS C-363 C-302 C-303 a ticket's holder_email defaults to the buyer's and the buyer sees it with its code in /api/me/tickets
+PASS C-302 C-304 /api/me/tickets is a paginated list and needs a token
+PASS C-349 C-347 the full card number never appears in any API response
+PASS C-347 C-348 the full card number is stored nowhere in the database and written to no log
+PASS C-364 C-365 C-366 C-379 C-380 C-384 refunding one of three tickets returns 201 {refund, order} with that ticket's price and a partially_refunded order
+PASS C-380 the refund amount is the sum of the refunded tickets' prices across ticket types
+PASS C-381 C-382 refunded tickets become void and their inventory is released
+PASS C-383 the order becomes refunded when all its tickets are void
+PASS C-383 refunding every ticket at once makes the order refunded
+PASS C-377 C-378 C-075 a pending order cannot be refunded: 409 invalid_order_state
+PASS C-377 C-378 a cancelled order cannot be refunded: 409 invalid_order_state
+PASS C-377 C-378 a fully refunded order cannot be refunded again: 409
+PASS C-377 a partially_refunded order can be refunded again
+PASS C-385 a ticket from another order is 400 and nothing is refunded
+PASS C-385 a ticket from an order of another event in the same org is 400
+PASS C-386 C-076 a ticket that is already void is 409 already_refunded
+PASS C-387 C-077 a checked-in ticket is 409 ticket_checked_in
+PASS C-388 if any ticket fails nothing is refunded: a checked-in ticket in the batch
+PASS C-388 if any ticket fails nothing is refunded: a void ticket in the batch
+PASS C-365 a missing, empty, null or mistyped ticket_ids is 400 validation_error
+PASS C-379 C-389 the same ticket listed twice is never refunded twice
+PASS C-561 C-366 a missing, empty, too long or non-ASCII Idempotency-Key is 400
+PASS C-561 Idempotency-Key boundaries: 1 and 255 printable characters are accepted
+PASS C-559 C-389 the same key and body replays the original response and refunds once
+PASS C-560 C-074 the same key with different ticket_ids is 409 idempotency_conflict
+PASS C-560 the same key on another order of the org is 409 idempotency_conflict
+PASS C-562 a failed refund does not use up its key
+PASS C-562 a refund rejected for bad input does not use up its key
+PASS C-564 refund keys are scoped per user: two owners may use the same key
+PASS C-677 C-128 C-671 C-674 staff refunding is 403 forbidden and nothing is refunded
+PASS C-677 C-130 the buyer and other non-members get 404 on the refund route
+PASS C-677 refunding without a token is 401
+PASS C-677 an unknown order or an order of another org through this org's path is 404
+PASS C-390 each refund writes one refund ledger entry for its amount
+PASS C-390 a refund of a free order writes a refund entry of 0
+PASS C-391 C-499 each refund fires order.refunded
+PASS C-391 a failed refund fires no order.refunded
+PASS C-011 C-012 the API answers under /api on the base URL
+PASS C-013 C-014 GET /api/health returns 200 with body {status: ok}
+PASS C-019 C-020 a JSON request is accepted and the response is application/json
+PASS C-021 money fields are integers in cents
+PASS C-022 C-023 timestamps in responses are UTC ISO 8601 with a Z suffix
+PASS C-024 C-025 ids are opaque strings that are not sequential or guessable
+PASS C-026 an authenticated request sends Authorization: Bearer <token>
+PASS C-035 C-036 C-037 a non-2xx response has body {error: {code, message}} with strings
+PASS C-038 C-056 C-084 invalid input is 400 validation_error
+PASS C-039 C-061 a missing token is 401 unauthenticated
+PASS C-040 an invalid token is 401 unauthenticated
+PASS C-043 C-063 C-674 an allowed-to-see member forbidden from an action gets 403 forbidden
+PASS C-044 C-064 a resource that does not exist is 404 not_found
+PASS C-045 C-144 a caller who may not see a resource gets 404 not_found
+PASS C-046 C-065 a state conflict is 409 with a spec code
+PASS C-047 C-082 a JSON body over 1 MB is 413 payload_too_large
+PASS C-049 C-050 cross-tenant access is 404, never 403, by either path
+PASS C-051 401 comes before 404
+PASS C-052 404 comes before 403
+PASS C-052 C-674 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does
+PASS C-053 403 comes before 400
+PASS C-054 400 comes before 409
+PASS C-055 every error code returned is one of the spec's codes for its status
+PASS C-085 C-088 C-089 C-090 C-091 limit and cursor page through items; next_cursor is null on the last page
+PASS C-092 items come back oldest first
+PASS C-086 C-087 C-093 the default limit is 50 and a limit over 100 is treated as 100
+PASS C-094 a limit under 1 is 400
+PASS C-095 a cursor the server did not issue is 400
+PASS C-085 C-089 every list endpoint returns {items, next_cursor}
+PASS C-096 C-099 any user can create an organization and is an attendee of others
+PASS C-097 C-098 a user has exactly one role in an org, owner or staff
+PASS C-556 C-557 injection strings in register fields never cause a 5xx and a stored name comes back verbatim
+PASS C-185 C-556 injection strings as login credentials never log anyone in
+PASS C-196 C-556 injection strings in org fields: name stored verbatim, slug rejected
+PASS C-242 C-556 injection strings in event and ticket type fields: text stored verbatim, zone and times rejected
+PASS C-200 C-556 injection strings as a member email or role never add a member or 5xx
+PASS C-316 C-343 C-556 injection strings in order, payment and refund fields are 400
+PASS C-447 C-556 injection strings as a check-in code never check anyone in
+PASS C-049 C-452 C-453 C-556 injection strings in ?q= and ?org= return nothing extra and never 5xx
+PASS C-525 C-556 injection strings as a webhook url or event type are 400
+PASS C-555 C-038 malformed JSON on every JSON body route is 400 validation_error
+PASS C-555 a JSON body that is an array, null, number, string or empty is 400 validation_error
+PASS C-555 C-019 a non-JSON content type on a JSON route is 400 validation_error
+PASS C-556 wrong types in each field are 400 validation_error and numbers are never coerced from strings
+PASS C-556 malformed list query parameters are 4xx, never 5xx
+PASS C-557 huge strings are 400 or stored, never 5xx
+PASS C-557 numbers far outside every range are 400, never 5xx
+PASS C-558 unexpected fields are ignored and never escalate privileges
+PASS C-555 C-038 malformed JSON sent to a route that takes no body is 400 validation_error and the action does not happen
+PASS C-019 C-555 an empty body or {} sent as application/json to a route that takes no body is accepted
+PASS C-047 C-082 a JSON body over 1 MB is 413 payload_too_large on every JSON body route
+PASS C-039 C-156 C-158 C-162 C-166 C-168 C-170 C-173 C-175 C-177 C-213 C-216 C-219 C-222 C-224 C-226 C-229 C-232 C-290 C-293 C-295 C-297 C-298 C-301 C-304 
+PASS C-040 C-156 C-158 C-166 C-168 C-170 C-216 C-219 C-301 C-304 C-307 C-678 C-376 C-430 C-435 C-681 C-683 every non-public route returns 401 with a malfor
+PASS C-151 C-154 C-235 C-239 C-440 public routes answer without a token
+PASS C-235 C-239 public routes ignore an invalid Authorization header
+PASS C-049 C-050 C-144 C-168 C-170 C-173 C-175 C-177 C-213 C-216 C-219 C-222 C-224 C-226 C-229 C-232 C-307 C-677 C-678 C-426 C-430 C-433 C-435 C-438 C-680 
+PASS C-049 C-050 a resource of another org reached through the caller's own org path is 404 not_found
+PASS C-144 C-147 C-118 C-576 C-583 a plain attendee with no membership gets 404 not_found on every org route
+PASS C-147 C-569 C-293 C-295 C-297 another user's order is 404 not_found to pay, cancel or read
+PASS C-674 C-671 C-672 C-173 C-175 C-177 C-226 C-677 C-678 C-680 C-681 C-682 C-683 C-579 C-581 C-621 C-636 staff get 403 forbidden on every owner-only rout
+PASS C-025 C-556 path ids that are not ids are 4xx with the error body, never 5xx
+PASS C-548 C-208 no response carries a password or a password hash
+PASS C-549 C-209 a token appears only in the token field of register and login
+PASS C-550 C-486 C-489 a webhook secret appears only in the create response
+PASS C-551 C-349 no response carries a full card number
+PASS C-552 C-348 C-548 C-549 C-550 C-551 app logs never contain a password, token, webhook secret or card number
+PASS C-600 C-609 C-668 C-599 C-591 C-592 C-593 C-607 C-608 GET of an org event is 200 for the owner, staff in no team and staff covering it, and 404 otherw
+PASS C-607 a member of Toronto > Music cannot see events of Toronto or of Toronto > Sports
+PASS C-608 access never flows sideways: a lead of Sports gets 404 on Music and Jazz events
+PASS C-601 C-609 C-669 editing an event and adding or editing its ticket types work on covered events and are 404 on the others
+PASS C-601 C-609 C-669 publishing a draft works on covered events and is 404 on the others, leaving the draft a draft
+PASS C-609 C-674 cancelling an event is 404 for staff who cannot see it and 403 for staff who can, and the event stays published
+PASS C-611 C-612 C-613 C-614 C-670 check-in, attendees, CSV import and export and cover upload follow the event: 200 when covered, 404 otherwise
+PASS C-613 a 404 CSV import of an unseen event imports nothing
+PASS C-610 C-673 reading a buyer's order is 200 for staff who see its event and 404 for staff who do not
+PASS C-610 C-675 C-676 C-674 paying or cancelling a buyer's order is 403 for staff who see its event and 404 for staff who do not; nothing changes
+PASS C-610 C-606 C-674 refunding an order is 404 for staff who cannot see its event and 403 for staff who see it but do not lead it
+PASS C-606 a team member's ledger and webhook routes stay 403
+PASS C-594 C-595 a lead of an ancestor team leads the events of descendant teams; nobody leads an event with no team
+PASS C-615 C-668 the org event list holds exactly the events the caller covers
+PASS C-616 C-668 C-673 the org order list holds exactly the orders of events the caller covers
+PASS C-615 C-616 pagination walks the filtered lists: limit=1 pages give the same items as one page, and next_cursor ends null
+PASS C-617 a lead's ledger holds only entries of events they lead and its summary totals those entries
+PASS C-597 C-598 an owner who also belongs to a team still sees and manages every event and keeps ledger and webhooks
+PASS C-593 C-630 staff in two teams cover the events of both subtrees and nothing else
+PASS C-635 C-599 when the owner removes a staff member's last team they see every event of the org again
+PASS C-600 C-635 a staff member removed from one of two teams still covers only the other team's subtree
+PASS C-600 C-669 an event a team member creates in their team is visible to them and to their team's lead, not to a sibling team
+PASS C-618 the public list, detail and cover show published events of every team and of no team
+PASS C-619 a buyer who is staff in a team reads, pays and cancels their own orders for an event they do not cover
+PASS C-620 /api/me/orders and /api/me/tickets of a team member list their own orders and tickets for every team's events
+PASS C-619 C-610 a staff member's own order is theirs to read even when the event is moved out of their teams
+PASS C-587 C-589 C-590 an event created with a team_id returns it; omitted or null gives null
+PASS C-589 team_id is returned on the org event read, the org event list, the public detail and the public list
+PASS C-588 C-643 C-589 the owner changes an event's team_id with PATCH, to another team, to no team and back; each read shows it
+PASS C-588 C-251 a PATCH without team_id keeps the event's team
+PASS C-638 C-637 another org's team, an unknown id or a malformed id is 404 on create, and nothing is created
+PASS C-638 C-637 another org's team, an unknown id or a malformed id is 404 on update, and the team stays
+PASS C-638 a team_id that is not a string or null is 400 validation_error on create and update
+PASS C-639 staff in teams may create an event with no team, by null or by leaving team_id out
+PASS C-640 C-591 staff in teams may create an event in any team of their subtree
+PASS C-641 C-607 C-608 staff in teams get 403 for a team of the org they would not cover, up or sideways, and nothing is created
+PASS C-642 C-597 staff in no team and the owner may create an event in any team of the org
+PASS C-643 the owner may move an event to any team of the org or to no team
+PASS C-644 C-594 a lead of both the current and the new team may move the event
+PASS C-645 C-595 a lead of only one of the two teams gets 403 and the team stays
+PASS C-646 a lead cannot move an event to no team: 403
+PASS C-647 staff in no team and team members who can see the event get 403 changing its team
+PASS C-647 C-609 staff who cannot see the event get 404 changing its team, not 403
+PASS C-643 C-669 a PATCH that resends the event's current team_id needs only edit rights
+PASS C-645 a forbidden team change with other fields changes nothing
+PASS C-588 C-600 C-607 an event moved out of a member's subtree becomes 404 for them and visible to the new team
+PASS C-592 C-588 an event moved to no team becomes visible to every staff member
+PASS C-640 C-600 two staff in different teams each see only their own team's new event
+PASS C-602 C-648 C-677 C-671 a lead refunds an order of an event of their team: 201, partially_refunded then refunded
+PASS C-594 C-648 C-677 a lead of an ancestor team refunds orders of every descendant team's event
+PASS C-605 C-671 a lead refunding an order of an event they cover but do not lead is 403 and nothing is refunded
+PASS C-595 C-605 nobody leads an event with no team: a lead's refund there is 403
+PASS C-600 C-610 C-674 a lead refunding an order of an event they do not cover is 404, never 403
+PASS C-606 C-671 C-677 team members and staff in no team get 403 on refunds of events they see
+PASS C-598 C-597 C-677 an owner who is also a team member still refunds orders of every team and of no team
+PASS C-648 C-605 a lead whose lead membership was removed can no longer refund that team's orders
+PASS C-603 C-649 C-678 a lead's ledger holds only the payment and refund entries of events they lead
+PASS C-597 C-678 C-679 the owner's ledger still covers every event of the org
+PASS C-650 C-679 a lead's summary covers exactly their entries, the same on every page
+PASS C-649 C-650 C-679 a lead of a team with no events gets an empty ledger and a zero summary
+PASS C-606 C-671 C-678 team members and staff in no team get 403 on the ledger
+PASS C-678 C-671 a former lead, removed from their team by the owner, gets 403 on the ledger
+PASS C-649 C-650 C-617 moving an event to another lead's team moves its entries into that lead's ledger
+PASS C-584 C-624 an owner adds an org member to a team: 201 {team_id, user, role}
+PASS C-582 GET members returns {user, role} items oldest first
+PASS C-582 GET members paginates: limit=1 walks to the same members
+PASS C-582 a team with no members lists an empty page
+PASS C-583 any org member reads any team's members; a non-member and an unknown team are 404
+PASS C-585 a role other than lead or member, or a missing or mistyped role or user_id, is 400 validation_error
+PASS C-596 a user who is not an org member cannot join a team: 404
+PASS C-596 a member of another org only is 404, and joins once added to this org
+PASS C-624 an owner can add another owner, and themselves, to a team
+PASS C-630 a user belongs to several teams with a different role in each
+PASS C-631 C-667 adding someone already in the team is 409 already_member, with the same or the other role, and the role stays
+PASS C-631 C-667 a lead re-adding someone already in a team of their subtree gets 409 already_member
+PASS C-586 C-624 the owner removes a team member: 204 and they leave the list, even from their last team
+PASS C-632 removing someone who is not in the team is 404
+PASS C-586 C-632 removing the same member twice: 204 then 404
+PASS C-632 C-628 C-052 a lead removing someone not in the team gets 404 before the last-team 403
+PASS C-633 removing a user from the org removes them from all its teams, and re-adding them to the org does not restore them
+PASS C-634 deleting a team removes its memberships: its only member is in no team and sees every event again
+PASS C-635 after an owner removes a staff member's last team they see every event in the org again
+PASS C-625 a lead adds and removes members and leads in any team of their subtree, at any depth
+PASS C-625 a lead removes another lead in their subtree who still has another team
+PASS C-626 a lead adding an org member who is only in teams outside their subtree gets 403
+PASS C-627 a lead adding a user who is in no team gets 403; the owner can
+PASS C-628 a lead removing a user from their last team gets 403 and the user stays; the owner can
+PASS C-628 last team counts every team of the org: a user with a second team outside the lead's subtree can be removed
+PASS C-629 a lead removing themselves from their last team gets 403; from a team that is not their last, 204
+PASS C-636 team members and staff in no team get 403 adding or removing team members
+PASS C-636 C-625 a lead gets 403 managing members of a team above or beside their subtree
+PASS C-596 C-583 C-586 a non-member of the org gets 404 on every team member route
+PASS C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it
+PASS C-604 C-651 C-680 a lead creates a webhook: 201 {webhook, secret}
+PASS C-651 C-653 C-681 a lead's list shows only their own webhooks
+PASS C-651 C-682 a lead deletes their own webhook: 204, then it is gone from their list and the owner's
+PASS C-654 C-682 a lead deleting another user's webhook gets 404 and the webhook stays
+PASS C-683 C-654 a lead reads the deliveries of their own webhook; another user's is 404
+PASS C-597 C-681 C-682 C-683 the owner lists leads' webhooks, reads their deliveries and deletes them
+PASS C-606 C-672 C-680 C-681 C-682 C-683 team members and staff in no team get 403 on every webhook route
+PASS C-656 C-672 C-680 C-681 a former lead keeps their webhook, which the owner still sees, but gets 403 on the webhook routes
+PASS C-652 C-655 C-595 C-602 a lead's webhook gets order.paid only for events they lead; the owner's gets every event
+PASS C-652 C-594 a lead of an ancestor team gets order.paid for events of every descendant team
+PASS C-652 fan-out is decided when the event fires: moved out then paid sends nothing, moved back then paid sends
+PASS C-656 C-657 a former lead's webhook receives nothing until they lead again
+PASS C-652 C-605 a lead's webhook gets nothing for an event they cover as a member but do not lead
+PASS C-589 C-652 C-655 event.cancelled carries the event's team_id; a lead gets it only for a led event
+PASS C-652 C-602 C-508 a lead's webhook gets order.refunded for a led event and never ticket codes
+PASS C-572 C-573 an owner creates a root team: 201 {team} with id, org_id, name, parent_team_id null and created_at
+PASS C-572 C-573 C-622 an owner creates a child team with parent_team_id
+PASS C-573 parent_team_id null is the same as omitting it: a root team
+PASS C-573 a missing, empty, null, mistyped or over-long name is 400 validation_error and creates nothing
+PASS C-573 a name of 1 and of 200 characters is accepted, and names need not be unique
+PASS C-573 C-637 a parent_team_id that names no team of this org is 404; a non-string one is 400
+PASS C-621 only owners create root teams: staff in no team, team members and leads get 403
+PASS C-622 the lead of a team, or of any of its ancestors, creates child teams under it
+PASS C-623 C-636 team members, staff in no team and leads of other branches get 403 creating a child team
+PASS C-572 C-574 C-577 C-580 C-582 C-584 C-586 every team route needs a token: 401 unauthenticated
+PASS C-574 C-575 GET teams lists every team of the org with id, name and parent_team_id, oldest first
+PASS C-574 GET teams paginates: limit=1 walks to the same teams in the same order
+PASS C-574 an org with no teams lists an empty page
+PASS C-576 any org member lists every team: staff in no team, team members and leads of any branch
+PASS C-576 C-637 a non-member gets 404 listing an org's teams and never sees another org's teams
+PASS C-577 C-578 PATCH with only a name renames the team: 200 {team}, parent unchanged
+PASS C-578 PATCH with only parent_team_id moves the team and keeps its name
+PASS C-578 PATCH with both a name and a parent applies both
+PASS C-578 PATCH parent_team_id null makes a child team a root
+PASS C-578 a moved team carries its subtree with it
+PASS C-578 an empty, over-long or mistyped name is 400 validation_error and changes nothing
+PASS C-578 C-637 PATCH to a parent that is no team of this org is 404 and nothing moves
+PASS C-579 C-636 staff, leads included, get 403 on PATCH team and nothing changes
+PASS C-579 a non-member gets 404 on PATCH team
+PASS C-580 C-634 deleting an empty team is 204; it leaves the list and its routes are 404
+PASS C-581 C-636 staff, leads included, get 403 deleting a team and it stays
+PASS C-662 C-666 a team with child teams is 409 team_not_empty; once the child is gone it deletes
+PASS C-663 C-666 a team with a draft or published event is 409 team_not_empty until the owner moves the event off
+PASS C-663 C-666 a team whose only event is cancelled is still 409 team_not_empty
+PASS C-663 C-666 a team with a published event is 409 team_not_empty
+PASS C-581 C-662 staff get 403, not 409, deleting a team that is not empty
+PASS C-658 C-664 a team at level 5 is created; one at level 6 is 400 team_too_deep and nothing is created
+PASS C-658 C-664 a lead of an ancestor creating below level 5 also gets 400 team_too_deep
+PASS C-659 C-664 moving a team whose descendants would pass level 5 is 400 team_too_deep and nothing moves
+PASS C-659 a move that puts the deepest descendant exactly at level 5 is allowed
+PASS C-659 C-664 moving a deep subtree up a level is allowed and frees a level below it
+PASS C-660 C-665 setting a team's parent to itself is 400 team_cycle and nothing changes
+PASS C-661 C-665 setting a team's parent to a descendant at any depth is 400 team_cycle
+PASS C-661 C-659 C-665 a move that is both a cycle and too deep is 400 team_cycle
+PASS C-052 C-579 C-660 staff moving a team into a cycle get 403 before 400; a parent in another org is 404 before team_cycle
+PASS C-637 a team of another org is 404 on every team route, even for an owner of this org
+PASS C-637 an owner of another org gets 404 on this org's team routes
+PASS C-637 an event team_id naming another org's team is 404 on create and update
+PASS C-576 C-637 a staff member of two orgs sees each org's own teams only
+PASS C-045 C-049 C-050 C-219 GET /api/orgs/{orgId}/events/{eventId}: ids from one org under the other org's path get 404 not_found for that org's owner, bo
+PASS C-045 C-049 C-050 C-222 PATCH /api/orgs/{orgId}/events/{eventId}: ids from one org under the other org's path get 404 not_found for that org's owner, 
+PASS C-045 C-049 C-050 C-224 POST /api/orgs/{orgId}/events/{eventId}/publish: ids from one org under the other org's path get 404 not_found for that org's 
+PASS C-045 C-049 C-050 C-229 POST /api/orgs/{orgId}/events/{eventId}/ticket-types: ids from one org under the other org's path get 404 not_found for that o
+PASS C-045 C-049 C-050 C-232 PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}: ids from one org under the other org's path get 404 not_found fo
+PASS C-045 C-049 C-050 C-426 POST /api/orgs/{orgId}/events/{eventId}/check-in: ids from one org under the other org's path get 404 not_found for that org's
+PASS C-045 C-049 C-050 C-430 GET /api/orgs/{orgId}/events/{eventId}/attendees: ids from one org under the other org's path get 404 not_found for that org's
+PASS C-045 C-049 C-050 C-433 POST /api/orgs/{orgId}/events/{eventId}/attendees/import: ids from one org under the other org's path get 404 not_found for th
+PASS C-045 C-049 C-050 C-435 GET /api/orgs/{orgId}/events/{eventId}/attendees.csv: ids from one org under the other org's path get 404 not_found for that o
+PASS C-045 C-049 C-050 C-175 PATCH /api/orgs/{orgId}/members/{userId}: ids from one org under the other org's path get 404 not_found for that org's owner, 
+PASS C-045 C-049 C-050 C-177 DELETE /api/orgs/{orgId}/members/{userId}: ids from one org under the other org's path get 404 not_found for that org's owner,
+PASS C-045 C-049 C-050 C-367 POST /api/orgs/{orgId}/orders/{orderId}/refunds: ids from one org under the other org's path get 404 not_found for that org's 
+PASS C-132 C-173 C-143 staff cannot add anyone, as owner or staff, nor re-add themselves as owner
+PASS C-132 C-175 C-143 staff cannot promote themselves or another staff member, nor demote an owner
+PASS C-132 C-177 C-143 staff cannot remove an owner, another staff member or themselves
+PASS C-131 C-133 C-144 another org's owner cannot pull this org's members into theirs or push theirs into this one
+PASS C-176 C-144 a removed member loses every org route at once with the same token
+PASS C-174 C-143 C-123 C-129 C-132 an owner demoted to staff gets 403 on every owner-only action at once
+PASS C-097 C-165 C-129 C-128 a role holds only in its own org: owner of one org and staff of another acts as staff there
+PASS C-161 C-096 C-164 creating an org with fields naming another user makes only the caller a member
+PASS C-149 C-099 registering with role or org fields grants no membership
+PASS C-222 C-213 C-049 an event cannot be moved into or created in another org through body fields
+PASS C-229 C-232 C-049 a ticket type cannot be attached to another org's event through body fields
+PASS C-290 C-300 C-297 an order cannot be created for another user through body fields
+PASS C-174 C-131 C-099 an owner of one org has no rights in another org they created nothing in
+PASS C-049 C-050 C-045 C-044 on every org route, another org's real ids and ids that do not exist get the same status, code and message
+PASS C-049 C-147 C-045 C-044 on order routes, someone else's order and an order that does not exist get the same status, code and message
+PASS C-164 C-165 GET /api/orgs lists only the caller's orgs, each with the caller's own role
+PASS C-169 C-170 an org's member list holds only its own members
+PASS C-214 C-215 C-217 an org's event list and event detail hold only its own events
+PASS C-305 C-306 an org's order list holds only orders for its events, even when one buyer buys from both orgs
+PASS C-368 C-393 the ledger and its summary count only the org's own money
+PASS C-427 C-428 C-429 C-434 attendees and the CSV export hold only that event's tickets
+PASS C-488 an org's webhook list holds only its own webhooks
+PASS C-299 C-300 C-302 C-303 /api/me/orders and /api/me/tickets show only the caller's own
+PASS C-300 C-303 C-306 C-214 C-488 query parameters naming another org or user never widen a list
+PASS C-234 C-236 C-237 the public list never shows drafts, and ?org= gives only that org's published events
+PASS C-260 C-261 C-441 another org's draft or cancelled event is 404 on the public routes, whoever asks
+PASS C-309 C-310 C-311 C-403 nobody orders from or queues for a draft or cancelled event, not even its own staff
+PASS C-316 C-049 an order naming another org's ticket type is 400 and holds nothing in either org
+PASS C-448 a ticket code from another org or another event is 404 at check-in and the ticket stays valid
+PASS C-385 C-049 a refund naming another org's ticket is 400 and refunds nothing anywhere
+PASS C-330 C-332 idempotency keys are per user: another user's same key and body makes their own order
+PASS C-564 C-330 refund keys are per user: another org's owner reusing a key refunds their own order
+PASS C-411 C-375 C-376 a waitlist entry is the caller's own: others cannot read or remove it
+PASS C-147 C-145 C-140 C-141 C-142 C-293 POST /api/orders/{orderId}/pay: the org's owner and staff get 403 forbidden, another org's owner and staff, anothe
+PASS C-147 C-146 C-569 C-140 C-141 C-142 C-295 POST /api/orders/{orderId}/cancel: the org's owner and staff get 403 forbidden, another org's owner and staf
+PASS C-045 C-147 C-137 C-138 C-139 C-297 C-298 GET /api/orders/{orderId}: another org's owner and staff, another buyer and a stranger get 404 not_found; th
+PASS C-045 C-049 C-050 C-144 C-118 C-117 C-168 GET /api/orgs/{orgId}: owner and staff of another org, an attendee who bought from this org and a stranger g
+PASS C-045 C-049 C-050 C-144 C-118 C-117 C-170 GET /api/orgs/{orgId}/members: owner and staff of another org, an attendee who bought from this org and a st
+PASS C-045 C-049 C-050 C-144 C-118 C-117 C-216 GET /api/orgs/{orgId}/events: owner and staff of another org, an attendee who bought from this org and a str
+PASS C-045 C-049 C-050 C-144 C-118 C-117 C-219 GET /api/orgs/{orgId}/events/{eventId}: owner and staff of another org, an attendee who bought from this org
+PASS C-045 C-049 C-050 C-144 C-118 C-117 C-307 GET /api/orgs/{orgId}/orders: owner and staff of another org, an attendee who bought from this org and a str
+PASS C-045 C-049 C-050 C-144 C-121 C-120 C-213 POST /api/orgs/{orgId}/events: owner and staff of another org, an attendee who bought from this org and a st
+PASS C-045 C-049 C-050 C-144 C-121 C-120 C-222 PATCH /api/orgs/{orgId}/events/{eventId}: owner and staff of another org, an attendee who bought from this o
+PASS C-045 C-049 C-050 C-144 C-121 C-120 C-224 POST /api/orgs/{orgId}/events/{eventId}/publish: owner and staff of another org, an attendee who bought from
+PASS C-045 C-049 C-050 C-144 C-121 C-120 C-229 POST /api/orgs/{orgId}/events/{eventId}/ticket-types: owner and staff of another org, an attendee who bought
+PASS C-045 C-049 C-050 C-144 C-121 C-120 C-232 PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId}: owner and staff of another org, an attendee wh
+PASS C-045 C-049 C-050 C-144 C-127 C-126 C-426 POST /api/orgs/{orgId}/events/{eventId}/check-in: owner and staff of another org, an attendee who bought fro
+PASS C-045 C-049 C-050 C-144 C-127 C-126 C-430 GET /api/orgs/{orgId}/events/{eventId}/attendees: owner and staff of another org, an attendee who bought fro
+PASS C-045 C-049 C-050 C-144 C-127 C-126 C-433 POST /api/orgs/{orgId}/events/{eventId}/attendees/import: owner and staff of another org, an attendee who bo
+PASS C-045 C-049 C-050 C-144 C-127 C-126 C-435 GET /api/orgs/{orgId}/events/{eventId}/attendees.csv: owner and staff of another org, an attendee who bought
+PASS C-045 C-049 C-050 C-144 C-127 C-126 C-438 PUT /api/orgs/{orgId}/events/{eventId}/cover: owner and staff of another org, an attendee who bought from th
+PASS C-045 C-049 C-050 C-144 C-124 C-122 C-226 POST /api/orgs/{orgId}/events/{eventId}/cancel: owner and staff of another org, an attendee who bought from 
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-173 POST /api/orgs/{orgId}/members: owner and staff of another org, an attendee who bought from this org and a s
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-175 PATCH /api/orgs/{orgId}/members/{userId}: owner and staff of another org, an attendee who bought from this o
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-177 DELETE /api/orgs/{orgId}/members/{userId}: owner and staff of another org, an attendee who bought from this 
+PASS C-045 C-049 C-050 C-144 C-130 C-128 C-367 POST /api/orgs/{orgId}/orders/{orderId}/refunds: owner and staff of another org, an attendee who bought from
+PASS C-045 C-049 C-050 C-144 C-130 C-128 C-369 GET /api/orgs/{orgId}/ledger: owner and staff of another org, an attendee who bought from this org and a str
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-487 POST /api/orgs/{orgId}/webhooks: owner and staff of another org, an attendee who bought from this org and a 
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-490 GET /api/orgs/{orgId}/webhooks: owner and staff of another org, an attendee who bought from this org and a s
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-492 DELETE /api/orgs/{orgId}/webhooks/{webhookId}: owner and staff of another org, an attendee who bought from t
+PASS C-045 C-049 C-050 C-144 C-133 C-131 C-497 GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries: owner and staff of another org, an attendee who bough
+PASS C-051 C-039 no token is 401 before 404 and 400: invalid bodies on ids that do not exist
+PASS C-053 C-143 staff sending invalid input to an owner-only route get 403 forbidden before 400, and nothing changes
+PASS C-052 C-053 C-143 C-132 staff get 403 forbidden on an existing webhook and its deliveries, 404 not_found when the webhook does not exist
+PASS C-052 C-053 C-143 C-132 C-202 C-203 staff get 403 forbidden changing or removing a member, 404 not_found for a user who is not a member
+PASS C-052 C-053 C-143 C-129 C-123 staff get 403 forbidden refunding an order or cancelling an event of the org, 404 not_found when it does not exist or is
+PASS C-053 C-054 C-143 staff get 403 forbidden before the 409 a state conflict would give, and nothing changes
+PASS C-145 C-146 C-053 C-054 the event org's owner and staff paying or cancelling a buyer's order get 403, before 400 for a bad card and 409 for a paid ord
+PASS C-052 C-147 C-569 anyone outside the order gets 404 before 400 for a bad card and 409 for a paid order
+PASS C-052 C-144 another org's owner gets 404 before the 409 a state conflict would give, and nothing changes
+PASS C-054 C-255 C-258 C-201 C-206 an owner sending invalid input in a conflicting state gets 400 before 409
+PASS C-054 C-561 C-343 refunds and payments: invalid input is 400 before the order-state 409
+PASS C-051 C-052 a logged-out owner's token is 401 on their own org, not 200 or 404
+PASS C-043 C-143 C-123 C-226 POST /api/orgs/{orgId}/events/{eventId}/cancel: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-173 POST /api/orgs/{orgId}/members: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-175 PATCH /api/orgs/{orgId}/members/{userId}: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-177 DELETE /api/orgs/{orgId}/members/{userId}: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-129 C-367 POST /api/orgs/{orgId}/orders/{orderId}/refunds: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-129 C-369 GET /api/orgs/{orgId}/ledger: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-487 POST /api/orgs/{orgId}/webhooks: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-490 GET /api/orgs/{orgId}/webhooks: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-492 DELETE /api/orgs/{orgId}/webhooks/{webhookId}: staff of the org get 403 forbidden and nothing changes
+PASS C-043 C-143 C-132 C-497 GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries: staff of the org get 403 forbidden and nothing changes
+PASS C-039 C-040 C-051 C-189 C-156 POST /api/auth/logout answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer schem
+PASS C-039 C-040 C-051 C-189 C-158 GET /api/me answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer scheme, also fo
+PASS C-039 C-040 C-051 C-189 C-162 POST /api/orgs answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer scheme, also
+PASS C-039 C-040 C-051 C-189 C-166 GET /api/orgs answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer scheme, also 
+PASS C-039 C-040 C-051 C-189 C-301 GET /api/me/orders answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer scheme, 
+PASS C-039 C-040 C-051 C-189 C-304 GET /api/me/tickets answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer scheme,
+PASS C-039 C-040 C-051 C-189 C-290 POST /api/events/{eventId}/orders answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-
+PASS C-039 C-040 C-051 C-189 C-371 POST /api/events/{eventId}/ticket-types/{ttId}/waitlist answers 401 unauthenticated to no token, a forged token, a logge
+PASS C-039 C-040 C-051 C-189 C-373 DELETE /api/events/{eventId}/ticket-types/{ttId}/waitlist answers 401 unauthenticated to no token, a forged token, a log
+PASS C-039 C-040 C-051 C-189 C-376 GET /api/events/{eventId}/ticket-types/{ttId}/waitlist/me answers 401 unauthenticated to no token, a forged token, a log
+PASS C-039 C-040 C-051 C-189 C-168 GET /api/orgs/{orgId} answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bearer schem
+PASS C-039 C-040 C-051 C-189 C-170 GET /api/orgs/{orgId}/members answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bear
+PASS C-039 C-040 C-051 C-189 C-216 GET /api/orgs/{orgId}/events answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Beare
+PASS C-039 C-040 C-051 C-189 C-219 GET /api/orgs/{orgId}/events/{eventId} answers 401 unauthenticated to no token, a forged token, a logged-out token and a
+PASS C-039 C-040 C-051 C-189 C-307 GET /api/orgs/{orgId}/orders answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Beare
+PASS C-039 C-040 C-051 C-189 C-213 POST /api/orgs/{orgId}/events answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bear
+PASS C-039 C-040 C-051 C-189 C-222 PATCH /api/orgs/{orgId}/events/{eventId} answers 401 unauthenticated to no token, a forged token, a logged-out token and
+PASS C-039 C-040 C-051 C-189 C-224 POST /api/orgs/{orgId}/events/{eventId}/publish answers 401 unauthenticated to no token, a forged token, a logged-out to
+PASS C-039 C-040 C-051 C-189 C-229 POST /api/orgs/{orgId}/events/{eventId}/ticket-types answers 401 unauthenticated to no token, a forged token, a logged-o
+PASS C-039 C-040 C-051 C-189 C-232 PATCH /api/orgs/{orgId}/events/{eventId}/ticket-types/{ttId} answers 401 unauthenticated to no token, a forged token, a 
+PASS C-039 C-040 C-051 C-189 C-426 POST /api/orgs/{orgId}/events/{eventId}/check-in answers 401 unauthenticated to no token, a forged token, a logged-out t
+PASS C-039 C-040 C-051 C-189 C-430 GET /api/orgs/{orgId}/events/{eventId}/attendees answers 401 unauthenticated to no token, a forged token, a logged-out t
+PASS C-039 C-040 C-051 C-189 C-433 POST /api/orgs/{orgId}/events/{eventId}/attendees/import answers 401 unauthenticated to no token, a forged token, a logg
+PASS C-039 C-040 C-051 C-189 C-435 GET /api/orgs/{orgId}/events/{eventId}/attendees.csv answers 401 unauthenticated to no token, a forged token, a logged-o
+PASS C-039 C-040 C-051 C-189 C-438 PUT /api/orgs/{orgId}/events/{eventId}/cover answers 401 unauthenticated to no token, a forged token, a logged-out token
+PASS C-039 C-040 C-051 C-189 C-226 POST /api/orgs/{orgId}/events/{eventId}/cancel answers 401 unauthenticated to no token, a forged token, a logged-out tok
+PASS C-039 C-040 C-051 C-189 C-173 POST /api/orgs/{orgId}/members answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bea
+PASS C-039 C-040 C-051 C-189 C-175 PATCH /api/orgs/{orgId}/members/{userId} answers 401 unauthenticated to no token, a forged token, a logged-out token and
+PASS C-039 C-040 C-051 C-189 C-177 DELETE /api/orgs/{orgId}/members/{userId} answers 401 unauthenticated to no token, a forged token, a logged-out token an
+PASS C-039 C-040 C-051 C-189 C-367 POST /api/orgs/{orgId}/orders/{orderId}/refunds answers 401 unauthenticated to no token, a forged token, a logged-out to
+PASS C-039 C-040 C-051 C-189 C-369 GET /api/orgs/{orgId}/ledger answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Beare
+PASS C-039 C-040 C-051 C-189 C-487 POST /api/orgs/{orgId}/webhooks answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Be
+PASS C-039 C-040 C-051 C-189 C-490 GET /api/orgs/{orgId}/webhooks answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bea
+PASS C-039 C-040 C-051 C-189 C-492 DELETE /api/orgs/{orgId}/webhooks/{webhookId} answers 401 unauthenticated to no token, a forged token, a logged-out toke
+PASS C-039 C-040 C-051 C-189 C-497 GET /api/orgs/{orgId}/webhooks/{webhookId}/deliveries answers 401 unauthenticated to no token, a forged token, a logged-
+PASS C-039 C-040 C-051 C-189 C-293 POST /api/orders/{orderId}/pay answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Bea
+PASS C-039 C-040 C-051 C-189 C-295 POST /api/orders/{orderId}/cancel answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-
+PASS C-039 C-040 C-051 C-189 C-297 C-298 GET /api/orders/{orderId} answers 401 unauthenticated to no token, a forged token, a logged-out token and a non-Be
+PASS C-227 C-228 C-108 POST ticket-types returns 201 {ticket_type} echoing every field
+PASS C-229 C-119 C-669 owner and staff can add ticket types
+PASS C-229 C-121 a non-member adding a ticket type gets 404 and no token gets 401
+PASS C-228 missing required fields and wrong types are 400 validation_error
+PASS C-228 a ticket type on an unknown event is 404
+PASS C-262 price_cents must be an integer
+PASS C-263 price_cents accepts 0 and 100,000,000 and rejects -1 and 100,000,001
+PASS C-263 C-264 C-265 PATCH applies the same ranges
+PASS C-264 quantity accepts 1 and 1,000,000 and rejects 0 and 1,000,001
+PASS C-265 max_per_order accepts 1 and 1,000 and rejects 0 and 1,001
+PASS C-266 max_per_order defaults to 10
+PASS C-267 sales_start and sales_end come back as UTC timestamps
+PASS C-268 C-567 sales_start can be omitted and the ticket type is on sale now
+PASS C-268 C-568 sales_end can be omitted and the ticket type stays on sale
+PASS C-268 both bounds can be omitted, or sent as null
+PASS C-269 C-270 without sales_end, sales close when the event starts
+PASS C-270 sales close when the event starts even if sales_end is later
+PASS C-269 without sales_end an event that has not started is on sale
+PASS C-271 a ticket type response includes remaining, equal to quantity when nothing is sold
+PASS C-273 tickets held by a pending order are subtracted from remaining
+PASS C-272 sold tickets are subtracted from remaining
+PASS C-272 C-273 sold and held tickets are both subtracted and a cancelled order gives them back
+PASS C-272 free tickets count as sold
+PASS C-274 C-071 lowering quantity below the number sold is 409 quantity_below_sold; down to it is allowed
+PASS C-565 C-274 tickets held by pending orders count toward quantity_below_sold
+PASS C-274 raising quantity raises remaining
+PASS C-274 C-054 an out-of-range quantity is 400 even when it is also below sold
+PASS C-230 C-231 PATCH accepts each create field and returns 200 {ticket_type}
+PASS C-251 PATCH on a ticket type changes only the fields sent
+PASS C-232 C-669 staff can edit a ticket type
+PASS C-232 C-121 a non-member editing a ticket type gets 404 and nothing changes
+PASS C-230 an unknown ticket type, or one of another event, is 404
+PASS C-241 IANA zone names are accepted and echoed
+PASS C-242 an unknown zone is 400 validation_error
+PASS C-242 PATCH to an unknown zone is 400 validation_error and changes nothing
+PASS C-243 C-244 local times are wall-clock values with no offset, echoed as YYYY-MM-DDTHH:mm
+PASS C-243 a malformed local time is 400 validation_error
+PASS C-245 starts_at and ends_at are the UTC instants of the local times
+PASS C-245 C-250 changing the zone keeps the wall-clock times and moves the UTC instants
+PASS C-245 C-250 PATCH of a local time updates its UTC instant
+PASS C-246 C-247 C-057 2027-03-14T02:30 in Toronto does not exist and is 400 invalid_local_time
+PASS C-246 every minute of the skipped hour is invalid: 02:00 and 02:59
+PASS C-246 the minutes around the gap are valid: 01:59 EST and 03:00 EDT
+PASS C-246 a nonexistent ends_at_local is 400 invalid_local_time
+PASS C-246 the gap applies in other zones: Europe/London 2027-03-28T01:30
+PASS C-246 a PATCH to a nonexistent local time is 400 invalid_local_time and changes nothing
+PASS C-246 a zone change that makes a stored local time nonexistent is 400 invalid_local_time
+PASS C-248 a repeated local time at fall back resolves to the earlier occurrence
+PASS C-248 the edges of the repeated hour: 01:00 and 01:59 are EDT, 02:00 is EST
+PASS C-248 C-249 an event inside the repeated hour whose end is later in wall-clock is valid
+PASS C-249 ends_at equal to starts_at is 400 validation_error
+PASS C-249 ends_at before starts_at is 400 validation_error
+PASS C-249 ends_at one minute after starts_at is accepted
+PASS C-566 a PATCH that moves ends_at to or before starts_at is 400 and changes nothing
+PASS C-566 a PATCH moving both times together stays valid
+PASS C-370 C-374 C-407 C-112 joining a sold-out ticket type returns 201 {position: 1} and waitlist/me returns it
+PASS C-408 positions are first come, first served
+PASS C-408 each ticket type has its own line
+PASS C-405 C-078 joining while remaining is above 0 is 409 not_sold_out
+PASS C-405 a ticket type with nothing sold is 409 not_sold_out
+PASS C-405 units held by pending orders count as sold out
+PASS C-406 C-079 joining twice is 409 already_on_waitlist and keeps the position
+PASS C-403 a draft event is 404
+PASS C-403 a cancelled event is 404
+PASS C-403 an unknown event or ticket type is 404
+PASS C-404 C-073 an event that has started is 409 sales_closed
+PASS C-371 C-373 C-376 the waitlist routes need a token: 401
+PASS C-370 owners and staff of the org may join too
+PASS C-372 C-409 leaving returns 204 and everyone behind moves up
+PASS C-409 leaving from the middle moves only those behind
+PASS C-411 leaving without being on the list is 404
+PASS C-375 waitlist/me is 404 when not on the list
+PASS C-412 C-415 C-417 C-410 cancelling a pending order promotes the first in line to a pending order for 1 ticket
+PASS C-416 a promoted order holds its ticket for ORDER_HOLD_SECONDS
+PASS C-416 the promoted buyer can pay their order and gets one ticket
+PASS C-414 C-417 C-375 a refund promotes the first in line, who is then off the list
+PASS C-418 C-501 a promotion fires waitlist.promoted with the promoted order
+PASS C-419 C-571 a free ticket type promotes to a paid order with its ticket and no ledger entry
+PASS C-420 each released unit promotes one person
+PASS C-422 C-410 when a promoted order is cancelled the next person is promoted
+PASS C-358 C-423 released inventory stays off public sale while someone waits
+PASS C-423 units left after the waitlist empties go back on public sale
+PASS C-423 C-422 a promoted order cancelled with nobody waiting returns its unit to public sale
+PASS C-412 a waiter who left is not promoted
+PASS C-281 cancelling the event clears the waitlist
+PASS C-412 a released unit of a type nobody waits for does not promote waiters of another type
+PASS C-498 C-503 C-504 C-507 paying an order delivers order.paid as POST {id, type, created_at, data: {order}}
+PASS C-499 C-504 C-507 a refund delivers order.refunded with the order
+PASS C-500 C-504 C-507 C-508 a check-in delivers ticket.checked_in with the ticket and no code
+PASS C-501 C-504 C-507 a waitlist promotion delivers waitlist.promoted with the promoted order
+PASS C-502 C-504 C-507 cancelling an event delivers event.cancelled with the event
+PASS C-508 order.paid never carries the issued ticket codes
+PASS C-508 a free order's order.paid carries no ticket codes
+PASS C-509 C-510 C-511 deliveries carry a Unix-seconds timestamp and an HMAC-SHA256 signature of timestamp.raw_body
+PASS C-511 each webhook signs with its own secret
+PASS C-505 C-521 each triggering action gets its own id and exactly one delivery
+PASS C-521 paying twice produces one order.paid
+PASS C-505 C-506 C-515 a failed attempt is retried with the same id and the deliveries list shows both attempts
+PASS C-515 any non-2xx response is a failure and is retried
+PASS C-516 C-518 a redirect is a failure and is never followed
+PASS C-517 C-495 no response within 5 seconds is a failure recorded with status_code null
+PASS C-495 an unreachable receiver records attempts with status_code null
+PASS C-522 only webhooks subscribed to the type are called
+PASS C-522 another org's webhooks are never called for this org's actions
+PASS C-522 a buyer who is staff elsewhere does not trigger that org's webhooks
+PASS C-512 C-513 a slow receiver does not slow the request that triggered it
+PASS C-512 C-514 a failing or unreachable receiver does not fail the request that triggered it
+PASS C-494 C-496 successful attempts are listed with their numeric status_code
+PASS C-525 only http and https URLs are accepted
+PASS C-525 a non-http scheme is rejected even for an allowed host
+PASS C-526 C-530 loopback addresses are rejected with 400 when registering
+PASS C-526 C-530 a hostname that resolves to loopback is rejected, not just a literal address
+PASS C-527 C-530 private addresses are rejected with 400 when registering
+PASS C-527 C-530 addresses just outside the private ranges are accepted
+PASS C-528 C-530 link-local addresses are rejected with 400 when registering
+PASS C-529 C-530 cloud metadata addresses are rejected with 400 when registering
+PASS C-530 C-495 a host that does not resolve is accepted at registration and every attempt to it records status_code null
+PASS C-032 C-034 C-532 every host listed in WEBHOOK_ALLOWED_HOSTS is exempt from the private-address block
+PASS C-534 an allowed host matches ignoring case
+PASS C-533 an allowed host matches exactly: a longer name containing it that resolves to loopback is rejected
+PASS C-531 C-532 an allowed host receives deliveries while blocked hosts were refused at registration
+PASS C-484 C-115 creating a webhook returns 201 {webhook, secret} with the org, url and event types
+PASS C-484 every one of the five event types can be subscribed to
+PASS C-486 the secret is shown only in the create response
+PASS C-486 two webhooks get different secrets
+PASS C-488 C-489 the webhook list is paginated, oldest first, without secrets
+PASS C-488 the webhook list shows only this org's webhooks
+PASS C-491 deleting a webhook returns 204 and removes it from the list
+PASS C-491 a deleted webhook receives no further deliveries
+PASS C-491 deleting an unknown webhook is 404
+PASS C-493 C-494 C-496 the deliveries list is paginated attempts with status_code and created_at
+PASS C-493 a webhook with no deliveries has an empty deliveries list
+PASS C-485 a missing url or events is 400 validation_error
+PASS C-485 events must be a non-empty list of the known event types
+PASS C-485 C-525 a url that is not a string or not a URL is 400
+PASS C-485 an oversized url is rejected with 4xx
+PASS C-131 C-680 C-681 C-682 C-683 the owner manages webhooks
+PASS C-672 C-680 C-681 C-682 C-683 staff get 403 forbidden on every webhook route
+PASS C-133 C-680 C-681 C-682 C-683 a non-member gets 404 on every webhook route
+PASS C-680 C-681 C-682 C-683 without a token every webhook route is 401
+PASS C-682 C-683 another org's webhook id through your own org is 404
+PASS C-133 a staff member of one org is a stranger to another org's webhooks
+PASS C-680 403 comes before 400 on webhook creation
+PASS C-032 a webhook pointing at an allowed host is accepted

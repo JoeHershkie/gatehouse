@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T17-59-00-140Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T17-59-00-140Z" class="timestamp-link"><time datetime="2026-12-05T17:59:00.140Z" data-timestamp="2026-12-05T17:59:00.140Z">2026-12-05T17:59:00.140Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are a fresh lead session for the spec twist, in your own worktree (~/Developer/projects/gatehouse-wt/lead-twist, branch lead-twist). You have no memory of earlier sessions: read the ledger (docs/spec/clauses.json, docs/spec/ambiguities.md, docs/spec/contract.md), the contract files, tasks/ and docs/plan/PLAN.md from disk. The organisers just announced a spec change. Its text, verbatim, is at ~/Developer/projects/twist1.md, outside the repo. Note the time. This session runs with SPEC_ROLE=intake.
+Use the spec-twist skill, steps 1 to 4, and its big-twists.md page for any twist that changes the data model, the auth model, a non-functional requirement or API names (intake and contract), on this branch: git fetch origin and rebase onto origin/main; tag pre-twist-<N> and push the tag; save the announcement verbatim as docs/spec/SPEC-v<N>.md and append it to SPEC.md; update the ledger (new ids, superseded or removed clauses, never a clause edited in place); add ambiguity readings for anything the twist leaves open; add the twist to docs/spec/contract.md; update the contract files that hold a changed value and every affected tasks/<lane>.md. Write tasks/twist.md: the clauses to turn green, the clauses that must stay green, and the builder lane that owns the twist's code on its own line, exactly <code>Builder lane: &lt;name&gt;</code>, where <name> is one existing tasks/<name>.md. Run scripts/trace_check.py and set retired_tags_at_most to the retired-tag count it reports.
+If make verify passes, land with scripts/land.sh. If it cannot pass until the tests are rewritten, push your branch as twist-intake instead (git push origin HEAD:refs/heads/twist-intake) and say so: the test writer lands it with the tests (skill step 4, fallback).
+End with: clause changes, readings chosen (as questions for Joey to ask in the room), whether you landed or pushed twist-intake, and the builder lane you picked. Say which big-twist kinds apply, if any.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/lead-twist.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/lead-twist). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-01-818Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-01-818Z" class="timestamp-link"><time datetime="2026-12-05T17:59:01.818Z" data-timestamp="2026-12-05T17:59:01.818Z">2026-12-05T17:59:01.818Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-02-690Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-02-690Z" class="timestamp-link"><time datetime="2026-12-05T17:59:02.690Z" data-timestamp="2026-12-05T17:59:02.690Z">2026-12-05T17:59:02.690Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01PSBDFuKu4GcymykTcuenfB">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Note time, read twist, list files</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">date; cat ~/Developer/projects/twist1.md; echo ---; ls; ls docs/spec tasks docs/plan; git log --oneline -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-02-921Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-02-921Z" class="timestamp-link"><time datetime="2026-12-05T17:59:02.921Z" data-timestamp="2026-12-05T17:59:02.921Z">2026-12-05T17:59:02.921Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01TUHLSosJxq1ZA2uMwkqbpL"><div class="tool-header"><span class="tool-icon">⚙</span> Skill</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;skill&#34;: &#34;spec-twist&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T17-59-03-185Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T17-59-03-185Z" class="timestamp-link"><time datetime="2026-12-05T17:59:03.185Z" data-timestamp="2026-12-05T17:59:03.185Z">2026-12-05T17:59:03.185Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Sat Dec  5 12:59:03 EST 2026
+# Addendum A: Teams
+
+Dec 5, 2026 · @Pierre
+
+Organizations can now be split into nested teams, and permissions inherit down the tree. This addendum is part of the scored spec, and everything in the original spec still applies unless this addendum changes it.
+
+## New endpoints
+
+| Method and path | Who | Body | Success |
+| --- | --- | --- | --- |
+| `POST /api/orgs/{orgId}/teams` | See &quot;Managing teams&quot; | `name`, `parent_team_id` (optional) | `201 {team}` |
+| `GET /api/orgs/{orgId}/teams` | Any org member | (none) | `200` paginated list of teams, each with `id`, `name` and `parent_team_id` |
+| `PATCH /api/orgs/{orgId}/teams/{teamId}` | Org owner | `name`, `parent_team_id` (either, or both) | `200 {team}` |
+| `DELETE /api/orgs/{orgId}/teams/{teamId}` | Org owner | (none) | `204` |
+| `GET /api/orgs/{orgId}/teams/{teamId}/members` | Any org member | (none) | `200` paginated list of `{user, role}` |
+| `POST /api/orgs/{orgId}/teams/{teamId}/members` | See &quot;Managing teams&quot; | `user_id`, `role` (`lead` or `member`) | `201 {team_id, user, role}` |
+| `DELETE /api/orgs/{orgId}/teams/{teamId}/members/{userId}` | See &quot;Managing teams&quot; | (none) | `204` |
+
+Events gain an optional `team_id`, settable on create and update, and returned on every event object. A null `team_id` means the event belongs to no team.
+
+## Words used below
+
+- A team&#x27;s **subtree** is the team itself plus all of its descendants.
+- A user **covers** an event if the event has no team, or if its team is in the subtree of any team the user belongs to.
+- A user **leads** an event if its team is in the subtree of a team where they are `lead`. Nobody leads an event that has no team.
+
+## Permission rules
+
+1. A user must already be an org member to join a team. Otherwise 404.
+2. Org owners keep full access to everything, as before. Owners can also belong to teams, which changes nothing for them.
+3. Org staff who belong to **no** team keep their current access to every event in the org.
+4. Org staff who belong to **at least one** team can only see and manage events they cover.
+5. A team `lead` can additionally issue refunds, view the ledger and manage webhooks, but only for events they lead (see &quot;Leads&quot; below).
+6. A team `member` has the same event access as org staff, limited by rule 4.
+7. Access never flows up or sideways. A member of `Toronto &gt; Music` cannot see events owned by `Toronto` or `Toronto &gt; Sports`.
+8. Events a staff member can&#x27;t see are 404 for them, not 403, on every route that takes an event or something inside it (orders, tickets, check-in, attendees, CSV, covers). Event lists, attendee lists, order lists, the ledger and CSV exports are all filtered by the same rule.
+9. Public routes, and buyers&#x27; access to their own orders and tickets, are not affected by teams.
+
+## Managing teams
+
+- Only org owners can create root teams (no `parent_team_id`). The lead of a team, or of any of its ancestors, can create child teams under it.
+- Org owners can add and remove team members anywhere. A lead can add and remove members and leads in any team in their subtree, with one limit: a lead can only add users who are already in a team of that subtree. Only an org owner can add a user to their first team, or remove a user from their last team. A lead who tries either gets 403. This applies to leads removing themselves too.
+- A user can belong to several teams, with one role in each. Adding someone already in that team returns 409 `already_member`, whatever the role. Removing someone who isn&#x27;t in it returns 404.
+- Removing a user from the org removes them from all its teams. Deleting a team removes its memberships.
+- When a staff member leaves their last team, rule 3 applies again and they can see every event in the org. This is intended, which is why only an org owner can make it happen. Removing a user from the org doesn&#x27;t count, since they lose all access anyway.
+- Staff without the right to manage a team get 403. Teams of other orgs are 404.
+
+## Events and teams
+
+- `team_id` must be a team of the same org, otherwise 404.
+- On create, staff in teams can set `team_id` to no team or to any team whose events they would cover. Staff in no team can set any team of the org.
+- Changing an existing event&#x27;s `team_id` needs one of these:
+  - the org owner role, or
+  - leading the event&#x27;s current team **and** the new team. Leads can&#x27;t move an event to no team.
+  Anyone else gets 403 if they can see the event.
+
+## Leads
+
+- A lead can refund orders for events they lead, using the existing refunds route.
+- A lead can view the ledger. It only contains entries for events they lead, and `summary` covers the same entries.
+- A lead can create, list and delete webhooks, using the existing webhook routes. A lead&#x27;s webhook belongs to that lead: it only receives events for events the lead leads when the event fires, and the lead only sees and deletes their own webhooks. Webhooks created by an org owner receive everything, as before.
+- A lead whose team membership is removed keeps their webhooks, which receive nothing until they lead events again.
+
+## Constraints
+
+- A root team is level 1. Teams nest up to 5 levels deep. Creating or moving a team so that any team would be deeper returns 400 `team_too_deep`.
+- Setting a parent that is the team itself or one of its descendants returns 400 `team_cycle`.
+- Deleting a team with child teams or events returns 409 `team_not_empty`.
+
+## New error codes
+
+| Status | Codes |
+| --- | --- |
+| 400 | `team_too_deep`, `team_cycle` |
+| 409 | `team_not_empty`, `already_member` |
+---
+CLAUDE.md
+DECISIONS.md
+Dockerfile
+HARNESS.md
+KICKOFF.md
+Makefile
+PARALLEL.md
+README.md
+START-HERE.md
+antigravity
+db
+docker-compose.yml
+docs
+eslint.config.js
+gates
+package-lock.json
+package.json
+scripts
+src
+tasks
+tests
+transcripts
+tsconfig.json
+docs/plan:
+PLAN.md
+
+docs/spec:
+SPEC-v1.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md
+
+tasks:
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+testwriter.md
+testwriter.needs.md
+testwritersec.md
+testwritersec.needs.md
+triage.log.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+0242ffd Tenancy suite: owner of both orgs on cross-org paths; roles hold per org
+02416ee Tenancy suite: staff on a missing owner-only sub-resource get 404 (ambiguities.md correction at 12:37)
+46a04d9 Tenancy suite: staff on owner-only sub-resources split per resource; needs: precedence finding and assumptions</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T17-59-03-216Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T17-59-03-216Z" class="timestamp-link"><time datetime="2026-12-05T17:59:03.216Z" data-timestamp="2026-12-05T17:59:03.216Z">2026-12-05T17:59:03.216Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Launching skill: spec-twist</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T17-59-03-215Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T17-59-03-215Z" class="timestamp-link"><time datetime="2026-12-05T17:59:03.215Z" data-timestamp="2026-12-05T17:59:03.215Z">2026-12-05T17:59:03.215Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Base directory for this skill: ~/Developer/projects/gatehouse-wt/lead-twist/.claude/skills/spec-twist</p>
+<h1>Spec twist</h1>
+<p>If the twist changes the data model, the auth model, adds a non-functional requirement (rate limits, tenancy) or renames the API, also follow <a href="big-twists.md">big-twists.md</a> for that kind.</p>
+<ol>
+<li>Commit or stash all work so the tree is clean. Tag the commit <code>pre-twist-&lt;N&gt;</code> and push the tag.</li>
+<li>Intake (<code>SPEC_ROLE=intake</code>), on a branch named <code>twist-intake</code> from main (the name lets <code>land.sh</code> accept <code>docs/spec/</code> changes): save the announcement verbatim as <code>docs/spec/SPEC-v&lt;N&gt;.md</code>, append it to <code>SPEC.md</code> under a dated heading (never change earlier text), bump <code>spec_version</code>. For each affected clause: new requirement gets a new id; changed requirement retires the old id (<code>"status": "superseded", "superseded_by": "C-0xx"</code>) and adds a new one; dropped requirement becomes <code>"status": "removed"</code>. Never edit a clause's text in place. Raise <code>uncovered_at_most</code> by the number of new clauses.</li>
+<li>On the same branch, the intake (or the lead) updates the contract files that hold a changed value (shared schemas, constants, the OpenAPI document, a new migration) and every affected <code>tasks/&lt;lane&gt;.md</code> (Owns, Acceptance). It writes <code>tasks/twist.md</code>: the clauses to turn green, the clauses that must stay green, and the builder lane on one line, <code>Builder lane: &lt;name&gt;</code>. That builder works on <code>lane-&lt;name&gt;</code> under <code>tasks/&lt;name&gt;.md</code>, so <code>tasks/twist.md</code> has no Owns line.</li>
+<li>Run <code>trace_check.py</code>. Its errors are the full work list: retired tags are tests to rewrite, uncovered clauses are tests to write. Set <code>retired_tags_at_most</code> in the ledger to the retired-tag count it reports, so the check passes with a WARNING per stale test, and land the intake on main with <code>scripts/land.sh</code>. Builders now see which failing tests name only retired clauses: those failures are expected, not app bugs.
+   Fallback if the ratchet cannot be used: push the intake as branch <code>twist-intake</code> without landing it, and the testwriter lands it together with the rewritten tests from a local branch <code>twist-intake</code> (not <code>lane-testwriter</code>, whose Owns line would refuse the intake's files).</li>
+<li>Test writer (<code>SPEC_ROLE=testwriter</code>, branch <code>lane-testwriter</code>) rewrites and adds tests, shows them failing against the current app, and lowers <code>retired_tags_at_most</code> and <code>uncovered_at_most</code> with each land, to 0. The trace check sees only tests that name a superseded id, so the testwriter also rechecks every test that passed before the twist for a value the twist changed (a range, a duration, a count), whatever clause it names.</li>
+<li>Before code, a fresh subagent answers in <code>docs/adr/</code> (one ADR): which modules the twist touches, whether it fits the current boundaries, and, if it does not, the boundary change to make first. Change the design, then the code; never bolt on a special case. If this session cannot spawn a subagent, start a new headless session with the same brief and only those files (<code>claude -p "&lt;brief&gt;"</code> in the repo); if that is not possible either, do the pass yourself against this step as a checklist and mark the result "not independent".</li>
+<li>Throw away <code>docs/plan/PLAN.md</code> (KICKOFF step 2 creates it) and regenerate it: failing and untested clauses grouped into vertical slices, ordered by clauses turned green per slice. Builders then run as usual.</li>
+<li>The lead or the testwriter adds a line to <code>docs/SPEC-CHANGES.md</code>: time, what changed, clause ids, ADR, the commit where the new tests went green, and regenerates <code>docs/TRACEABILITY.md</code>. Builders write neither, nor anything in <code>docs/spec/</code>. Run the clean-clone check.</li>
+</ol></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-04-676Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-04-676Z" class="timestamp-link"><time datetime="2026-12-05T17:59:04.676Z" data-timestamp="2026-12-05T17:59:04.676Z">2026-12-05T17:59:04.676Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011TuWE8bHwBYVvkBPTXDZ17">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Read big-twists and PARALLEL</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat .claude/skills/spec-twist/big-twists.md; echo ----; cat PARALLEL.md | head -150</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T17-59-04-738Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T17-59-04-738Z" class="timestamp-link"><time datetime="2026-12-05T17:59:04.738Z" data-timestamp="2026-12-05T17:59:04.738Z">2026-12-05T17:59:04.738Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Big-twist playbook
+
+The rehearsal twists were value changes (a hold time, a maximum). A real twist may move the design. Run the skill&#x27;s steps 1 to 8 as always; this page adds, per kind of twist, the lead&#x27;s first moves and what to re-derive. Identify the kind in the first five minutes from the announcement text; a twist can be two kinds at once (do both rows).
+
+For every kind:
+- Before touching code, write the ADR (skill step 6) naming the boundary that moves. A big twist that is bolted on shows up in the architecture score.
+- Re-derive from the ledger, never from memory: `python3 scripts/trace_check.py` after the intake is the work list. Then grep `tests/conformance/` for every literal the twist changes (a field name, a path, a header, a status code), because the trace check only sees clause tags.
+- Gemini gets the twist too: START-HERE section G3 (`antigravity/room.sh holdout`, then the twist paste). At the next checkpoint run a G2 audit on the twisted app.
+- Questions the twist leaves open go to `docs/spec/ambiguities.md` and to Joey at once, as for intake.
+
+## 1. Data model change (new entity, changed relationship, field split or merged, new required field)
+First moves:
+1. A new migration that moves existing rows (never edit an old migration; the graders may boot from an empty database, but a restart on old volumes must still work, and `gate.sh all` restarts once on its volumes).
+2. Constraints in the database first (FK, unique, check, NOT NULL with a backfill), then the shared types, then the OpenAPI document.
+3. Decide in the ADR what happens to rows created before the twist (default, backfill or reject) and write it as a clause reading.
+Re-derive: every clause that reads or writes the changed entity (create, list, get, filters, sort, pagination, counts), every clause whose error case depends on it (404 vs 409 vs 422), concurrency clauses on it (locks: `FOR NO KEY UPDATE` on parents of new FKs), and load scripts in `gates/load/` that create it.
+
+## 2. Auth model change (new roles, auth added where there was none, token type change, per-user ownership)
+First moves:
+1. One owner module for the credential check, still default deny at the router: every route gets an explicit policy in one table; the public allowlist is re-read line by line.
+2. Ownership moves into the queries (`WHERE owner_id = ...`); grep for every query on an owned table.
+3. A credential with no way to obtain it from a bare boot breaks zero setup: give it a committed default in compose when graders must know it, and log the conflict in `docs/spec/ambiguities.md` (CLAUDE.md, Gates).
+4. Update `gates/auth.sh` and `GATE_FUZZ_ADMIN_HEADER`, and the OpenAPI security schemes (a claim header is a parameter, a credential is a scheme: ADR 0006 pattern from rehearsal B), or fuzz and ZAP stop reaching the routes.
+Re-derive: every route&#x27;s 401/403/404 clauses, cross-user tests (user A cannot read, change or delete B&#x27;s rows, and gets 404 not 403 if the spec says so), the security conformance folder, load scripts&#x27; headers.
+
+## 3. New non-functional requirement (rate limits, multi-tenancy, idempotency, pagination limits, latency or throughput target, audit log)
+First moves:
+1. Name the one place it lives: rate limits in one middleware with its store (Postgres or in-process; say which survives a restart and why in the ADR); tenancy as a column plus a query filter enforced in the data layer, never per route; latency targets as a k6 threshold in `gates/load/` before any tuning.
+2. Make the number a config value with the spec&#x27;s value as the committed default.
+3. A limit the gates trip: k6 and Schemathesis will hit a rate limit. Give the gate tools a documented bypass only if the spec allows one; otherwise lower their rate in `gates/gates.env` and say so in `docs/LOAD.md`.
+Re-derive: a black-box test for the limit itself (at, just over, reset after the window), tests that run fast loops and will now trip the limit (fix the test&#x27;s pacing, not the app), tenant isolation tests across every list and get, load numbers in `docs/LOAD.md`.
+
+## 4. Breaking API rename (paths, field names, status codes, error format, versioning)
+First moves:
+1. Change the contract in one land: OpenAPI document, shared types and the error-format owner module. If the spec keeps the old names alive, route both to one handler; never duplicate handlers.
+2. Builders do a mechanical rename in their lanes after that land; no behaviour change in the same commit (CLAUDE.md: structural or behavioural, never both).
+Re-derive: every conformance test literal (paths, field names, codes: grep, since the trace check cannot see them), the docs that show requests (README walk-through, `docs/DEMO.md`: regenerate from real output), `gates/load/*.js` paths and `gates/gates.env` (`GATE_HEALTH_PATH`, `GATE_OPENAPI`), and the healthcheck in compose.
+----
+# Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-06-069Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-06-069Z" class="timestamp-link"><time datetime="2026-12-05T17:59:06.069Z" data-timestamp="2026-12-05T17:59:06.069Z">2026-12-05T17:59:06.069Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T17-59-07-547Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T17-59-07-547Z" class="timestamp-link"><time datetime="2026-12-05T17:59:07.547Z" data-timestamp="2026-12-05T17:59:07.547Z">2026-12-05T17:59:07.547Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01StxACdEdH4DZwfr1bCio2b">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Rebase onto origin/main, check tags and ledger shape</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git fetch origin &amp;&amp; git rebase origin/main &amp;&amp; git log --oneline -3; git tag -l &#39;pre-twist*&#39;; git ls-remote --tags origin | grep twist; python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;));print({k:v for k,v in d.items() if k!=&#39;clauses&#39;});print(len(d[&#39;clauses&#39;]));print(d[&#39;clauses&#39;][0])&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T17-59-08-065Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T17-59-08-065Z" class="timestamp-link"><time datetime="2026-12-05T17:59:08.065Z" data-timestamp="2026-12-05T17:59:08.065Z">2026-12-05T17:59:08.065Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 144</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

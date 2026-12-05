@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 1</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 1/1</h1>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+        
+<div class="message user" id="msg-2026-12-05T22-50-05-853Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T22-50-05-853Z" class="timestamp-link"><time datetime="2026-12-05T22:50:05.853Z" data-timestamp="2026-12-05T22:50:05.853Z">2026-12-05T22:50:05.853Z</time></a></div><div class="message-content">
+<div class="user-content"><p>You are the test writer (conformance-tests skill), in your worktree (~/Developer/projects/gatehouse-wt/testwriter, branch lane-testwriter). The spec changed (a twist). Follow the spec-twist skill, step 5 (and step 4's fallback when it applies): you write and rewrite the tests before any builder changes code.
+1. git fetch origin. If origin/twist-intake exists and its intake is not on origin/main, use the skill's fallback: git checkout -B twist-intake origin/twist-intake, add your tests on that branch, and land it from there with scripts/land.sh; then git checkout lane-testwriter and rebase onto origin/main. Otherwise rebase lane-testwriter onto origin/main.
+2. Read docs/spec/SPEC-v<N>.md (the newest), docs/spec/clauses.json (new, superseded and removed clauses), the new readings in docs/spec/ambiguities.md, the twist section of docs/spec/contract.md and tasks/twist.md.
+3. Run python3 scripts/trace_check.py: its errors are your work list. Rewrite every test tagged with a superseded clause against its successor, write stated, error and boundary tests for every new clause, and recheck every test that passed before the twist for a value the twist changed (a range, a duration, a count), whatever clause it names. Keep tests that wait for expiry in tests/conformance/expiry/.
+4. Lower retired_tags_at_most and uncovered_at_most in docs/spec/clauses.json with each land, to 0.
+5. Run the suite against a stack for your worktree and show the new tests failing against the current app; record the failing clause ids and counts in tasks/testwriter.needs.md for the lane named on the Builder lane line of tasks/twist.md. Tests for unchanged clauses must still pass.
+6. Land with scripts/land.sh (failing conformance tests do not block a land). Write tasks/testwriter.done.md.
+Never read or edit src/.
+Rules for every session: this is a headless session, so nobody answers questions while it runs. Decide and write down each assumption; a spec ambiguity goes to docs/spec/ambiguities.md if your role may write docs/spec/, otherwise to tasks/testwriter.needs.md, with the reading a literal test author would pick, so Joey can ask the organisers. Never touch Docker containers, images or volumes named elroy-* or reggeee-*, never bind host ports 5432 or 3306, and run a stack only after <code>source scripts/wt-env.sh</code> (it gives you your own compose project and ports). Delete nothing outside your worktree (~/Developer/projects/gatehouse-wt/testwriter). Foreground sleep is blocked: to wait, run a fetch loop in the background (PARALLEL.md, "Waiting"). Keep going until your acceptance criteria hold or you are truly blocked; if blocked, say exactly why in your final message. When you finish, bring your stack down (<code>docker compose down -v</code> after sourcing wt-env.sh) and end with a short report: what landed (commit ids), what is still failing, and every place the harness (CLAUDE.md, PARALLEL.md, KICKOFF.md, tasks, skills, scripts) was wrong, unclear or missing.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-07-229Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-07-229Z" class="timestamp-link"><time datetime="2026-12-05T22:50:07.229Z" data-timestamp="2026-12-05T22:50:07.229Z">2026-12-05T22:50:07.229Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-07-974Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-07-974Z" class="timestamp-link"><time datetime="2026-12-05T22:50:07.974Z" data-timestamp="2026-12-05T22:50:07.974Z">2026-12-05T22:50:07.974Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01M4H5MrjqJbwNAqfjnxJEXq">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat PARALLEL.md &amp;&amp; ls tasks &amp;&amp; cat tasks/testwriter.md 2&gt;/dev/null; git status | head; git log --oneline -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-08-226Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-08-226Z" class="timestamp-link"><time datetime="2026-12-05T22:50:08.226Z" data-timestamp="2026-12-05T22:50:08.226Z">2026-12-05T22:50:08.226Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01RajMxjph7LzjwQMsS15q8Y"><div class="tool-header"><span class="tool-icon">⚙</span> Skill</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;skill&#34;: &#34;spec-twist&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-08-365Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-08-365Z" class="timestamp-link"><time datetime="2026-12-05T22:50:08.365Z" data-timestamp="2026-12-05T22:50:08.365Z">2026-12-05T22:50:08.365Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre># Parallel work rules (include from CLAUDE.md, AGENTS.md and GEMINI.md)
+
+These rules apply to every agent in this repo, whichever tool runs it.
+
+## Shape of the day
+0. **A lead session drains the queue, always.** From fan-out to freeze one lead session reads every `tasks/*.needs.md` and open `docs/audit/` finding on every land and answers each: done, refused with a reason, or made a task. A lane blocked on a lead file says so in its needs file and moves to other work.
+1. **Contract first, one session.** Before any fan-out, a single lead session turns the spec into the contract: API schema, database migrations, shared types, error format, auth model, `docker-compose.yml`, the `make verify` gate, and `tasks/&lt;lane&gt;.md` for every lane. Nothing else runs in parallel until this lands.
+2. **Fan out by ownership.** Each lane owns a disjoint set of paths. Two lanes never own the same file.
+3. **Land small and often.** `scripts/land.sh` is the only way to main. No direct pushes, no force pushes, no merges by hand.
+4. **Spec twist = contract change.** The intake updates the ledger, the contract and the affected `tasks/&lt;lane&gt;.md` and lands them, with `retired_tags_at_most` set so stale tests warn instead of failing; the testwriter rewrites them and lowers it to 0 (`spec-twist` skill). Lanes pick it up on their next land.
+
+## Contract files (lead only)
+The OpenAPI document (served by the app, or `docs/api/openapi.yaml` if the framework cannot), `db/migrations/`, `src/shared/`, `src/app.ts` (error handler, router options), `docker-compose.yml`, `Dockerfile`, `gates/gate.sh`, `gates/schemathesis.toml`, `package.json`, the lockfile, lint and TypeScript config, `Makefile`, `CLAUDE.md`, `PARALLEL.md`, `tasks/`. The lead also owns any file no lane&#x27;s Owns line names.
+A worker that needs one of these changed writes `tasks/&lt;lane&gt;.needs.md` and stubs locally. A new dependency is such a request.
+The lead works in its own worktree on branch `lead`, never in the main checkout, which holds the log and transcripts. It reads every `tasks/*.needs.md` on every land.
+The lead also writes `tasks/testwriter.md` for branch `lane-testwriter`, owning `tests/conformance/**`, `docs/spec/clauses.json`, `docs/spec-disputes/**` and `docs/TRACEABILITY.md`. The testwriter reads `docs/spec-disputes/` and `tasks/*.needs.md` on every fetch.
+`scripts/land.sh` enforces ownership: a branch named `lane-&lt;name&gt;` may only change the paths on the Owns line of `tasks/&lt;name&gt;.md` (exit 5 otherwise). Whatever tool runs it, a branch changes `tests/conformance/` only if its name contains intake, testwriter, contract or twist, and `docs/spec/` only if its name contains one of those or lead (exit 5). Every lane also owns `tasks/&lt;name&gt;.needs.md`, `tasks/&lt;name&gt;.done.md`, its decision records `docs/adr/NNNN-&lt;name&gt;-*.md` and its disputes file.
+
+## Disputes and decisions
+- A lane that thinks a conformance test is wrong writes the clause id, the test title and the spec quote to `docs/spec-disputes/&lt;lane&gt;.md`. The testwriter answers under each entry and marks it resolved or rejected.
+- A lane writes its decision records as `docs/adr/NNNN-&lt;lane&gt;-&lt;slug&gt;.md`, numbered from a range the lead gives on an `ADR:` line in `tasks/&lt;lane&gt;.md` (for example `0100-0199`), so numbers never collide. The lead keeps the index `docs/adr/README.md`, one table per lane.
+
+## Contract changes
+- When a shared type or schema changes, the lead edits only the lines the change forces in lane code and names each one (file and line) in the affected `tasks/&lt;lane&gt;.md`, so the lane is not surprised on its next rebase.
+- Test data comes from shared builders in `src/shared/` (one function per entity with defaults), never from objects written out in each test, so a type change is fixed in one place.
+
+## Hot files
+Files every lane wants to touch (route registry, DI container, config, index/barrel files) cause most conflicts. Make them append-only or auto-discovered (one file per route in a directory that is globbed), so lanes add files instead of editing a shared one.
+
+## Task file format (`tasks/&lt;lane&gt;.md`)
+- Goal, in one sentence
+- Owns: path globs this lane may edit
+- Reads: contract sections it depends on
+- Acceptance: the tests that must pass
+- Out of scope
+- Notes: constraints the lane must keep (an invariant, a limit, a seam it must call). Never name a library or dictate an implementation; the lane picks those, and a needed dependency goes through `tasks/&lt;lane&gt;.needs.md`.
+
+## The gate
+`make verify` must stay fast enough that main does not move while it runs. `scripts/land.sh` takes a lock in the git common dir, so lands on one machine run one at a time, and it rebases and gates in a throwaway worktree, so your tree is untouched until the push. Exit 2 is a real conflict; exit 6 is a dirty tree. It runs lint, type check and the fast tests. The slow suites (full integration, load, security scan) run on main in their own lane, and that lane files failures as new tasks.
+
+## Local stacks
+In a worktree, `source scripts/wt-env.sh` before starting a stack, so stacks do not collide on ports or project names. Wait only on long-running services (`docker compose up -d --wait db app`) and run one-shot jobs with `docker compose run --rm --build &lt;job&gt;`. Never `--wait` on a one-shot such as migrate: `--wait` fails when it exits, even with 0, unless another service depends on it. It claims a free app port per worktree, exports `CONFORMANCE_BASE_URL` and the worktree&#x27;s `GATE_PORT`, and writes them to `.wt-env`, which the Makefile includes, so make targets keep them in a new shell. A database port is published only by an optional `docker-compose.dev.yml`, on 127.0.0.1, which the judges&#x27; bare `docker compose up` never loads.
+
+## Waiting
+Foreground `sleep` is blocked for headless agents. To wait for main, run a fetch loop in the background (`until git fetch -q origin main &amp;&amp; &lt;condition&gt;; do sleep 60; done`) and carry on with other work.
+door.done.md
+door.md
+door.needs.md
+events.done.md
+events.md
+events.needs.md
+gates.done.md
+gates.md
+gates.needs.md
+identity.done.md
+identity.md
+identity.needs.md
+lead-security.needs.md
+logsafety.done.md
+logsafety.md
+logsafety.needs.md
+money.done.md
+money.md
+money.needs.md
+orders.done.md
+orders.md
+orders.needs.md
+promos.done.md
+promos.md
+promos.needs.md
+seats.done.md
+seats.md
+seats.needs.md
+testwriter.done.md
+testwriter.md
+testwriter.needs.md
+testwriteredge.md
+testwriteredge.needs.md
+testwritersec.done.md
+testwritersec.md
+testwritersec.needs.md
+transfers.done.md
+transfers.md
+transfers.needs.md
+triage.log.md
+twist.md
+webhooks.done.md
+webhooks.md
+webhooks.needs.md
+# Lane: testwriter
+
+- Goal: black-box conformance tests for every active clause in docs/spec/clauses.json, written from docs/spec/ only.
+- Owns: `tests/conformance/` `docs/spec/clauses.json` `docs/spec-disputes/` `docs/TRACEABILITY.md`
+- Reads: docs/spec/ (SPEC.md, clauses.json, contract.md, ambiguities.md); to run the suite only: Makefile, docker-compose.yml, package.json, tsconfig.json, eslint.config.js. Never src/, db/ or builder task files.
+- Acceptance: every active clause has stated, error and boundary tests; tests/conformance/load/ and tests/conformance/security/ exist; `uncovered_at_most` is 0; `make verify` green.
+- Out of scope: app code, builder lanes&#x27; unit tests.
+- Notes:
+  - Runner: `node:test` with `node:assert` and global `fetch`, TypeScript run directly by Node (import with `.ts` extensions; no enums or parameter properties). `npm run test:conformance` (everything) and `npm run test:conformance:fast` (skips tests/conformance/expiry/) write test-results/junit.xml; `make conformance` runs it against the worktree stack. Shared helpers live under tests/conformance/ (e.g. a client that registers users and orgs) and are linted and type-checked by `make verify`.
+  - Base URL: `CONFORMANCE_BASE_URL`, then `BASE_URL`, then `http://localhost:8080`.
+  - Expiry tests need a short hold: run them against a stack started with `ORDER_HOLD_SECONDS` and `WEBHOOK_RETRY_BASE_SECONDS` set small (compose reads both from the environment); they skip with a clear message when the hold is the 600 s default.
+  - Webhook tests start a receiver on the host and register it as `http://host.docker.internal:&lt;port&gt;/...` against a stack started with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`; the app container maps that name to the host.
+  - Every test creates its own users, orgs and events (unique emails and slugs) and passes in any order and in parallel.
+- ADR: 0450-0499
+
+## Follow-up T1 (lead, 12:37): C-143 on a webhook that exists
+- docs/spec-disputes/triage.md is right. In `tests/conformance/lib/routes.ts`, `tenant()` keeps the placeholder webhook id when `WEBHOOK_ALLOWED_HOSTS` is empty, so &quot;staff get 403 forbidden on every owner-only route&quot; sends staff to a webhook that does not exist and expects 403. By SPEC.md&#x27;s order (401, 404, 403, 400, 409) that request is a 404, as C-052 and &quot;C-132 staff managing webhooks get 403&quot; already assert. Have `tenant()` always create a real webhook: the allowed host when one is set, otherwise a made-up unresolvable public-looking host such as `https://hooks.gatehouse-test.example/x` (ambiguities.md: registration accepts a host that does not resolve). Staff on that real webhook get 403. Bundle with the C-530 dispute.
+
+## Twist 1 (Addendum A, teams): spec-twist step 5
+- Rewrite the 59 retired tags (`python3 scripts/trace_check.py` lists them) against their successors C-668 to C-683, and write tests for the 112 new clauses (C-572 to C-683), lowering `retired_tags_at_most` and `uncovered_at_most` with each land. tasks/twist.md &quot;Tests the lead asks for&quot; is the list of matrices, races and boundaries to cover. Record the failing clause ids for lane events in `tasks/testwriter.needs.md`.
+
+## Follow-up T2 (triage, 13:50): moving a cancelled event off its team (C-663, C-259)
+- Your needs file says B7 cannot be satisfied for a cancelled event. docs/spec/ambiguities.md &quot;Decided without asking&quot; settles it: a PATCH whose only field is `team_id` is a move and is allowed on a cancelled event, under the same move rules; any other field, or an empty body, on a cancelled event is still 409 `event_cancelled`. Add tests: an owner moves a cancelled event to another team or to `null` (200, `team_id` changed); a PATCH with `team_id` plus `title` on a cancelled event is 409; then the emptied team deletes with 204.
+- Still open (lead, 15:50): no test on main covers this yet. Amended reading (docs/spec/ambiguities.md): only a `team_id` that changes the team counts as a move; a cancelled event PATCHed with its current `team_id` alone is 409 `event_cancelled`. Test that case too.
+
+## Twist 2 (Addendum B): spec-twist step 5
+- 191 new clauses C-684 to C-874 (`uncovered_at_most` 191) and 33 retired tags (`retired_tags_at_most` 33; C-380, C-396, C-401, C-419, C-471, C-571 are new this twist, the rest are left from twist 1). Lower both to 0 as you land.
+- Recheck every test that passed before the twist for a value it changed: the ledger summary&#x27;s exact keys, `total_cents` arithmetic, the export column list, waitlist promotion of a price-0 type, refund amounts, the ticket and order object keys if a test compares whole objects.
+- The tests tasks/twist.md asks for, except the tenancy ones (testwritersec).
+
+## Follow-up T3 (lead, 15:28; was labelled T2): suite bugs from the full gate on f085f2f
+- `tests/conformance/security/addendum-b.test.ts`: &quot;every new non-public route returns 401 ...&quot; (C-039, C-040, C-687, C-689, C-692, C-829, C-831) throws `TypeError: Request with GET/HEAD method cannot have body` before reaching the app: send no body on GET and HEAD. The injection-string test (C-556, C-693, C-694, C-720) throws `Cannot read properties of undefined (reading &#x27;every&#x27;)` at line 151: the response it reads has no such list, so assert on the shape the contract gives, and fail with the response in the message.
+- The perf file timed out seeding the spec dataset (C-539) while ten lanes were running; leave its timeout alone, `gates/gate.sh` runs it alone.
+
+## Follow-up T4 (lead, 16:10): order-creation error precedence, organiser answer D5
+- Pierre answered D5 at 4:02 PM: 400s such as `invalid_promo_code` come before any 409, then `sales_closed`, then `promo_code_already_used`, then `promo_code_exhausted`, then `seat_unavailable` or `sold_out`. Write one test per adjacent pair, each setting up both conditions at once and asserting the earlier error wins (for example a closed type with a code the user already used is `sales_closed`; an exhausted code on a sold-out type is `promo_code_exhausted`; a used and exhausted code is `promo_code_already_used`). Tag each test with the clauses of the two error codes it compares (C-720, C-867 and the C-874 aspects), and cite &quot;D5, answered by Pierre 4:02 PM&quot; in the test name. The organiser&#x27;s answer is in docs/spec/ambiguities.md D5, not in the ledger, because SPEC.md has no such sentence.
+On branch lane-testwriter
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+nothing to commit, working tree clean
+36860b8 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+5c1f6b2 Conformance edge: expired holds free units, seats and redemptions together; replay, declined card, cancel and waitlist after expiry
+0b7a8c3 Triage: orders T6 items cap; F1 and transfers T1 done</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-08-392Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-08-392Z" class="timestamp-link"><time datetime="2026-12-05T22:50:08.392Z" data-timestamp="2026-12-05T22:50:08.392Z">2026-12-05T22:50:08.392Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Launching skill: spec-twist</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message user" id="msg-2026-12-05T22-50-08-390Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-12-05T22-50-08-390Z" class="timestamp-link"><time datetime="2026-12-05T22:50:08.390Z" data-timestamp="2026-12-05T22:50:08.390Z">2026-12-05T22:50:08.390Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Base directory for this skill: ~/Developer/projects/gatehouse-wt/testwriter/.claude/skills/spec-twist</p>
+<h1>Spec twist</h1>
+<p>If the twist changes the data model, the auth model, adds a non-functional requirement (rate limits, tenancy) or renames the API, also follow <a href="big-twists.md">big-twists.md</a> for that kind.</p>
+<ol>
+<li>Commit or stash all work so the tree is clean. Tag the commit <code>pre-twist-&lt;N&gt;</code> and push the tag.</li>
+<li>Intake (<code>SPEC_ROLE=intake</code>), on a branch named <code>twist-intake</code> from main (the name lets <code>land.sh</code> accept <code>docs/spec/</code> changes): save the announcement verbatim as <code>docs/spec/SPEC-v&lt;N&gt;.md</code>, append it to <code>SPEC.md</code> under a dated heading (never change earlier text), bump <code>spec_version</code>. For each affected clause: new requirement gets a new id; changed requirement retires the old id (<code>"status": "superseded", "superseded_by": "C-0xx"</code>) and adds a new one; dropped requirement becomes <code>"status": "removed"</code>. Never edit a clause's text in place. Raise <code>uncovered_at_most</code> by the number of new clauses.</li>
+<li>On the same branch, the intake (or the lead) updates the contract files that hold a changed value (shared schemas, constants, the OpenAPI document, a new migration) and every affected <code>tasks/&lt;lane&gt;.md</code> (Owns, Acceptance). It writes <code>tasks/twist.md</code>: the clauses to turn green, the clauses that must stay green, and the builder lane on one line, <code>Builder lane: &lt;name&gt;</code>. That builder works on <code>lane-&lt;name&gt;</code> under <code>tasks/&lt;name&gt;.md</code>, so <code>tasks/twist.md</code> has no Owns line.</li>
+<li>Run <code>trace_check.py</code>. Its errors are the full work list: retired tags are tests to rewrite, uncovered clauses are tests to write. Set <code>retired_tags_at_most</code> in the ledger to the retired-tag count it reports, so the check passes with a WARNING per stale test, and land the intake on main with <code>scripts/land.sh</code>. Builders now see which failing tests name only retired clauses: those failures are expected, not app bugs.
+   Fallback if the ratchet cannot be used: push the intake as branch <code>twist-intake</code> without landing it, and the testwriter lands it together with the rewritten tests from a local branch <code>twist-intake</code> (not <code>lane-testwriter</code>, whose Owns line would refuse the intake's files).</li>
+<li>Test writer (<code>SPEC_ROLE=testwriter</code>, branch <code>lane-testwriter</code>) rewrites and adds tests, shows them failing against the current app, and lowers <code>retired_tags_at_most</code> and <code>uncovered_at_most</code> with each land, to 0. The trace check sees only tests that name a superseded id, so the testwriter also rechecks every test that passed before the twist for a value the twist changed (a range, a duration, a count), whatever clause it names.</li>
+<li>Before code, a fresh subagent answers in <code>docs/adr/</code> (one ADR): which modules the twist touches, whether it fits the current boundaries, and, if it does not, the boundary change to make first. Change the design, then the code; never bolt on a special case. If this session cannot spawn a subagent, start a new headless session with the same brief and only those files (<code>claude -p "&lt;brief&gt;"</code> in the repo); if that is not possible either, do the pass yourself against this step as a checklist and mark the result "not independent".</li>
+<li>Throw away <code>docs/plan/PLAN.md</code> (KICKOFF step 2 creates it) and regenerate it: failing and untested clauses grouped into vertical slices, ordered by clauses turned green per slice. Builders then run as usual.</li>
+<li>The lead or the testwriter adds a line to <code>docs/SPEC-CHANGES.md</code>: time, what changed, clause ids, ADR, the commit where the new tests went green, and regenerates <code>docs/TRACEABILITY.md</code>. Builders write neither, nor anything in <code>docs/spec/</code>. Run the clean-clone check.</li>
+</ol></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-10-069Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-10-069Z" class="timestamp-link"><time datetime="2026-12-05T22:50:10.069Z" data-timestamp="2026-12-05T22:50:10.069Z">2026-12-05T22:50:10.069Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01GDnvzhK8gu4knTeLK7NJ2U">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git fetch origin 2&gt;&amp;1 | tail -3; git branch -r | head -30; git log --oneline origin/main -8; git log --oneline origin/twist-intake -5 2&gt;/dev/null; ls docs/spec/</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-10-555Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-10-555Z" class="timestamp-link"><time datetime="2026-12-05T22:50:10.555Z" data-timestamp="2026-12-05T22:50:10.555Z">2026-12-05T22:50:10.555Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>  origin/HEAD -&gt; origin/main
+  origin/main
+36860b8 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+5c1f6b2 Conformance edge: expired holds free units, seats and redemptions together; replay, declined card, cancel and waitlist after expiry
+0b7a8c3 Triage: orders T6 items cap; F1 and transfers T1 done
+c1b12d0 Money: done file, full conformance run for follow-up T4
+cdeb606 Money: done file for follow-up T4 (C-402)
+382bce3 testwritersec done: follow-up T2 edge sweep
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-11-809Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-11-809Z" class="timestamp-link"><time datetime="2026-12-05T22:50:11.809Z" data-timestamp="2026-12-05T22:50:11.809Z">2026-12-05T22:50:11.809Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-13-014Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-13-014Z" class="timestamp-link"><time datetime="2026-12-05T22:50:13.014Z" data-timestamp="2026-12-05T22:50:13.014Z">2026-12-05T22:50:13.014Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01VrdHVdmvJ47pxkLsc7FFvp">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 scripts/trace_check.py 2&gt;&amp;1 | tail -30; python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;));print({k:v for k,v in d.items() if k!=&#39;clauses&#39;})&#34;; cat tasks/testwriter.done.md | head -60; cat tasks/twist.md | head -80</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-13-288Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-13-288Z" class="timestamp-link"><time datetime="2026-12-05T22:50:13.288Z" data-timestamp="2026-12-05T22:50:13.288Z">2026-12-05T22:50:13.288Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>clauses active=852 tested=852 passing=n/a failing=0
+{&#x27;spec_version&#x27;: 3, &#x27;uncovered_at_most&#x27;: 0, &#x27;retired_tags_at_most&#x27;: 0}
+# testwriter: done (twist 2, Addendum B)
+
+Acceptance for spec-twist step 5 holds on lane-testwriter, rebased onto main at 243eeb5:
+- `python3 scripts/trace_check.py`: 852 of 852 active clauses tested; `uncovered_at_most` 0 and `retired_tags_at_most` 0 in `docs/spec/clauses.json` (191 and 33 at intake).
+- New tests for every clause C-684 to C-874 (promo codes, fees and tax, seats, transfers, the webhook type and error codes), with `load/` races and `expiry/` waits, and `security/addendum-b.test.ts` for the new routes and fields.
+- Superseded tags rewritten: the twist-1 role cells in `tests/conformance/tenancy/` (C-117 to C-497 to C-668 to C-683) and the twist-2 money and export tags (C-380, C-396, C-401, C-419, C-471, C-571 to C-776, C-778, C-781, C-764, C-765, C-827). Exact three-key summary comparisons and the export column list were rechecked against v3.
+- Full run against main with the Addendum B contract: 1012 passed, 146 failed, 3 skipped. Every failing test names an Addendum B clause; every v1 and v2 test passes. Failing clause ids and counts per area are in `tasks/testwriter.needs.md`, &quot;Twist 2 run&quot;, for lane orders and the other Addendum B lanes.
+- Readings the new tests assume are in `tasks/testwriter.needs.md`, &quot;Twist 2&quot;.
+- Not done here: the caller x route code-visibility matrix and the promo-route Addendum A matrix belong to testwritersec (`tasks/testwritersec.md`, &quot;Twist 2&quot;); this suite has only the basics.
+
+## Follow-up T3 (lead, 15:28; was labelled T2) and the open disputes: done
+- `security/addendum-b.test.ts`: no body on GET or HEAD in the 401 tests; the injection test reads `items`, requires 200 and a list, and prints the response on failure. Disputes `promos.md` (1, 2) and `orders.md` (1) answered and resolved; `money.md` C-396/C-778 remainder routed to testwritersec (its folder).
+- Hold-sensitive load races fixed (C-406, C-407, C-408 hold the unit with a paid order; C-286 and C-420 skip under a hold below 60 s).
+- Rerun on main at c829b2d: every Addendum B clause passes; the remaining failures and their causes are in `tasks/testwriter.needs.md`, &quot;Twist 2 rerun&quot;.
+- `python3 scripts/trace_check.py`: 852 of 852 active clauses tested; `uncovered_at_most` 0, `retired_tags_at_most` 0.
+- Perf file timeout (C-539) left alone, as the lead asked.
+
+## Follow-up T4 (lead, 16:10): D5 order-creation precedence: done
+- `tests/conformance/promo-precedence.test.ts`, one test per adjacent pair, each with both conditions at once and named &quot;(D5, answered by Pierre 4:02 PM)&quot;: unknown code on a closed type is 400 `invalid_promo_code`; a used code on a closed type is `sales_closed`; a used and exhausted code is `promo_code_already_used`; an exhausted code on a sold-out type is `promo_code_exhausted`; an exhausted code on a sold seat is `promo_code_exhausted`. Each test first shows the losing error on its own, so a swapped order fails it.
+- 5 of 5 pass on main at d5227f1: the app already follows D5, so lane orders has nothing to do. `event_cancelled` is not paired: Pierre&#x27;s answer does not place it.
+
+## Follow-up T2 (triage 13:50, amended by the lead 15:50): moving a cancelled event: done
+- `teams.test.ts`, &quot;teams: delete&quot;, landed in 0702290: an owner moves a cancelled event to another team and then to no team (200, `team_id` changed, still `cancelled`), and each emptied team then deletes with 204; `team_id` with `title`, `title` alone and `{}` on a cancelled event are 409 `event_cancelled` and change nothing; the current `team_id` alone (a team, and `null` on an event with no team) is 409 `event_cancelled`; moving a cancelled event keeps the move rules (a lead of only one team, a lead moving to no team, staff in no team and a team member get 403; a lead of both teams moves it).
+- 5 of 5 pass on main at 227adbc, so no builder lane has work from them.
+- Full run on main at 227adbc: 1373 of 1382 passed. The one app failure is C-092 in testwriteredge&#x27;s pagination edge test. The rest come from my run (retry base not passed to the suite) or from host load (latency, passes alone). Details are in `tasks/testwriter.needs.md`, &quot;Run on main at 227adbc&quot;.
+- `docs/TRACEABILITY.md` regenerated for spec v3 (it was still v2): 852 of 852 active clauses tested; `uncovered_at_most` and `retired_tags_at_most` stay 0.
+- No twist-intake branch exists and spec v3 is still the newest, so spec-twist step 5 had nothing new; the twist 2 work is in the sections above.
+# Twist 2: Addendum B, promo codes, fees and tax, reserved seats, transfers (spec v3, received 1:58 PM ET)
+
+Spec text: `docs/spec/SPEC-v3.md` (appended to `docs/spec/SPEC.md`). Contract: `docs/spec/contract.md`, &quot;Twist 2&quot;. Readings: `docs/spec/ambiguities.md`, &quot;Addendum B&quot; (D1 to D8 go to the organisers). Kinds: data model change, plus a tenancy change (who may see a ticket code). Tag `pre-twist-2`. Twist 1 (Addendum A, teams) is done; its task file is in git history before this change.
+
+Builder lane: orders
+
+Other builder lanes for this twist, all running at once after the lead&#x27;s contract land (commit subject starts &quot;Contract: Addendum B&quot;):
+- promos: `tasks/promos.md` (new module `src/modules/promos/`)
+- seats: `tasks/seats.md` (new module `src/modules/seats/`)
+- transfers: `tasks/transfers.md` (new module `src/modules/transfers/`)
+- money: `tasks/money.md`, &quot;Twist 2&quot; (fees and tax in refunds, event cancel and the ledger)
+- events: `tasks/events.md`, &quot;Twist 2&quot; (`fee_cents`, `tax_rate_bps`, seated ticket types)
+- door: `tasks/door.md`, &quot;Twist 2&quot; (seat in check-in, attendees and export; seated CSV rows)
+- gates: `tasks/gates.md`, &quot;Twist 2&quot; (race scripts: promo, seats, transfer, ledger)
+- testwriter and testwritersec: `tasks/testwriter.md` and `tasks/testwritersec.md`, &quot;Twist 2&quot;
+
+## Split of the work
+- Lead, contract land: `db/migrations/003_addendum_b.sql`; the eight new codes in `src/shared/errors.ts`; `ticket.transferred` in `src/shared/types.ts` and the delivery type CHECK; every new field in `src/shared/serialize.ts` (promo code, seat, order money, ticket money, seat, transfer count, ledger summary type); the pure pricing function in `src/shared/pricing.ts` with unit tests; ADR 0006 (money and the ledger identity); the seam files `src/modules/seats/hold.ts` and `src/modules/promos/redeem.ts` with fixed signatures; the order inserts in `orders/create.ts` and `orders/inventory.ts` moved to the new money columns (the forced lines only).
+- Lane orders (main builder): the order body (`promo_code`, seated lines), pricing on creation through `src/shared/pricing.ts`, the promo and seat seams in creation, payment, expiry, cancel and the waitlist, the idempotency hash, the free branch on `total_cents == 0`, and holder-only codes in order reads.
+- The other lanes fill their own modules and call sites as listed above. A lane that needs a change outside its Owns line writes `tasks/&lt;lane&gt;.needs.md`.
+
+## Clauses to turn green
+- Promo codes: C-684 to C-743 (lanes promos and orders).
+- Fees and tax: C-744 to C-781, including C-764, C-765, C-776, C-778, C-781 (lanes orders, money, events).
+- Reserved seats: C-782 to C-827, including C-827 (lanes seats, orders, events, door).
+- Transfers: C-828 to C-865 (lanes transfers, orders for C-856 to C-858).
+- New webhook type and error codes: C-866 to C-874.
+
+## Clauses that must stay green
+- Every other active clause. The ones this twist touches most: order creation, idempotency, payment, expiry and cancel (C-287 to C-358), no oversell and the concurrency clauses, tickets and `GET /api/me/tickets` (C-302 to C-304, C-359 to C-363), refunds (C-377 to C-391, C-559 to C-564), the ledger (C-392, C-394, C-397 to C-400, C-402) and its lead scope (C-649, C-650, C-679), event cancel (C-277 to C-279), the waitlist (C-405 to C-418), check-in (C-424 to C-426, C-447, C-448), attendees and CSV (C-427 to C-471), webhooks (C-498 to C-520), the Addendum A teams policy on every org route, and the whole `tests/conformance/tenancy/` suite.
+- With every new field at its default (fee 0, tax 0, no code, unseated, never transferred) every v1 and v2 response is unchanged except for the added fields. Tests that name only a superseded id warn on purpose until the test writer rewrites them (`retired_tags_at_most` = 33 at intake).
+
+## Tests the lead asks for (test writers)
+- Tenancy (testwritersec, top risk): after a transfer, the new code appears only to the new holder (`GET /api/tickets/{id}`, `GET /api/me/tickets`, their order views if they are also a buyer) and to org owners and staff through check-in; never to the buyer (order detail, my orders), the previous holder, the transfer response, another org&#x27;s staff, a staff member in a team that does not cover the event, attendee lists, CSV or webhooks. Email case variants on both sides. Promo routes through the Addendum A matrix.
+- Races: transfer vs check-in with the old code, transfer vs refund, transfer vs transfer; N users with one code of `max_redemptions` k (exactly k orders); one user firing the same code N times with different keys (exactly one); overlapping seat requests (each seat sold once, no 500); concurrent buy and refund with fees and tax (ledger identity).
+- Money: tax half-up at the .5 boundary, percent floor, amount capped at price, fee not discounted, price 0 with a fee is pending, total 0 by promo is paid, refund keeps fees, event cancel returns fees, `fees_cents` and `tax_cents` in the summary after each.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-14-726Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-14-726Z" class="timestamp-link"><time datetime="2026-12-05T22:50:14.726Z" data-timestamp="2026-12-05T22:50:14.726Z">2026-12-05T22:50:14.726Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-16-279Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-16-279Z" class="timestamp-link"><time datetime="2026-12-05T22:50:16.279Z" data-timestamp="2026-12-05T22:50:16.279Z">2026-12-05T22:50:16.279Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_019E79SuqpgH8uibcHYCZ7nF">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git log --oneline -8 -- docs/spec/ ; git log --oneline -5 -- tasks/testwriter.md tasks/twist.md; git log --oneline -3 --author=&#34;&#34; -- tests/conformance/ ; ls docs/spec-disputes/; git log -1 --format=&#39;%h %s %cd&#39; -- tasks/testwriter.done.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-16-442Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-16-442Z" class="timestamp-link"><time datetime="2026-12-05T22:50:16.442Z" data-timestamp="2026-12-05T22:50:16.442Z">2026-12-05T22:50:16.442Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>352e917 Ambiguities: team member DELETE checks its body after every access rule
+bce6b85 Ambiguities: Addendum B&#x27;s &#x27;owners and staff may see the new code&#x27; read as a limit; org order views keep codes out
+c6e0f6f Ambiguities: Pierre&#x27;s 4:02 PM answers confirm D1 to D8 as built
+3106d18 Ambiguities: credit each organiser answer to Pierre by name
+d439d59 Ambiguities: only a team_id that changes the team is a move on a cancelled event
+f085f2f Plan and contract: Twist 2 slices and the promo and seat lock order
+4ae8ab0 Ledger: uncovered 191 to 0, retired tags 9 to 0 (Addendum B tests)
+3592975 Ambiguities: removing a user who is not in the team is 404 before the manage 403 (C-052)
+793e542 Testwriter tasks: T4, order-creation error precedence from Pierre&#x27;s D5 answer
+f759ddc Testwriter tasks: T2 on cancelled-event moves is still open, with the amended reading; the 15:28 follow-up is T3
+c829b2d Lead: test writer follow-ups from the full gate (GET with a body, undefined list, v1 ledger summary keys)
+bde8b23 Intake: Addendum B (spec v3), promo codes, fees and tax, reserved seats, transfers
+53140a6 Triage pass 11: testwriter run on 8047fc0 routed; stale lead actions ticked
+36860b8 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+money.md
+orders.md
+promos.md
+transfers.md
+triage.md
+webhooks.md
+91e073f testwriter needs and done: follow-up T2 tests, run on main at 227adbc, C-092 app finding, suite env request Sat Dec 5 16:55:44 2026 -0500</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-18-072Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-18-072Z" class="timestamp-link"><time datetime="2026-12-05T22:50:18.072Z" data-timestamp="2026-12-05T22:50:18.072Z">2026-12-05T22:50:18.072Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-19-552Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-19-552Z" class="timestamp-link"><time datetime="2026-12-05T22:50:19.552Z" data-timestamp="2026-12-05T22:50:19.552Z">2026-12-05T22:50:19.552Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NSV1jH9VQ1JYdB2ND7SoXb">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git log -12 --format=&#39;%h %cd %s&#39; --date=format:%H:%M origin/main; for c in 352e917 bce6b85 c6e0f6f; do git log -1 --format=&#39;%h %cd&#39; --date=format:%H:%M $c; done; grep -n -i &#34;open\|unresolved\|status&#34; docs/spec-disputes/*.md | grep -v -i &#34;resolved\b&#34; | head -30</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-19-975Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-19-975Z" class="timestamp-link"><time datetime="2026-12-05T22:50:19.975Z" data-timestamp="2026-12-05T22:50:19.975Z">2026-12-05T22:50:19.975Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>36860b8 17:01 Conformance edge: unknown routes, content types, deep JSON, order lines beyond 100 (F2), 150-ticket refunds and 150-seat orders
+d60212a 17:01 Conformance edge: pay, cancel and waitlist promotion racing the expiry deadline
+d3b30a0 17:01 Conformance edge: seats and transfers, southern and half-hour time zones, printable and case-distinct keys, promo releases on event cancel, waitlist rejoin, 120 ticket types, CSV email case
+5c1f6b2 17:01 Conformance edge: expired holds free units, seats and redemptions together; replay, declined card, cancel and waitlist after expiry
+0b7a8c3 16:59 Triage: orders T6 items cap; F1 and transfers T1 done
+c1b12d0 16:58 Money: done file, full conformance run for follow-up T4
+cdeb606 16:58 Money: done file for follow-up T4 (C-402)
+382bce3 16:57 testwritersec done: follow-up T2 edge sweep
+345e5e6 16:57 Tenancy: the org&#x27;s own staff naming another org&#x27;s ids under their org&#x27;s path get the unknown-id 404 on every nested route, never 403 (follow-up T2); needs: assumptions A8 to A11
+91e073f 16:55 testwriter needs and done: follow-up T2 tests, run on main at 227adbc, C-092 app finding, suite env request
+ff68dc0 16:55 Traceability: regenerated for spec v3 from the run on main at 227adbc (852 of 852 tested, C-092 failing)
+30b88ad 16:55 Conformance: moving a cancelled event off its team (follow-up T2): owner moves to a team and to none, emptied teams delete, team_id with another field or unchanged is 409 event_cancelled, same move rules for leads (C-259, C-643 to C-647, C-663)
+352e917 16:32
+bce6b85 16:27
+c6e0f6f 16:03
+docs/spec-disputes/money.md:5:- File: `tests/conformance/runtime.test.ts`, describe &quot;error format and statuses&quot;, test &quot;C-052 404 comes before 403&quot;. It sends `POST /api/orgs/{orgId}/events/{GHOST}/cancel` as staff of the org and expects 404 `not_found`.
+docs/spec-disputes/webhooks.md:8:- Asked: rewrite the test to the recorded reading (an unresolvable `.invalid` host is 201 at registration, and its delivery attempts fail with `status_code` null), or drop it. The other registration-time rejections in that file (`localtest.me`, `*.nip.io`, `metadata.google.internal`) still pass with or without outbound DNS (ADR 0351).</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-21-667Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-21-667Z" class="timestamp-link"><time datetime="2026-12-05T22:50:21.667Z" data-timestamp="2026-12-05T22:50:21.667Z">2026-12-05T22:50:21.667Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-21-669Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-21-669Z" class="timestamp-link"><time datetime="2026-12-05T22:50:21.669Z" data-timestamp="2026-12-05T22:50:21.669Z">2026-12-05T22:50:21.669Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-22-463Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-22-463Z" class="timestamp-link"><time datetime="2026-12-05T22:50:22.463Z" data-timestamp="2026-12-05T22:50:22.463Z">2026-12-05T22:50:22.463Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01EWmDzCQPDMVzkc9C7Tb8dX">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">for f in docs/spec-disputes/*.md; do echo &#34;=== $f&#34;; grep -n -i -E &#34;^#|resolved|rejected|answer&#34; $f | tail -12; done</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-22-630Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-22-630Z" class="timestamp-link"><time datetime="2026-12-05T22:50:22.630Z" data-timestamp="2026-12-05T22:50:22.630Z">2026-12-05T22:50:22.630Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>=== docs/spec-disputes/money.md
+1:# money lane: disputes
+3:## C-052: &quot;404 comes before 403&quot;
+9:- **Resolved (12:35, triage pass 7).** The lead withdrew the role-before-existence reading; `tasks/money.md` Follow-up T2 restores 404 before 403. T1 was reverted on main in `8d4e61e`, and C-052 passes again. No test change needed.
+13:## C-396 / C-778: tests pin the v1 three-field ledger summary
+=== docs/spec-disputes/orders.md
+1:# Orders lane: conformance test disputes
+3:## 1. `security/addendum-b.test.ts` &quot;C-556 C-693 C-694 C-720 injection strings as a promo code ...&quot; reads the promo list as `data`
+6:**Resolved (testwriter).** Same fix as `docs/spec-disputes/promos.md` item 2: the test reads `list.body.items`, requires 200 and a list, and checks that no injection string became a code. Passes on main at c829b2d.
+=== docs/spec-disputes/promos.md
+1:# Disputes from lane promos
+3:## 1. C-039, C-040 (C-687, C-689, C-692): the 401 tests send a body on GET
+9:## 2. C-556 C-693 C-694 C-720: the injection test reads `data` from a paginated list
+11:- Failure: `TypeError: Cannot read properties of undefined (reading &#x27;every&#x27;)` at `list.body.data.every(...)`; every assertion on the app&#x27;s answers before it passed (400 `validation_error` at creation, 400 `invalid_promo_code` on the order).
+15:**Resolved (testwriter, both items).** Settled against SPEC.md: the promo list route takes no body, and every list is `{&quot;items&quot;: [...], &quot;next_cursor&quot;: ...}`. `bodyFor()` in `security/addendum-b.test.ts` now returns no body for GET and HEAD, so the 401 tests reach the app. The injection test now reads `items` from `GET .../promo-codes?limit=100`, requires 200 and a list, expects exactly the fixture&#x27;s one code, and puts the response in every failure message. Both tests pass on a stack built from main at c829b2d.
+=== docs/spec-disputes/transfers.md
+1:# Disputes from lane transfers
+3:## 1. C-829, C-831 (also C-039, C-040, C-687, C-689, C-692): the 401 tests throw in the client before any request
+10:- Checked by hand on the running stack: `POST /api/tickets/{id}/transfer` and `GET /api/tickets/{id}` answer 401 `unauthenticated` with no token, `Bearer forged`, `Basic abc`, a bare `Bearer` and `token`, on unknown ids.
+=== docs/spec-disputes/triage.md
+1:# Disputes routed by triage
+3:## C-143 in `security/routes.test.ts` contradicts C-052 when no allowed host is set
+7:- Since the 12:11 organiser answer, registration accepts a host that does not resolve (ambiguities.md). Asked: have `tenant()` always create a real webhook, using the allowed host when there is one and otherwise a made-up unresolvable host such as `https://hooks.gatehouse-test.example/x` (not a name that marks itself internal), so the staff 403 is tested on a webhook that exists.
+9:**Resolved (testwriter).** `tenant()` now always creates a real webhook: on the allowed host when one is set, otherwise on `https://hooks.gatehouse-test.example/x`, which registers with 201 under the 12:11 reading. It fails loudly if registration does not return 201. The staff 403 in `security/routes.test.ts` now always hits a webhook that exists. With the role-first reading withdrawn, `docs/spec/ambiguities.md` (&quot;Owner-only routes on a sub-resource&quot;) now records the literal order: membership 404, then the target&#x27;s existence 404, then the role 403. `orgs-members.test.ts` &quot;C-132 staff managing webhooks get 403&quot; keeps 404 for an id that does not exist. `runtime.test.ts` &quot;C-052 C-143 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does&quot; covers event cancel, refunds, webhook delete and deliveries, and member PATCH and DELETE.
+11:## C-039 / C-040: the Addendum B 401 tests send a JSON body on `GET .../promo-codes`
+=== docs/spec-disputes/webhooks.md
+1:# webhooks lane: disputes
+3:## C-530: &quot;a host that does not resolve is rejected with 400 at registration&quot;
+5:- File: `tests/conformance/webhook-urls.test.ts`, describe &quot;webhook URL rules at registration&quot;, test &quot;C-530 a host that does not resolve is rejected with 400 at registration&quot; (registers `http://does-not-exist.invalid/hook` and `https://no-such-host-gatehouse.invalid:8443/x`, expects 400).
+6:- Spec quote (SPEC.md, Webhooks, URL rules): &quot;URLs whose host resolves to any loopback, private, link-local or cloud metadata address are rejected with 400, both when registering and at delivery time.&quot; The spec is silent on a host that resolves to nothing.
+7:- The test predates the organiser answer recorded in `docs/spec/ambiguities.md` (b6373bd, 12:11): &quot;Webhook host that does not resolve at registration ... accepted (201)&quot;. The lead&#x27;s follow-up T1 in `tasks/webhooks.md` asks for 201. The lane follows the recorded decision, so this test now fails by design.
+10:**Resolved (testwriter).** Settled against SPEC.md and the organiser answer recorded in `docs/spec/ambiguities.md` (&quot;both are fine, you decide&quot;; the recorded reading is 201). The spec&#x27;s 400 covers a host that resolves to a blocked address, and an unresolvable host resolves to nothing, so the old test asserted more than the clause. Rewritten: &quot;C-530 C-495 a host that does not resolve is accepted at registration and every attempt to it records status_code null&quot; registers two `.invalid` hosts (201) and checks that every delivery attempt to one of them has `status_code` null. The C-533 near-miss names (`x&lt;host&gt;`, `&lt;host&gt;.evil.invalid`, ...) depended on the same old reading. They now end in `.127.0.0.1.nip.io`, so they resolve to loopback and must still be 400 unless the match is exact.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-23-699Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-23-699Z" class="timestamp-link"><time datetime="2026-12-05T22:50:23.699Z" data-timestamp="2026-12-05T22:50:23.699Z">2026-12-05T22:50:23.699Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-25-011Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-25-011Z" class="timestamp-link"><time datetime="2026-12-05T22:50:25.011Z" data-timestamp="2026-12-05T22:50:25.011Z">2026-12-05T22:50:25.011Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01S4Kmavhjb5i7SWkye3hqMi">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 11,40p docs/spec-disputes/money.md; echo ====; sed -n 11,40p docs/spec-disputes/triage.md; echo ====; git show 352e917 bce6b85 --stat --format=&#39;%h %s&#39;; git show 352e917 bce6b85 -- docs/spec/ambiguities.md | grep &#39;^+&#39; | head -40</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-25-160Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-25-160Z" class="timestamp-link"><time datetime="2026-12-05T22:50:25.160Z" data-timestamp="2026-12-05T22:50:25.160Z">2026-12-05T22:50:25.160Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>**Testwriter note.** The lead reversed the reading. `docs/spec/ambiguities.md` (&quot;Owner-only routes on a sub-resource&quot;, corrected 12:37) now follows SPEC.md&#x27;s literal order: membership 404, then the sub-resource&#x27;s existence 404 (staff included), then role 403. Two tests cover it now. &quot;C-052 404 comes before 403&quot; uses cases where 404 wins under either reading: staff of org A on org B&#x27;s owner-only routes, and an org id that does not exist. &quot;C-052 C-143 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does&quot; pins the corrected reading on event cancel, refunds, webhook delete and deliveries, and member PATCH and DELETE.
+
+## C-396 / C-778: tests pin the v1 three-field ledger summary
+
+- Spec quote (SPEC.md, Addendum B, Ledger): &quot;`summary` gains `fees_cents` and `tax_cents`: the fees and tax that have been charged and not refunded.&quot; `docs/spec/clauses.json` marks C-396 superseded by C-778, and `docs/spec/contract.md` &quot;Twist 2&quot; gives the summary as `{gross_cents, refunded_cents, net_cents, fees_cents, tax_cents}`.
+- Since `95ac94e` the ledger returns all five fields. These tests compare the whole summary object, or its keys, to the three v1 fields, so they fail on the two new fields only. Every v1 value they check is still correct:
+  - `ledger.test.ts` &quot;C-396 C-397 C-398 C-399 summary is {gross_cents, refunded_cents, net_cents} summed from the entries&quot; (keys equal to the three v1 names)
+  - `ledger.test.ts` &quot;C-396 an org with no activity has an empty ledger and a zero summary&quot;
+  - `ledger.test.ts` &quot;C-400 pending, declined and cancelled orders add nothing to gross_cents&quot;
+  - `ledger.test.ts` &quot;C-679 the summary covers the whole org on every page&quot;
+  - `refunds.test.ts` &quot;C-390 a refund of a free order writes a refund entry of 0&quot;
+  - `csv-import.test.ts` &quot;C-461 C-460 an import writes no ledger entry and creates no order&quot;
+  - `tenancy/isolation.test.ts` &quot;C-368 C-679 the ledger and its summary count only the org&#x27;s own money&quot;
+- Asked: compare the three v1 fields, as `team-leads.test.ts` `summaryOf` already does, or add `fees_cents: 0, tax_cents: 0` where the world has no fees or tax. Retag the keys test to C-778. Lane money&#x27;s own tests of the v3 values are in `tests/db/money/identity.test.ts` and `balance.test.ts`.
+
+- **Update (lane money, after the testwriter&#x27;s Twist 2 commit &quot;Conformance: fees and tax (C-744 to C-781) ...&quot;).** The ledger, refunds and CSV-import tests now pass. One is left: `tenancy/isolation.test.ts` &quot;C-368 C-679 the ledger and its summary count only the org&#x27;s own money&quot; still compares the summary to `{ gross_cents: 5000, refunded_cents: 0, net_cents: 5000 }`.
+
+**Testwriter note (C-396 / C-778 update).** `tenancy/isolation.test.ts` is in `tests/conformance/tenancy/`, which lane testwritersec owns; the lead routed it there (`tasks/testwritersec.md`, Follow-up T1). This lane does not edit it.
+====
+## C-039 / C-040: the Addendum B 401 tests send a JSON body on `GET .../promo-codes`
+
+- File: `tests/conformance/security/addendum-b.test.ts`, &quot;C-039 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 unauthenticated without a token ...&quot; and &quot;C-040 ... with a malformed, forged or non-Bearer token&quot;.
+- `bodyFor(t)` decides by path only: `t.path.endsWith(&quot;/promo-codes&quot;)` returns a create body, and `protectedTargets` lists both `POST` and `GET` on that path. The `GET` then goes out with a body, and Node&#x27;s fetch throws &quot;Request with GET/HEAD method cannot have body&quot; before any request is sent, so both tests fail on every app (reported by lanes orders and money at d1ef56c and f511ee9).
+- SPEC.md: &quot;| 401 | `unauthenticated` | Missing, invalid or expired token |&quot;. The app is never reached, so nothing about it is tested.
+- Asked: have `bodyFor` return `undefined` for `GET` (and `DELETE`), or key the bodies by method and path.
+====
+352e917 Ambiguities: team member DELETE checks its body after every access rule
+
+ docs/spec/ambiguities.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+bce6b85 Ambiguities: Addendum B&#x27;s &#x27;owners and staff may see the new code&#x27; read as a limit; org order views keep codes out
+
+ docs/spec/ambiguities.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
++++ b/docs/spec/ambiguities.md
++- **Precedence on team routes** (401, 404, 403, 400, 409, as SPEC.md orders it): caller&#x27;s org membership (404), team in this org (404), the right to manage that team (403), the body (400), ids in the body: `user_id` not an org member or `parent_team_id` not a team of this org (404), the lead&#x27;s subtree and first-team limits (403), then depth and cycle (400), then `already_member` and `team_not_empty` (409). On `DELETE .../teams/{teamId}/members/{userId}` the path names the membership, so a `userId` not in the team is 404 before every 403, the right to manage the team included (C-052: a missing path sub-resource is 404 first; corrected 14:25), then the right to manage (403), then the lead&#x27;s last-team limit (403), and last a malformed JSON body (400; the route takes no body, so it is checked after every access rule, events T3). Note the body-dependent 403s come after the 400: a lead&#x27;s right to add a given user can only be judged once the body names one.
++++ b/docs/spec/ambiguities.md
++- **Code visibility:** a ticket carries `code` in a response only when the caller&#x27;s email equals its `holder_email` ignoring case (order detail, my orders, order creation and payment, my tickets, `GET /api/tickets/{id}`), plus the check-in response for owners and staff. Attendee lists, CSV exports and webhooks never carry codes, as in v1. An idempotent replay returns the stored response; a code in it that a transfer has since replaced no longer works. Addendum B&#x27;s &quot;only the new holder and the org&#x27;s owners and staff may see the new code&quot; limits who may see a code; it names no org route that must show one, so org routes, `GET /api/orders/{id}` for owners and staff included, keep codes out and staff reach a code only through check-in (fewest places a code that lets someone in can leak). tests/conformance/tenancy/codes.test.ts holds this.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-30-202Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-30-202Z" class="timestamp-link"><time datetime="2026-12-05T22:50:30.202Z" data-timestamp="2026-12-05T22:50:30.202Z">2026-12-05T22:50:30.202Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-30-209Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-30-209Z" class="timestamp-link"><time datetime="2026-12-05T22:50:30.209Z" data-timestamp="2026-12-05T22:50:30.209Z">2026-12-05T22:50:30.209Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>No new twist has reached origin yet: no <code>twist-intake</code> branch and no SPEC-v4. I'll start a background watch for either one and meanwhile check that the late ambiguity readings have tests.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-32-052Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-32-052Z" class="timestamp-link"><time datetime="2026-12-05T22:50:32.052Z" data-timestamp="2026-12-05T22:50:32.052Z">2026-12-05T22:50:32.052Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01AorXYzx9G7erctDtyEQbsk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">until git fetch -q origin 2&gt;/dev/null; git rev-parse -q --verify origin/twist-intake &gt;/dev/null || git ls-tree --name-only origin/main docs/spec/ | grep -q &#39;SPEC-v4&#39;; do sleep 60; done; echo &#34;twist arrived&#34;; git branch -r; git log --oneline -5 origin/main</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-33-154Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-33-154Z" class="timestamp-link"><time datetime="2026-12-05T22:50:33.154Z" data-timestamp="2026-12-05T22:50:33.154Z">2026-12-05T22:50:33.154Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01NbhsVpH5ELGtVD23f2SkKp">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rln &#34;members/&#34; tests/conformance | head; grep -rn -i &#34;malformed\|not json\|invalid json&#34; tests/conformance/teams*.ts | head; sed -n 1,200p tasks/testwriter.needs.md | grep -n &#34;^#&#34; </pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-33-195Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-33-195Z" class="timestamp-link"><time datetime="2026-12-05T22:50:33.195Z" data-timestamp="2026-12-05T22:50:33.195Z">2026-12-05T22:50:33.195Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Command running in background with ID: b5f7cd87i. Output is being written to: /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/8352aeef-f44c-4d8c-b272-adf4786f381e/tasks/b5f7cd87i.output. You will be notified when it completes. To check interim output, use Read on that file path.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-33-308Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-33-308Z" class="timestamp-link"><time datetime="2026-12-05T22:50:33.308Z" data-timestamp="2026-12-05T22:50:33.308Z">2026-12-05T22:50:33.308Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/teams.test.ts
+tests/conformance/team-members.test.ts
+tests/conformance/orgs-members.test.ts
+tests/conformance/runtime.test.ts
+tests/conformance/tenancy/routes.ts
+tests/conformance/tenancy/escalation.test.ts
+tests/conformance/tenancy/precedence-addenda.test.ts
+tests/conformance/tenancy/team-matrix.test.ts
+tests/conformance/security/secrets.test.ts
+tests/conformance/security/malformed.test.ts
+1:# testwriter: requests to the lead
+10:## App findings from the suite (latest run: main at 8047fc0, full suite under ORDER_HOLD_SECONDS=5; every twist-1 test passes, 205 of 205)
+19:## Readings the suite assumes (spec silent or untestable as written; for docs/spec/ambiguities.md and the organisers)
+43:## Twist 1 (teams): tests landed, readings the suite assumes
+56:## Twist 2 (Addendum B): tests landed, readings the suite assumes
+67:## Twist 2 run (for lane orders and the other Addendum B lanes)
+77:## Harness notes from twist 2
+81:## Twist 2 rerun on main at c829b2d (after the Addendum B lanes landed)
+90:## Run on main at 227adbc (follow-up T2 tests added)
+99:## Harness notes (227adbc)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-34-909Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-34-909Z" class="timestamp-link"><time datetime="2026-12-05T22:50:34.909Z" data-timestamp="2026-12-05T22:50:34.909Z">2026-12-05T22:50:34.909Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01UVtdehMdJ1P5YjDC6dq1Zk">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;DELETE&#34; tests/conformance/tenancy/precedence-addenda.test.ts | head; grep -rn &#34;body&#34; tests/conformance/team-members.test.ts | grep -i delete | head; sed -n 90,120p tasks/testwriter.needs.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-35-004Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-35-004Z" class="timestamp-link"><time datetime="2026-12-05T22:50:35.004Z" data-timestamp="2026-12-05T22:50:35.004Z">2026-12-05T22:50:35.004Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>44:          deny(await send(&quot;DELETE&quot;, base, { token: p.token }), 403, &quot;forbidden&quot;, &quot;delete a team that has a child&quot;);
+46:          deny(await send(&quot;DELETE&quot;, `${base}/members/${w.a.staff2.id}`, { token: p.token }), 403, &quot;forbidden&quot;, &quot;remove a member&quot;);
+60:          deny(await send(&quot;DELETE&quot;, `${base}/members/${id}`, { token: w.a.owner.token }), 404, &quot;not_found&quot;, &quot;the owner removes someone who is not in the team&quot;);
+61:          for (const p of [w.a.staff, w.a.staff2]) deny(await send(&quot;DELETE&quot;, `${base}/members/${id}`, { token: p.token }), 404, &quot;not_found&quot;, `staff ${p === w.a.staff ? &quot;in no team&quot; : &quot;in the team as member&quot;} remove someone who is not in the team`);
+## Run on main at 227adbc (follow-up T2 tests added)
+
+Full suite against this worktree&#x27;s stack, `ORDER_HOLD_SECONDS=5`, `WEBHOOK_ALLOWED_HOSTS=localhost,host.docker.internal`, host load average about 50: **1382 tests, 1373 passed, 4 failed, 5 skipped**. The builder lane on `tasks/twist.md` (orders) has nothing left from this suite: every Addendum B clause passes, and so does every v1 and v2 clause except C-092 below.
+- **New follow-up T2 tests** (moving a cancelled event, C-259, C-643 to C-647, C-663): 5 of 5 pass. The app already follows the recorded reading.
+- **App finding, C-092 (1 test, from testwriteredge&#x27;s `edge/pagination.test.ts`, 77d51f1):** &quot;orders, ledger entries and tickets created at the same moment come back in created_at order&quot; fails every time, also alone. Twelve orders created at once come back on `/api/me/orders`, `/api/orgs/{orgId}/orders`, `/api/orgs/{orgId}/ledger` and `/api/me/tickets` with an item whose `created_at` is 3 ms earlier listed after a later one (`item 1 (…43.846Z) comes before item 0 (…43.849Z)`). SPEC: &quot;Items come back oldest first.&quot; So the lists sort on something other than the `created_at` they return (perhaps an insert sequence, with `created_at` taken at transaction start). For whichever lanes own those lists (orders, money); the test is testwriteredge&#x27;s.
+- **My run, not the app:** both &quot;C-519 C-520 ...&quot; retry-spacing tests failed because the suite did not get `WEBHOOK_RETRY_BASE_SECONDS=1` (the stack did); with it, 2 of 2 pass. I made the same mistake at c829b2d (see above), so it is a harness gap: see &quot;Harness notes&quot; below.
+- **Latency (C-536, C-546):** order creation p95 503 ms inside the full parallel suite; the perf file alone passes (all routes under 500 ms).
+- `docs/TRACEABILITY.md` regenerated from this run, with the retry and perf files taken from their solo reruns: 852 of 852 active clauses tested, 845 passing, 1 failing (C-092), the rest skipped (24 h token, opt-in restart).
+
+## Harness notes (227adbc)
+- **The suite cannot see the stack&#x27;s environment.** The stack is started with `ORDER_HOLD_SECONDS`, `WEBHOOK_RETRY_BASE_SECONDS` and `WEBHOOK_ALLOWED_HOSTS`, but the suite only knows them if the same variables are exported again in the shell that runs it, and `make conformance` does not do that. Request (lead, `scripts/wt-env.sh` and the Makefile): have `wt-env.sh` write these three values to `.wt-env` when it starts a stack with them, and `make conformance` export them, so the suite and the stack cannot disagree.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-36-217Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-36-217Z" class="timestamp-link"><time datetime="2026-12-05T22:50:36.217Z" data-timestamp="2026-12-05T22:50:36.217Z">2026-12-05T22:50:36.217Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-37-466Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-37-466Z" class="timestamp-link"><time datetime="2026-12-05T22:50:37.466Z" data-timestamp="2026-12-05T22:50:37.466Z">2026-12-05T22:50:37.466Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01MVfKiXB5TdxXNmDoT8zd4i">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -rn -i &#34;takes no body\|malformed\|raw\b&#34; tests/conformance/tenancy/precedence-addenda.test.ts tests/conformance/team-members.test.ts tests/conformance/security/malformed.test.ts | head -20; grep -n &#34;events T3\|T3&#34; tasks/events.md | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-37-576Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-37-576Z" class="timestamp-link"><time datetime="2026-12-05T22:50:37.576Z" data-timestamp="2026-12-05T22:50:37.576Z">2026-12-05T22:50:37.576Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/team-members.test.ts:125:    expectError(await api(&quot;POST&quot;, path, { token: w.owner.token, raw: &quot;{bad&quot;, headers: { &quot;content-type&quot;: &quot;application/json&quot; } }), 400, &quot;validation_error&quot;);
+tests/conformance/security/malformed.test.ts:38:function send(t: Target, raw: string, contentType = &quot;application/json&quot;): Promise&lt;Res&lt;unknown&gt;&gt; {
+tests/conformance/security/malformed.test.ts:39:  return api&lt;unknown&gt;(t.method, t.path, { token: t.token, raw, headers: { &quot;content-type&quot;: contentType }, idem: t.idem ? key() : undefined });
+tests/conformance/security/malformed.test.ts:42:describe(&quot;malformed input&quot;, () =&gt; {
+tests/conformance/security/malformed.test.ts:43:  test(&quot;C-555 C-038 malformed JSON on every JSON body route is 400 validation_error&quot;, async () =&gt; {
+tests/conformance/security/malformed.test.ts:46:      for (const raw of [&#x27;{&quot;email&quot;: &#x27;, &quot;{&#x27;a&#x27;:1}&quot;, &quot;not json&quot;, &#x27;{&quot;a&quot;:1}}&#x27;, &quot;\u0000&quot;]) {
+tests/conformance/security/malformed.test.ts:47:        expectError(await send(t, raw), 400, &quot;validation_error&quot;);
+tests/conformance/security/malformed.test.ts:56:      for (const raw of [&quot;[]&quot;, &quot;null&quot;, &quot;42&quot;, &#x27;&quot;text&quot;&#x27;, &quot;true&quot;, &quot;&quot;]) {
+tests/conformance/security/malformed.test.ts:57:        if (raw === &quot;&quot; &amp;&amp; t.method === &quot;PATCH&quot;) continue;
+tests/conformance/security/malformed.test.ts:58:        expectError(await send(t, raw), 400, &quot;validation_error&quot;);
+tests/conformance/security/malformed.test.ts:118:  test(&quot;C-556 malformed list query parameters are 4xx, never 5xx&quot;, async () =&gt; {
+tests/conformance/security/malformed.test.ts:213:  test(&quot;C-555 C-038 malformed JSON sent to a route that takes no body is 400 validation_error and the action does not happen&quot;, async () =&gt; {
+tests/conformance/security/malformed.test.ts:225:      for (const raw of [&#x27;{&quot;a&quot;: &#x27;, &quot;not json&quot;, &quot;{&#x27;a&#x27;:1}&quot;]) expectError(await send(t, raw), 400, &quot;validation_error&quot;);
+tests/conformance/security/malformed.test.ts:234:  test(&quot;C-019 C-555 an empty body or {} sent as application/json to a route that takes no body is accepted&quot;, async () =&gt; {
+tests/conformance/security/malformed.test.ts:245:    for (const [i, raw] of raws.entries()) {
+tests/conformance/security/malformed.test.ts:247:      const pub = await send({ method: &quot;POST&quot;, path: `/api/orgs/${w.org.id}/events/${d}/publish`, token: w.owner.token }, raw);
+tests/conformance/security/malformed.test.ts:248:      assert.equal(pub.status, 200, `${pub.req} with body ${JSON.stringify(raw)} -&gt; ${pub.status} ${pub.text.slice(0, 200)}`);
+tests/conformance/security/malformed.test.ts:250:      const can = await send({ method: &quot;POST&quot;, path: `/api/orders/${o}/cancel`, token: w.buyer.token }, raw);
+tests/conformance/security/malformed.test.ts:251:      assert.equal(can.status, 200, `${can.req} with body ${JSON.stringify(raw)} -&gt; ${can.status} ${can.text.slice(0, 200)}`);
+tests/conformance/security/malformed.test.ts:253:      const out = await send({ method: &quot;POST&quot;, path: &quot;/api/auth/logout&quot;, token: who.token }, raw);
+36:## Follow-up T3 (triage, 16:05; Gemini audit 15:57 item 4c; low): the last-team 403 before the body 400 on team member DELETE</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-39-003Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-39-003Z" class="timestamp-link"><time datetime="2026-12-05T22:50:39.003Z" data-timestamp="2026-12-05T22:50:39.003Z">2026-12-05T22:50:39.003Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-39-898Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-39-898Z" class="timestamp-link"><time datetime="2026-12-05T22:50:39.898Z" data-timestamp="2026-12-05T22:50:39.898Z">2026-12-05T22:50:39.898Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01R2WA757waaanwVs5rD2659">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 36,50p tasks/events.md; grep -rln &#34;raw:&#34; tests/conformance | xargs grep -ln &#34;members/&#34; ; cat tasks/events.done.md | tail -15</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-40-351Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-40-351Z" class="timestamp-link"><time datetime="2026-12-05T22:50:40.351Z" data-timestamp="2026-12-05T22:50:40.351Z">2026-12-05T22:50:40.351Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>## Follow-up T3 (triage, 16:05; Gemini audit 15:57 item 4c; low): the last-team 403 before the body 400 on team member DELETE
+- `removeMember` runs `noBody(req.body)` before `mayRemoveFromTeam`, so a lead removing a user from their last team with a malformed JSON body gets 400 where SPEC line 67 gives the 403 first. The last-team limit does not depend on the body, so move `noBody` after `mayRemoveFromTeam`. The 404s and the manage 403 stay first. Database test: a lead, the target&#x27;s only team, a bad JSON body, 403.
+tests/conformance/teams.test.ts
+tests/conformance/team-members.test.ts
+tests/conformance/runtime.test.ts
+tests/conformance/security/malformed.test.ts
+tests/conformance/edge/precedence.test.ts
+tests/conformance/lib/routes.ts
+- `make verify` passed on the land.
+- Database tests: `tests/db/teams/routes.test.ts` (depth 5 and 6 on create and move, cycle on self and on a deep descendant, cycle before depth, delete rules, precedence, lead limits, event `team_id` create and move, moving a cancelled event off its team) and `tests/db/teams/races.test.ts` (concurrent moves building a cycle, two moves passing level 5 only together, a team delete against an event moving into it, adding a team member while they are removed from the org, two leads removing a user&#x27;s last two teams, a lead removed mid-request). Unit tests: `tests/unit/teams/tree.test.ts`.
+
+### Stubbed locally (for the lead, tasks/events.needs.md N8)
+- The lead limits (first team, last team, target in the lead&#x27;s subtree) live in `src/modules/teams/limits.ts` until `src/shared/access.ts` holds them.
+- &quot;Lock the org row, then re-read access&quot; is a local function in teams and in events until a shared `lockedOrgAccess` exists.
+- NUL bytes in path ids and body ids are guarded locally (N2).
+
+### Readings (N9, for ambiguities.md)
+- A PATCH whose only field is `team_id` may move a cancelled event (B7 needs it so a team holding a cancelled event can be emptied). Any other field on a cancelled event is still 409.
+- A lead with several lead teams may add a user only from the subtree of the lead team that contains the target team.
+- PATCH team with `{}` is 400.
+
+## v1 (before the twist)
+Last code commit before the twist: 891e91c. Unit tests prove the DST gap and overlap for America/Toronto and Europe/London (`tests/unit/events/localtime.test.ts`).</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-42-038Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-42-038Z" class="timestamp-link"><time datetime="2026-12-05T22:50:42.038Z" data-timestamp="2026-12-05T22:50:42.038Z">2026-12-05T22:50:42.038Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01AWqpPgnPTZp8EMJXCceCzw">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;raw&#34; tests/conformance/edge/precedence.test.ts tests/conformance/teams.test.ts tests/conformance/team-members.test.ts | head -20</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-42-131Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-42-131Z" class="timestamp-link"><time datetime="2026-12-05T22:50:42.131Z" data-timestamp="2026-12-05T22:50:42.131Z">2026-12-05T22:50:42.131Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tests/conformance/edge/precedence.test.ts:193:      await api(&quot;PUT&quot;, `/api/orgs/${w.org.id}/events/${w.event.id}/cover`, { token: w.staff.token, raw: form(&quot;file&quot;, gif(), &quot;cover.png&quot;, &quot;image/png&quot;) }),
+tests/conformance/teams.test.ts:108:    expectError(await api(&quot;POST&quot;, `/api/orgs/${b.org.id}/teams`, { token: b.owner.token, raw: &quot;{bad&quot;, headers: { &quot;content-type&quot;: &quot;application/json&quot; } }), 400, &quot;validation_error&quot;);
+tests/conformance/team-members.test.ts:125:    expectError(await api(&quot;POST&quot;, path, { token: w.owner.token, raw: &quot;{bad&quot;, headers: { &quot;content-type&quot;: &quot;application/json&quot; } }), 400, &quot;validation_error&quot;);</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-44-994Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-44-994Z" class="timestamp-link"><time datetime="2026-12-05T22:50:44.994Z" data-timestamp="2026-12-05T22:50:44.994Z">2026-12-05T22:50:44.994Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-45-003Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-45-003Z" class="timestamp-link"><time datetime="2026-12-05T22:50:45.003Z" data-timestamp="2026-12-05T22:50:45.003Z">2026-12-05T22:50:45.003Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>A small gap turned up while I wait: the 16:32 reading (team member DELETE checks a malformed body only after every access rule) has no conformance test. I'll write it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-45-902Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-45-902Z" class="timestamp-link"><time datetime="2026-12-05T22:50:45.902Z" data-timestamp="2026-12-05T22:50:45.902Z">2026-12-05T22:50:45.902Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_014EDUqp9EGgws3Z1C1kfFCL">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 60,72p docs/spec/SPEC.md; grep -n &#34;last team\|last-team&#34; docs/spec/ambiguities.md | head; sed -n 1,60p tests/conformance/team-members.test.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-46-131Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-46-131Z" class="timestamp-link"><time datetime="2026-12-05T22:50:46.131Z" data-timestamp="2026-12-05T22:50:46.131Z">2026-12-05T22:50:46.131Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>| 404 | Resource doesn&#x27;t exist, **or** the caller isn&#x27;t allowed to see it |
+| 409 | State conflict |
+| 413 | Request or upload too large |
+| 429 | Rate limited |
+
+Never reveal that another tenant&#x27;s resource exists. Cross-tenant access is always a 404, never a 403.
+
+When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.
+
+**Error codes.** Use exactly these codes. Each rule below names the code it uses.
+
+| Status | Codes |
+| --- | --- |
+120:- **Precedence on team routes** (401, 404, 403, 400, 409, as SPEC.md orders it): caller&#x27;s org membership (404), team in this org (404), the right to manage that team (403), the body (400), ids in the body: `user_id` not an org member or `parent_team_id` not a team of this org (404), the lead&#x27;s subtree and first-team limits (403), then depth and cycle (400), then `already_member` and `team_not_empty` (409). On `DELETE .../teams/{teamId}/members/{userId}` the path names the membership, so a `userId` not in the team is 404 before every 403, the right to manage the team included (C-052: a missing path sub-resource is 404 first; corrected 14:25), then the right to manage (403), then the lead&#x27;s last-team limit (403), and last a malformed JSON body (400; the route takes no body, so it is checked after every access rule, events T3). Note the body-dependent 403s come after the 400: a lead&#x27;s right to add a given user can only be judged once the body names one.
+122:- **&quot;First team&quot; and &quot;last team&quot;** count the user&#x27;s teams in this org. A lead adding a user who is in no team of the org, or in teams only outside the lead&#x27;s subtree, gets 403. A lead removing a user from the only team that user has in the org gets 403, the lead themselves included.
+import { describe, test } from &quot;node:test&quot;;
+import assert from &quot;node:assert/strict&quot;;
+import { api, expectError, expectOk, expectStatus } from &quot;./lib/http.ts&quot;;
+import { addMember, createOrg, register } from &quot;./lib/fixtures.ts&quot;;
+import type { Account } from &quot;./lib/fixtures.ts&quot;;
+import {
+  addTeamMember,
+  addTeamMemberReq,
+  createTeam,
+  deleteTeamReq,
+  listTeamMembers,
+  placedEvent,
+  removeTeamMemberReq,
+  staffOf,
+  teamWorld,
+} from &quot;./lib/teams.ts&quot;;
+import type { TeamWorld } from &quot;./lib/teams.ts&quot;;
+
+const GHOST = &quot;00000000-0000-4000-8000-00000000beef&quot;;
+
+function expectCode(res: { status: number; req: string; text: string; err: { code: string } | undefined }, status: number, code: string): void {
+  assert.equal(res.status, status, `${res.req}: expected ${status} ${code}, got ${res.status} ${res.text.slice(0, 300)}`);
+  assert.equal(res.err?.code, code, `${res.req}: expected code ${code}, got ${res.text.slice(0, 300)}`);
+}
+
+async function roleIn(w: TeamWorld, teamId: string, userId: string): Promise&lt;string | undefined&gt; {
+  return (await listTeamMembers(w.owner.token, w.org.id, teamId)).find((m) =&gt; m.user.id === userId)?.role;
+}
+
+async function eventStatus(token: string, orgId: string, eventId: string): Promise&lt;number&gt; {
+  return (await api(&quot;GET&quot;, `/api/orgs/${orgId}/events/${eventId}`, { token })).status;
+}
+
+describe(&quot;team members: add and list&quot;, () =&gt; {
+  test(&quot;C-584 C-624 an owner adds an org member to a team: 201 {team_id, user, role}&quot;, async () =&gt; {
+    const w = await teamWorld();
+    const res = expectOk(await addTeamMemberReq(w.owner.token, w.org.id, w.teams.sports.id, w.people.plain.user.id, &quot;member&quot;), 201);
+    assert.equal(res.team_id, w.teams.sports.id);
+    assert.equal(res.user.id, w.people.plain.user.id);
+    assert.equal(res.user.email.toLowerCase(), w.people.plain.email.toLowerCase());
+    assert.equal(res.role, &quot;member&quot;);
+    const lead = expectOk(await addTeamMemberReq(w.owner.token, w.org.id, w.teams.jazz.id, w.people.memberSports.user.id, &quot;lead&quot;), 201);
+    assert.equal(lead.role, &quot;lead&quot;);
+    assert.equal(await roleIn(w, w.teams.jazz.id, w.people.memberSports.user.id), &quot;lead&quot;);
+  });
+
+  test(&quot;C-582 GET members returns {user, role} items oldest first&quot;, async () =&gt; {
+    const owner = await register();
+    const org = await createOrg(owner.token);
+    const t = await createTeam(owner.token, org.id, null, &quot;T&quot;);
+    const people: Account[] = [];
+    for (let i = 0; i &lt; 3; i++) people.push(await staffOf(owner, org.id));
+    await addTeamMember(owner.token, org.id, t.id, (people[0] as Account).user.id, &quot;lead&quot;);
+    await addTeamMember(owner.token, org.id, t.id, (people[1] as Account).user.id, &quot;member&quot;);
+    await addTeamMember(owner.token, org.id, t.id, (people[2] as Account).user.id, &quot;member&quot;);
+    const page = expectOk(await api&lt;{ items: { user: { id: string }; role: string }[]; next_cursor: string | null }&gt;(&quot;GET&quot;, `/api/orgs/${org.id}/teams/${t.id}/members`, { token: owner.token }));
+    assert.equal(page.next_cursor, null);
+    assert.deepEqual(page.items.map((m) =&gt; [m.user.id, m.role]), [
+      [(people[0] as Account).user.id, &quot;lead&quot;],
+      [(people[1] as Account).user.id, &quot;member&quot;],</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-48-682Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-48-682Z" class="timestamp-link"><time datetime="2026-12-05T22:50:48.682Z" data-timestamp="2026-12-05T22:50:48.682Z">2026-12-05T22:50:48.682Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_017QvZpwvmW7SLgogjF4gHhS">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;describe(\|test(&#34; tests/conformance/team-members.test.ts | sed -n 1,80p; grep -n &#34;export\|people\|teams:&#34; tests/conformance/lib/teams.ts | head -60</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-49-327Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-49-327Z" class="timestamp-link"><time datetime="2026-12-05T22:50:49.327Z" data-timestamp="2026-12-05T22:50:49.327Z">2026-12-05T22:50:49.327Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>34:describe(&quot;team members: add and list&quot;, () =&gt; {
+35:  test(&quot;C-584 C-624 an owner adds an org member to a team: 201 {team_id, user, role}&quot;, async () =&gt; {
+47:  test(&quot;C-582 GET members returns {user, role} items oldest first&quot;, async () =&gt; {
+65:  test(&quot;C-582 GET members paginates: limit=1 walks to the same members&quot;, async () =&gt; {
+88:  test(&quot;C-582 a team with no members lists an empty page&quot;, async () =&gt; {
+97:  test(&quot;C-583 any org member reads any team&#x27;s members; a non-member and an unknown team are 404&quot;, async () =&gt; {
+107:  test(&quot;C-585 a role other than lead or member, or a missing or mistyped role or user_id, is 400 validation_error&quot;, async () =&gt; {
+129:  test(&quot;C-596 a user who is not an org member cannot join a team: 404&quot;, async () =&gt; {
+137:  test(&quot;C-596 a member of another org only is 404, and joins once added to this org&quot;, async () =&gt; {
+148:  test(&quot;C-624 an owner can add another owner, and themselves, to a team&quot;, async () =&gt; {
+157:  test(&quot;C-630 a user belongs to several teams with a different role in each&quot;, async () =&gt; {
+168:  test(&quot;C-631 C-667 adding someone already in the team is 409 already_member, with the same or the other role, and the role stays&quot;, async () =&gt; {
+178:  test(&quot;C-631 C-667 a lead re-adding someone already in a team of their subtree gets 409 already_member&quot;, async () =&gt; {
+184:describe(&quot;team members: remove&quot;, () =&gt; {
+185:  test(&quot;C-586 C-624 the owner removes a team member: 204 and they leave the list, even from their last team&quot;, async () =&gt; {
+194:  test(&quot;C-632 removing someone who is not in the team is 404&quot;, async () =&gt; {
+203:  test(&quot;C-586 C-632 removing the same member twice: 204 then 404&quot;, async () =&gt; {
+209:  test(&quot;C-632 C-628 C-052 a lead removing someone not in the team gets 404 before the last-team 403&quot;, async () =&gt; {
+215:  test(&quot;C-633 removing a user from the org removes them from all its teams, and re-adding them to the org does not restore them&quot;, async () =&gt; {
+229:  test(&quot;C-634 deleting a team removes its memberships: its only member is in no team and sees every event again&quot;, async () =&gt; {
+243:  test(&quot;C-635 after an owner removes a staff member&#x27;s last team they see every event in the org again&quot;, async () =&gt; {
+255:describe(&quot;team members: who may manage&quot;, () =&gt; {
+256:  test(&quot;C-625 a lead adds and removes members and leads in any team of their subtree, at any depth&quot;, async () =&gt; {
+271:  test(&quot;C-625 a lead removes another lead in their subtree who still has another team&quot;, async () =&gt; {
+278:  test(&quot;C-626 a lead adding an org member who is only in teams outside their subtree gets 403&quot;, async () =&gt; {
+288:  test(&quot;C-627 a lead adding a user who is in no team gets 403; the owner can&quot;, async () =&gt; {
+299:  test(&quot;C-628 a lead removing a user from their last team gets 403 and the user stays; the owner can&quot;, async () =&gt; {
+310:  test(&quot;C-628 last team counts every team of the org: a user with a second team outside the lead&#x27;s subtree can be removed&quot;, async () =&gt; {
+317:  test(&quot;C-629 a lead removing themselves from their last team gets 403; from a team that is not their last, 204&quot;, async () =&gt; {
+327:  test(&quot;C-636 team members and staff in no team get 403 adding or removing team members&quot;, async () =&gt; {
+338:  test(&quot;C-636 C-625 a lead gets 403 managing members of a team above or beside their subtree&quot;, async () =&gt; {
+348:  test(&quot;C-596 C-583 C-586 a non-member of the org gets 404 on every team member route&quot;, async () =&gt; {
+357:  test(&quot;C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it&quot;, async () =&gt; {
+6:export interface Team {
+14:export type TeamRole = &quot;lead&quot; | &quot;member&quot;;
+16:export interface TeamMember {
+21:export interface AddedMember {
+27:export type TeamEvent = Event &amp; { team_id: string | null };
+29:export function createTeamReq(token: string, orgId: string, body: unknown): Promise&lt;Res&lt;{ team: Team }&gt;&gt; {
+33:export async function createTeam(token: string, orgId: string, parentTeamId: string | null = null, name = `Team ${Math.random().toString(36).slice(2, 8)}`): Promise&lt;Team&gt; {
+38:export function patchTeamReq(token: string, orgId: string, teamId: string, body: unknown): Promise&lt;Res&lt;{ team: Team }&gt;&gt; {
+42:export function deleteTeamReq(token: string, orgId: string, teamId: string): Promise&lt;Res&lt;unknown&gt;&gt; {
+46:export function addTeamMemberReq(token: string, orgId: string, teamId: string, userId: unknown, role: unknown): Promise&lt;Res&lt;AddedMember&gt;&gt; {
+50:export async function addTeamMember(token: string, orgId: string, teamId: string, userId: string, role: TeamRole): Promise&lt;AddedMember&gt; {
+54:export function removeTeamMemberReq(token: string, orgId: string, teamId: string, userId: string): Promise&lt;Res&lt;unknown&gt;&gt; {
+58:export function listTeams(token: string, orgId: string): Promise&lt;Team[]&gt; {
+62:export function listTeamMembers(token: string, orgId: string, teamId: string): Promise&lt;TeamMember[]&gt; {
+66:export async function staffOf(owner: Account, orgId: string): Promise&lt;Account&gt; {
+72:export interface Placed {
+77:export async function placedEvent(token: string, orgId: string, teamId: string | null, opts: { publish?: boolean; price_cents?: number; quantity?: number } = {}): Promise&lt;Placed&gt; {
+84:export interface Tree {
+91:export interface TreeEvents {
+99:export interface TreePeople {
+110:export interface TeamWorld {
+115:  teams: Tree;
+117:  people: TreePeople;
+120:export async function teamWorld(): Promise&lt;TeamWorld&gt; {
+150:    teams: { toronto, music, sports, jazz },
+152:    people: { plain, leadToronto, memberToronto, leadMusic, memberMusic, memberJazz, leadSports, memberSports },
+156:export type EventKey = keyof TreeEvents;
+157:export type PersonKey = keyof TreePeople;
+159:export const COVERS: Record&lt;PersonKey, EventKey[]&gt; = {
+170:export const LEADS: Record&lt;PersonKey, EventKey[]&gt; = {
+181:export const EVENT_KEYS: EventKey[] = [&quot;none&quot;, &quot;toronto&quot;, &quot;music&quot;, &quot;sports&quot;, &quot;jazz&quot;];
+182:export const PERSON_KEYS: PersonKey[] = [&quot;plain&quot;, &quot;leadToronto&quot;, &quot;memberToronto&quot;, &quot;leadMusic&quot;, &quot;memberMusic&quot;, &quot;memberJazz&quot;, &quot;leadSports&quot;, &quot;memberSports&quot;];</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-50-837Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-50-837Z" class="timestamp-link"><time datetime="2026-12-05T22:50:50.837Z" data-timestamp="2026-12-05T22:50:50.837Z">2026-12-05T22:50:50.837Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01G6UFgkqRPFf4ywG1gJsubV">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">sed -n 120,155p tests/conformance/lib/teams.ts; sed -n 194,215p tests/conformance/team-members.test.ts; sed -n 299,375p tests/conformance/team-members.test.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-50-974Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-50-974Z" class="timestamp-link"><time datetime="2026-12-05T22:50:50.974Z" data-timestamp="2026-12-05T22:50:50.974Z">2026-12-05T22:50:50.974Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>export async function teamWorld(): Promise&lt;TeamWorld&gt; {
+  const owner = await register({ name: &quot;Org Owner&quot; });
+  const org = await createOrg(owner.token);
+  const [buyer, outsider] = await Promise.all([register({ name: &quot;Buyer&quot; }), register({ name: &quot;Outsider&quot; })]);
+  const staffList = await Promise.all(Array.from({ length: 8 }, () =&gt; register({ name: &quot;Team Staff&quot; })));
+  for (const s of staffList) await addMember(owner.token, org.id, s.email, &quot;staff&quot;);
+  const [plain, leadToronto, memberToronto, leadMusic, memberMusic, memberJazz, leadSports, memberSports] = staffList as [Account, Account, Account, Account, Account, Account, Account, Account];
+  const toronto = await createTeam(owner.token, org.id, null, &quot;Toronto&quot;);
+  const music = await createTeam(owner.token, org.id, toronto.id, &quot;Music&quot;);
+  const sports = await createTeam(owner.token, org.id, toronto.id, &quot;Sports&quot;);
+  const jazz = await createTeam(owner.token, org.id, music.id, &quot;Jazz&quot;);
+  await addTeamMember(owner.token, org.id, toronto.id, leadToronto.user.id, &quot;lead&quot;);
+  await addTeamMember(owner.token, org.id, toronto.id, memberToronto.user.id, &quot;member&quot;);
+  await addTeamMember(owner.token, org.id, music.id, leadMusic.user.id, &quot;lead&quot;);
+  await addTeamMember(owner.token, org.id, music.id, memberMusic.user.id, &quot;member&quot;);
+  await addTeamMember(owner.token, org.id, jazz.id, memberJazz.user.id, &quot;member&quot;);
+  await addTeamMember(owner.token, org.id, sports.id, leadSports.user.id, &quot;lead&quot;);
+  await addTeamMember(owner.token, org.id, sports.id, memberSports.user.id, &quot;member&quot;);
+  const [none, tor, mus, spo, jaz] = await Promise.all([
+    placedEvent(owner.token, org.id, null),
+    placedEvent(owner.token, org.id, toronto.id),
+    placedEvent(owner.token, org.id, music.id),
+    placedEvent(owner.token, org.id, sports.id),
+    placedEvent(owner.token, org.id, jazz.id),
+  ]);
+  return {
+    owner,
+    buyer,
+    outsider,
+    org,
+    teams: { toronto, music, sports, jazz },
+    events: { none, toronto: tor, music: mus, sports: spo, jazz: jaz },
+    people: { plain, leadToronto, memberToronto, leadMusic, memberMusic, memberJazz, leadSports, memberSports },
+  };
+}
+
+  test(&quot;C-632 removing someone who is not in the team is 404&quot;, async () =&gt; {
+    const w = await teamWorld();
+    for (const id of [w.people.plain.user.id, w.people.memberSports.user.id, w.outsider.user.id, GHOST, &quot;nope&quot;]) {
+      expectError(await removeTeamMemberReq(w.owner.token, w.org.id, w.teams.music.id, id), 404, &quot;not_found&quot;);
+    }
+    expectError(await removeTeamMemberReq(w.owner.token, w.org.id, GHOST, w.people.memberMusic.user.id), 404, &quot;not_found&quot;);
+    assert.equal((await listTeamMembers(w.owner.token, w.org.id, w.teams.music.id)).length, 2);
+  });
+
+  test(&quot;C-586 C-632 removing the same member twice: 204 then 404&quot;, async () =&gt; {
+    const w = await teamWorld();
+    expectStatus(await removeTeamMemberReq(w.owner.token, w.org.id, w.teams.sports.id, w.people.memberSports.user.id), 204);
+    expectError(await removeTeamMemberReq(w.owner.token, w.org.id, w.teams.sports.id, w.people.memberSports.user.id), 404, &quot;not_found&quot;);
+  });
+
+  test(&quot;C-632 C-628 C-052 a lead removing someone not in the team gets 404 before the last-team 403&quot;, async () =&gt; {
+    const w = await teamWorld();
+    expectError(await removeTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.music.id, w.people.plain.user.id), 404, &quot;not_found&quot;);
+    expectError(await removeTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.jazz.id, w.people.memberMusic.user.id), 404, &quot;not_found&quot;);
+  });
+
+  test(&quot;C-633 removing a user from the org removes them from all its teams, and re-adding them to the org does not restore them&quot;, async () =&gt; {
+  test(&quot;C-628 a lead removing a user from their last team gets 403 and the user stays; the owner can&quot;, async () =&gt; {
+    const w = await teamWorld();
+    expectError(await removeTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.music.id, w.people.memberMusic.user.id), 403, &quot;forbidden&quot;);
+    expectError(await removeTeamMemberReq(w.people.leadToronto.token, w.org.id, w.teams.jazz.id, w.people.memberJazz.user.id), 403, &quot;forbidden&quot;);
+    expectError(await removeTeamMemberReq(w.people.leadToronto.token, w.org.id, w.teams.music.id, w.people.leadMusic.user.id), 403, &quot;forbidden&quot;);
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.memberMusic.user.id), &quot;member&quot;);
+    assert.equal(await roleIn(w, w.teams.jazz.id, w.people.memberJazz.user.id), &quot;member&quot;);
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.leadMusic.user.id), &quot;lead&quot;);
+    expectStatus(await removeTeamMemberReq(w.owner.token, w.org.id, w.teams.music.id, w.people.memberMusic.user.id), 204);
+  });
+
+  test(&quot;C-628 last team counts every team of the org: a user with a second team outside the lead&#x27;s subtree can be removed&quot;, async () =&gt; {
+    const w = await teamWorld();
+    await addTeamMember(w.owner.token, w.org.id, w.teams.sports.id, w.people.memberJazz.user.id, &quot;member&quot;);
+    expectStatus(await removeTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.jazz.id, w.people.memberJazz.user.id), 204);
+    assert.equal(await roleIn(w, w.teams.sports.id, w.people.memberJazz.user.id), &quot;member&quot;);
+  });
+
+  test(&quot;C-629 a lead removing themselves from their last team gets 403; from a team that is not their last, 204&quot;, async () =&gt; {
+    const w = await teamWorld();
+    const lm = w.people.leadMusic;
+    expectError(await removeTeamMemberReq(lm.token, w.org.id, w.teams.music.id, lm.user.id), 403, &quot;forbidden&quot;);
+    assert.equal(await roleIn(w, w.teams.music.id, lm.user.id), &quot;lead&quot;);
+    await addTeamMember(w.owner.token, w.org.id, w.teams.jazz.id, lm.user.id, &quot;member&quot;);
+    expectStatus(await removeTeamMemberReq(lm.token, w.org.id, w.teams.jazz.id, lm.user.id), 204);
+    expectError(await removeTeamMemberReq(w.people.leadSports.token, w.org.id, w.teams.sports.id, w.people.leadSports.user.id), 403, &quot;forbidden&quot;);
+  });
+
+  test(&quot;C-636 team members and staff in no team get 403 adding or removing team members&quot;, async () =&gt; {
+    const w = await teamWorld();
+    const cases: Account[] = [w.people.memberMusic, w.people.memberToronto, w.people.plain, w.people.memberJazz];
+    for (const who of cases) {
+      expectError(await addTeamMemberReq(who.token, w.org.id, w.teams.jazz.id, w.people.memberMusic.user.id, &quot;member&quot;), 403, &quot;forbidden&quot;);
+      expectError(await removeTeamMemberReq(who.token, w.org.id, w.teams.music.id, w.people.leadMusic.user.id), 403, &quot;forbidden&quot;);
+    }
+    assert.equal((await listTeamMembers(w.owner.token, w.org.id, w.teams.music.id)).length, 2);
+    assert.equal((await listTeamMembers(w.owner.token, w.org.id, w.teams.jazz.id)).length, 1);
+  });
+
+  test(&quot;C-636 C-625 a lead gets 403 managing members of a team above or beside their subtree&quot;, async () =&gt; {
+    const w = await teamWorld();
+    await addTeamMember(w.owner.token, w.org.id, w.teams.toronto.id, w.people.memberMusic.user.id, &quot;member&quot;);
+    expectError(await addTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.toronto.id, w.people.memberJazz.user.id, &quot;member&quot;), 403, &quot;forbidden&quot;);
+    expectError(await removeTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.toronto.id, w.people.memberMusic.user.id), 403, &quot;forbidden&quot;);
+    expectError(await addTeamMemberReq(w.people.leadSports.token, w.org.id, w.teams.music.id, w.people.memberSports.user.id, &quot;member&quot;), 403, &quot;forbidden&quot;);
+    expectError(await removeTeamMemberReq(w.people.leadSports.token, w.org.id, w.teams.toronto.id, w.people.memberMusic.user.id), 403, &quot;forbidden&quot;);
+    assert.equal(await roleIn(w, w.teams.toronto.id, w.people.memberMusic.user.id), &quot;member&quot;);
+  });
+
+  test(&quot;C-596 C-583 C-586 a non-member of the org gets 404 on every team member route&quot;, async () =&gt; {
+    const w = await teamWorld();
+    const p = `/api/orgs/${w.org.id}/teams/${w.teams.music.id}/members`;
+    expectError(await api(&quot;GET&quot;, p, { token: w.outsider.token }), 404, &quot;not_found&quot;);
+    expectError(await api(&quot;POST&quot;, p, { token: w.outsider.token, body: { user_id: w.outsider.user.id, role: &quot;member&quot; } }), 404, &quot;not_found&quot;);
+    expectError(await api(&quot;DELETE&quot;, `${p}/${w.people.memberMusic.user.id}`, { token: w.outsider.token }), 404, &quot;not_found&quot;);
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.memberMusic.user.id), &quot;member&quot;);
+  });
+
+  test(&quot;C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it&quot;, async () =&gt; {
+    const w = await teamWorld();
+    expectError(await addTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.music.id, w.people.memberSports.user.id, &quot;boss&quot;), 400, &quot;validation_error&quot;);
+    expectError(await addTeamMemberReq(w.people.leadMusic.token, w.org.id, w.teams.music.id, w.outsider.user.id, &quot;member&quot;), 404, &quot;not_found&quot;);
+    expectError(await addTeamMemberReq(w.people.memberMusic.token, w.org.id, w.teams.music.id, w.people.plain.user.id, &quot;boss&quot;), 403, &quot;forbidden&quot;);
+    expectError(await addTeamMemberReq(w.people.leadSports.token, w.org.id, w.teams.music.id, w.outsider.user.id, &quot;member&quot;), 403, &quot;forbidden&quot;);
+  });
+});</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-54-574Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-54-574Z" class="timestamp-link"><time datetime="2026-12-05T22:50:54.574Z" data-timestamp="2026-12-05T22:50:54.574Z">2026-12-05T22:50:54.574Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-50-55-560Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-50-55-560Z" class="timestamp-link"><time datetime="2026-12-05T22:50:55.560Z" data-timestamp="2026-12-05T22:50:55.560Z">2026-12-05T22:50:55.560Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WgeomwXCbF2hCyhy5gkfqE">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 -c &#34;
+import json;d=json.load(open(&#39;docs/spec/clauses.json&#39;))
+for c in d[&#39;clauses&#39;]:
+  if c[&#39;id&#39;] in (&#39;C-052&#39;,&#39;C-555&#39;,&#39;C-628&#39;,&#39;C-632&#39;,&#39;C-636&#39;,&#39;C-629&#39;,&#39;C-038&#39;): print(c[&#39;id&#39;],c.get(&#39;status&#39;),c[&#39;text&#39;][:150])&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-50-55-827Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-50-55-827Z" class="timestamp-link"><time datetime="2026-12-05T22:50:55.827Z" data-timestamp="2026-12-05T22:50:55.827Z">2026-12-05T22:50:55.827Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>C-038 active | 400 | Invalid input |
+C-052 active When a request has several problems, return the first that applies in this order: 401, 404, 403, 400, then 409.
+C-555 active The app must survive malformed input (bad JSON, wrong types, huge strings, unexpected fields) with a 4xx, never a 500 or a crash.
+C-628 active or remove a user from their last team. A lead who tries either gets 403.
+C-629 active This applies to leads removing themselves too.
+C-632 active Removing someone who isn&#x27;t in it returns 404.
+C-636 active Staff without the right to manage a team get 403.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-03-965Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-03-965Z" class="timestamp-link"><time datetime="2026-12-05T22:51:03.965Z" data-timestamp="2026-12-05T22:51:03.965Z">2026-12-05T22:51:03.965Z</time></a></div><div class="message-content"><div class="file-tool edit-tool" data-tool-id="toolu_01P74t2chn4J2cyahASrsiwm">
+<div class="file-tool-header edit-header"><span class="file-tool-icon">✏️</span> Edit <span class="file-tool-path">team-members.test.ts</span></div>
+<div class="file-tool-fullpath">~/Developer/projects/gatehouse-wt/testwriter/tests/conformance/team-members.test.ts</div>
+<div class="truncatable"><div class="truncatable-content">
+<div class="edit-section edit-old"><div class="edit-label">−</div><pre class="edit-content">  test(&#34;C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it&#34;, async () =&gt; {</pre></div>
+<div class="edit-section edit-new"><div class="edit-label">+</div><pre class="edit-content">  test(&#34;C-052 C-555 C-632 C-636 C-628 C-629 removing a team member with a malformed JSON body: every 404 and 403 comes before the 400, and nobody leaves the team&#34;, async () =&gt; {
+    const w = await teamWorld();
+    const bad = (who: Account, teamId: string, userId: string): Promise&lt;Res&lt;unknown&gt;&gt; =&gt;
+      api(&#34;DELETE&#34;, `/api/orgs/${w.org.id}/teams/${teamId}/members/${userId}`, { token: who.token, raw: &#34;{bad&#34;, headers: { &#34;content-type&#34;: &#34;application/json&#34; } });
+    expectCode(await bad(w.outsider, w.teams.music.id, w.people.memberMusic.user.id), 404, &#34;not_found&#34;);
+    expectCode(await bad(w.owner, GHOST, w.people.memberMusic.user.id), 404, &#34;not_found&#34;);
+    expectCode(await bad(w.owner, w.teams.music.id, w.people.plain.user.id), 404, &#34;not_found&#34;);
+    expectCode(await bad(w.people.leadMusic, w.teams.music.id, w.people.plain.user.id), 404, &#34;not_found&#34;);
+    expectCode(await bad(w.people.memberMusic, w.teams.music.id, w.people.leadMusic.user.id), 403, &#34;forbidden&#34;);
+    expectCode(await bad(w.people.leadSports, w.teams.music.id, w.people.memberMusic.user.id), 403, &#34;forbidden&#34;);
+    expectCode(await bad(w.people.leadMusic, w.teams.music.id, w.people.memberMusic.user.id), 403, &#34;forbidden&#34;);
+    expectCode(await bad(w.people.leadMusic, w.teams.music.id, w.people.leadMusic.user.id), 403, &#34;forbidden&#34;);
+    await addTeamMember(w.owner.token, w.org.id, w.teams.sports.id, w.people.memberJazz.user.id, &#34;member&#34;);
+    expectCode(await bad(w.people.leadMusic, w.teams.jazz.id, w.people.memberJazz.user.id), 400, &#34;validation_error&#34;);
+    expectCode(await bad(w.owner, w.teams.music.id, w.people.memberMusic.user.id), 400, &#34;validation_error&#34;);
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.memberMusic.user.id), &#34;member&#34;);
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.leadMusic.user.id), &#34;lead&#34;);
+    assert.equal(await roleIn(w, w.teams.jazz.id, w.people.memberJazz.user.id), &#34;member&#34;);
+  });
+
+  test(&#34;C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it&#34;, async () =&gt; {</pre></div>
+</div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-04-647Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-04-647Z" class="timestamp-link"><time datetime="2026-12-05T22:51:04.647Z" data-timestamp="2026-12-05T22:51:04.647Z">2026-12-05T22:51:04.647Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WvivMyk37b76uEsASrTWqG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;export.*Res\b\|export interface Res\|export type Res&#34; tests/conformance/lib/http.ts</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-04-807Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-04-807Z" class="timestamp-link"><time datetime="2026-12-05T22:51:04.807Z" data-timestamp="2026-12-05T22:51:04.807Z">2026-12-05T22:51:04.807Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file ~/Developer/projects/gatehouse-wt/testwriter/tests/conformance/team-members.test.ts has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-04-864Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-04-864Z" class="timestamp-link"><time datetime="2026-12-05T22:51:04.864Z" data-timestamp="2026-12-05T22:51:04.864Z">2026-12-05T22:51:04.864Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>10:export interface Res&lt;T&gt; {
+39:export async function api&lt;T = Record&lt;string, unknown&gt;&gt;(method: string, path: string, opts: ReqOpts = {}): Promise&lt;Res&lt;T&gt;&gt; {
+90:export function expectStatus&lt;T&gt;(res: Res&lt;T&gt;, status: number): Res&lt;T&gt; {
+95:export function expectOk&lt;T&gt;(res: Res&lt;T&gt;, status = 200): T {
+117:export function expectError&lt;T&gt;(res: Res&lt;T&gt;, status: number, code?: string): void {</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-06-082Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-06-082Z" class="timestamp-link"><time datetime="2026-12-05T22:51:06.082Z" data-timestamp="2026-12-05T22:51:06.082Z">2026-12-05T22:51:06.082Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-08-995Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-08-995Z" class="timestamp-link"><time datetime="2026-12-05T22:51:08.995Z" data-timestamp="2026-12-05T22:51:08.995Z">2026-12-05T22:51:08.995Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01PZnvJybSrB17s489tjHarC">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">python3 - &lt;&lt;&#39;EOF&#39;
+p=&#39;tests/conformance/team-members.test.ts&#39;
+s=open(p).read()
+start=s.index(&#39;removing a team member with a malformed JSON body&#39;)
+end=s.index(&#39;test(&#34;C-052 C-585 C-626 C-596 precedence&#39;)
+seg=s[start:end].replace(&#39;expectCode(await bad&#39;,&#39;expectError(await bad&#39;)
+s=s[:start]+seg+s[end:]
+s=s.replace(&#39;import type { Account } from &#34;./lib/fixtures.ts&#34;;&#39;,&#39;import type { Account } from &#34;./lib/fixtures.ts&#34;;\nimport type { Res } from &#34;./lib/http.ts&#34;;&#39;,1)
+open(p,&#39;w&#39;).write(s)
+EOF
+grep -n &#34;^import&#34; tests/conformance/team-members.test.ts; source scripts/wt-env.sh &gt;/dev/null 2&gt;&amp;1; echo $COMPOSE_PROJECT_NAME $CONFORMANCE_BASE_URL; npx tsc --noEmit -p . 2&gt;&amp;1 | tail -5; npx eslint tests/conformance/team-members.test.ts 2&gt;&amp;1 | tail -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-51-32-244Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-51-32-244Z" class="timestamp-link"><time datetime="2026-12-05T22:51:32.244Z" data-timestamp="2026-12-05T22:51:32.244Z">2026-12-05T22:51:32.244Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>1:import { describe, test } from &quot;node:test&quot;;
+2:import assert from &quot;node:assert/strict&quot;;
+3:import { api, expectError, expectOk, expectStatus } from &quot;./lib/http.ts&quot;;
+4:import { addMember, createOrg, register } from &quot;./lib/fixtures.ts&quot;;
+5:import type { Account } from &quot;./lib/fixtures.ts&quot;;
+6:import type { Res } from &quot;./lib/http.ts&quot;;
+7:import {
+18:import type { TeamWorld } from &quot;./lib/teams.ts&quot;;
+wt-testwriter http://localhost:8364</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-33-836Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-33-836Z" class="timestamp-link"><time datetime="2026-12-05T22:51:33.836Z" data-timestamp="2026-12-05T22:51:33.836Z">2026-12-05T22:51:33.836Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>I added one test for the 16:32 reading, which type-checks and lints clean. Now I'm starting my worktree stack to run it against the app.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-51-35-057Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-51-35-057Z" class="timestamp-link"><time datetime="2026-12-05T22:51:35.057Z" data-timestamp="2026-12-05T22:51:35.057Z">2026-12-05T22:51:35.057Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Qi8jGPDDvp84t5bUJS7MFh">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null 2&gt;&amp;1 &amp;&amp; docker compose ps --format &#39;{{.Name}} {{.Status}}&#39; 2&gt;&amp;1 | head; (docker compose up -d --build --wait db app 2&gt;&amp;1 | tail -3)</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-52-44-799Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-52-44-799Z" class="timestamp-link"><time datetime="2026-12-05T22:52:44.799Z" data-timestamp="2026-12-05T22:52:44.799Z">2026-12-05T22:52:44.799Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-testwriter-secrets-1 Exited 
+ Container wt-testwriter-db-1 Healthy 
+ Container wt-testwriter-app-1 Healthy</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-52-47-391Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-52-47-391Z" class="timestamp-link"><time datetime="2026-12-05T22:52:47.391Z" data-timestamp="2026-12-05T22:52:47.391Z">2026-12-05T22:52:47.391Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01MLtAWLF3qDLVZPQsWKYndW">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null 2&gt;&amp;1 &amp;&amp; curl -s -o /dev/null -w &#39;%{http_code}\n&#39; $CONFORMANCE_BASE_URL/health; node --test --test-name-pattern=&#34;team member&#34; tests/conformance/team-members.test.ts 2&gt;&amp;1 | grep -E &#34;^# (pass|fail)|^not ok|malformed&#34; | head</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-53-53-273Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-53-53-273Z" class="timestamp-link"><time datetime="2026-12-05T22:53:53.273Z" data-timestamp="2026-12-05T22:53:53.273Z">2026-12-05T22:53:53.273Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>404
+  ✔ C-052 C-555 C-632 C-636 C-628 C-629 removing a team member with a malformed JSON body: every 404 and 403 comes before the 400, and nobody leaves the team (1123.205792ms)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-53-54-201Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-53-54-201Z" class="timestamp-link"><time datetime="2026-12-05T22:53:54.201Z" data-timestamp="2026-12-05T22:53:54.201Z">2026-12-05T22:53:54.201Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-53-55-407Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-53-55-407Z" class="timestamp-link"><time datetime="2026-12-05T22:53:55.407Z" data-timestamp="2026-12-05T22:53:55.407Z">2026-12-05T22:53:55.407Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01F1SnUoUxMKFSm1v27HK4ZL">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null 2&gt;&amp;1 &amp;&amp; node --test tests/conformance/team-members.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (tests|pass|fail)&#34;; python3 scripts/trace_check.py | tail -2; git status --short</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T22-54-57-839Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T22-54-57-839Z" class="timestamp-link"><time datetime="2026-12-05T22:54:57.839Z" data-timestamp="2026-12-05T22:54:57.839Z">2026-12-05T22:54:57.839Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ℹ tests 31
+ℹ pass 31
+ℹ fail 0
+clauses active=852 tested=852 passing=n/a failing=0
+ M tests/conformance/team-members.test.ts</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-54-59-810Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-54-59-810Z" class="timestamp-link"><time datetime="2026-12-05T22:54:59.810Z" data-timestamp="2026-12-05T22:54:59.810Z">2026-12-05T22:54:59.810Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-54-59-815Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-54-59-815Z" class="timestamp-link"><time datetime="2026-12-05T22:54:59.815Z" data-timestamp="2026-12-05T22:54:59.815Z">2026-12-05T22:54:59.815Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All 31 tests pass, including the new one, so the app already follows the reading. Landing it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T22-55-01-262Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T22-55-01-262Z" class="timestamp-link"><time datetime="2026-12-05T22:55:01.262Z" data-timestamp="2026-12-05T22:55:01.262Z">2026-12-05T22:55:01.262Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01N6xSfR2UFTvXBgstCZ4556">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git commit -qam &#34;Conformance: team member DELETE with a malformed JSON body answers every 404 and 403 before the 400 (C-052, C-555, C-628, C-629, C-632, C-636; ambiguities 16:32)&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -6; echo &#34;exit ${pipestatus[1]}&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-03-12-150Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-03-12-150Z" class="timestamp-link"><time datetime="2026-12-05T23:03:12.150Z" data-timestamp="2026-12-05T23:03:12.150Z">2026-12-05T23:03:12.150Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: waiting for the land lock, held by pid=43046 branch=lead host=Joeys-MacBook-Pro.local since=2026-12-05 17:58:37 
+land: waiting for the land lock, held by pid=55822 branch=lane-webhooks host=Joeys-MacBook-Pro.local since=2026-12-05 18:00:02 
+land: waiting for the land lock, held by pid=55822 branch=lane-webhooks host=Joeys-MacBook-Pro.local since=2026-12-05 18:00:02 
+land: waiting for the land lock, held by pid=55822 branch=lane-webhooks host=Joeys-MacBook-Pro.local since=2026-12-05 18:00:02 
+land: gate (make verify) on 0e91d06, try 1
+land: OK lane-testwriter landed on main at 0e91d06
+exit 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-13-613Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-13-613Z" class="timestamp-link"><time datetime="2026-12-05T23:03:13.613Z" data-timestamp="2026-12-05T23:03:13.613Z">2026-12-05T23:03:13.613Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-14-921Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-14-921Z" class="timestamp-link"><time datetime="2026-12-05T23:03:14.921Z" data-timestamp="2026-12-05T23:03:14.921Z">2026-12-05T23:03:14.921Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01F9dnBbNY6sBLuzRU25Gt5u">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat /private/tmp/claude-501/-Users-joey-Developer-projects-gatehouse-wt-testwriter/8352aeef-f44c-4d8c-b272-adf4786f381e/tasks/b5f7cd87i.output; git fetch -q origin; git branch -r; git log --oneline -6 origin/main; ls docs/spec; git ls-tree --name-only origin/main docs/spec/</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-03-15-555Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-03-15-555Z" class="timestamp-link"><time datetime="2026-12-05T23:03:15.555Z" data-timestamp="2026-12-05T23:03:15.555Z">2026-12-05T23:03:15.555Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>  origin/HEAD -&gt; origin/main
+  origin/main
+0e91d06 Conformance: team member DELETE with a malformed JSON body answers every 404 and 403 before the 400 (C-052, C-555, C-628, C-629, C-632, C-636; ambiguities 16:32)
+e2f107c Webhooks: a claim takes one due row per webhook, oldest first, and each webhook in flight is one slot, so a backlog never delays another webhook&#x27;s due retry
+32aea34 Money tasks: T5 withdrawn, the holdout C-402 test used the superseded rule
+1bfa846 Conformance edge: password length bounds in two-byte characters and 72-byte multi-byte prefixes; needs: F1 passes on main, F2 still open
+d702753 Money tasks: T5, an HTTP-only recheck of C-402 that is still red in the holdout
+0e7c1f6 Orders: an order takes up to 10,000 lines, so 150 one-unit lines of one type are one order of 150 (follow-up T6, C-317 C-336)
+SPEC-v1.md
+SPEC-v2.md
+SPEC-v3.md
+SPEC.md
+ambiguities.md
+clauses.json
+contract.md
+docs/spec/.gitkeep
+docs/spec/SPEC-v1.md
+docs/spec/SPEC-v2.md
+docs/spec/SPEC-v3.md
+docs/spec/SPEC.md
+docs/spec/ambiguities.md
+docs/spec/clauses.json
+docs/spec/contract.md</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-18-692Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-18-692Z" class="timestamp-link"><time datetime="2026-12-05T23:03:18.692Z" data-timestamp="2026-12-05T23:03:18.692Z">2026-12-05T23:03:18.692Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-18-697Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-18-697Z" class="timestamp-link"><time datetime="2026-12-05T23:03:18.697Z" data-timestamp="2026-12-05T23:03:18.697Z">2026-12-05T23:03:18.697Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Landed as 0e91d06. There's still no twist on origin. While the watch runs, I'm checking the other lanes' needs files for requests addressed to me.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-19-653Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-19-653Z" class="timestamp-link"><time datetime="2026-12-05T23:03:19.653Z" data-timestamp="2026-12-05T23:03:19.653Z">2026-12-05T23:03:19.653Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RmvGfnbY19MzZXkDvVw5GK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">git rebase -q origin/main; grep -n -i &#34;testwriter\b\|test writer&#34; tasks/*.needs.md tasks/triage.log.md | grep -v &#34;^tasks/testwriter&#34; | tail -25</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-03-19-866Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-03-19-866Z" class="timestamp-link"><time datetime="2026-12-05T23:03:19.866Z" data-timestamp="2026-12-05T23:03:19.866Z">2026-12-05T23:03:19.866Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>tasks/triage.log.md:82:| testwriter.needs 6 | HARNESS.md names docs/audit and tests/holdout before they exist | info: both appear when the holdout lands (docs/audit/holdout.md) and at the freeze copy |
+tasks/triage.log.md:83:| testwriter.needs readings | C-207 two owners at once, and the rest | C-207 added to identity.md Follow-up T1; the rest taken by docs; lead (ambiguities.md) |
+tasks/triage.log.md:86:| testwriter.needs (12:15) | Order creation p95 1.7 s at 881fd6f; mutual demotion `[200, &#x27;forbidden&#x27;]` | pending remeasure after 7b95e09; identity T1 |
+tasks/triage.log.md:90:| webhooks.needs 3 to 6 | Unresolvable hosts done; ADR 0351 row; DECISIONS line; C-530 dispute | ADR row done by triage; DECISIONS taken by docs; C-530 dispute is the testwriter&#x27;s (docs/spec-disputes/webhooks.md) |
+tasks/triage.log.md:94:| money.needs 5 (worktree, 12:29) | Money T1 breaks C-052 (404 before 403) | agreed: the reading is withdrawn; tasks webhooks.md T3, money.md T2, identity.md T4; testwriter dispute docs/spec-disputes/triage.md |
+tasks/triage.log.md:97:| testwriter.needs (worktree, 12:37) | New staff-403 test from the withdrawn reading | done by the lead: entry withdrawn, testwriter T1 (521aa85) |
+tasks/triage.log.md:108:| testwriter.needs (worktree, dc37fbf) | Staff 403 on missing target still on main | info: measured before the reverts (da86f7e, 8d4e61e); identity T4 still open for members |
+tasks/triage.log.md:110:| testwriter (bea67c7, 4221809) | C-530 and C-143 disputes | done: tests follow the recorded readings; tenant() registers a real webhook |
+tasks/triage.log.md:132:| testwriter (d1d273b) | Gemini 12:29 gaps now have conformance tests | info: the failing ones map to identity T4 and T6, orders T3, door T1 and lead items 11 and 4 |
+tasks/triage.log.md:133:| testwriter.needs (6fc8c59) | Order creation p95 935 ms with several stacks on the laptop | info: the gates lane measured 273 ms on main with nothing else running; load numbers come only from the quiet gate run |
+tasks/triage.log.md:140:| events.needs N9; testwriter twist readings | Teams readings | lead (ambiguities.md); taken by docs |
+tasks/triage.log.md:144:| testwriter.needs (run on 8047fc0) | C-039 long path id 401 | done (f2bb820) |
+tasks/triage.log.md:145:| testwriter.needs (run on 8047fc0) | Latency under the parallel suite | info: every route passes alone; numbers for LOAD.md come from the gates lane |
+tasks/triage.log.md:146:| testwriter.needs (run on 8047fc0) | ambiguities.md contradiction on unresolvable hosts | lead |
+tasks/triage.log.md:147:| testwriter.needs (run on 8047fc0) | B7 cancelled event cannot leave its team | info: ambiguities.md already reads a `team_id`-only PATCH as a move allowed on a cancelled event, and the events lane does it; no conformance test holds it, so testwriter Follow-up T2 |
+tasks/triage.log.md:148:| testwriter.needs (run on 8047fc0) | Other twist readings | taken by docs |
+tasks/triage.log.md:165:| testwriter.needs (local) | Twist 2 readings | taken by docs |
+tasks/triage.log.md:179:| door.needs (local) | csv-export.test.ts still asserts the C-471 header; C-827 since Twist 2 | info: the testwriter&#x27;s twist 2 rewrite covers C-471 |
+tasks/triage.log.md:185:| docs/spec-disputes/money.md | C-396 tests pin the three-field summary | testwriter&#x27;s (its twist 2 done says three-key comparisons were rechecked) |
+tasks/triage.log.md:187:| testwriter.done (twist 2) | 852 of 852 clauses tested; 146 Addendum B failures for the lanes | info |
+tasks/triage.log.md:194:| money.done, orders.done (Twist 2) | C-039/C-040 Addendum B 401 tests fail on every app: `bodyFor` gives `GET .../promo-codes` a body | dispute: docs/spec-disputes/triage.md (testwriter) |
+tasks/triage.log.md:197:| main (c829b2d) | Testwriter follow-ups from the full gate (GET with a body, `data` list, v1 summary) | done by the lead; promos and triage disputes on the same tests |
+tasks/triage.log.md:202:| testwritersec.needs N5 (local) | Money dispute C-396/C-778 tenancy entry resolved in 48e6a1b | info: the testwriter marks it in docs/spec-disputes/money.md |
+tasks/triage.log.md:205:| transfers.done | Transfers done; ADR 0700 keeps holder_name | T1 still open (note added: update ADR 0700); 401 dispute is the testwriter&#x27;s |
+tasks/webhooks.needs.md:12:6. **Conformance C-530 is stale** against the 12:11 answer; dispute filed in `docs/spec-disputes/webhooks.md` for the testwriter.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-23-123Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-23-123Z" class="timestamp-link"><time datetime="2026-12-05T23:03:23.123Z" data-timestamp="2026-12-05T23:03:23.123Z">2026-12-05T23:03:23.123Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-23-129Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-23-129Z" class="timestamp-link"><time datetime="2026-12-05T23:03:23.129Z" data-timestamp="2026-12-05T23:03:23.129Z">2026-12-05T23:03:23.129Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Three disputes are still mine to close: money C-396/C-778, transfers 1, and triage's C-039/C-040 entry. Checking that each fix is on main first.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-24-424Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-24-424Z" class="timestamp-link"><time datetime="2026-12-05T23:03:24.424Z" data-timestamp="2026-12-05T23:03:24.424Z">2026-12-05T23:03:24.424Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Qtgc6zY8Ba1MrfLSVgP61y">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">grep -n &#34;gross_cents: 5000&#34; tests/conformance/tenancy/isolation.test.ts; git log --oneline -1 48e6a1b; grep -n &#34;bodyFor&#34; -A6 tests/conformance/security/addendum-b.test.ts | head -12; sed -n 3,12p docs/spec-disputes/transfers.md; tail -5 docs/spec-disputes/triage.md</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-03-24-548Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-03-24-548Z" class="timestamp-link"><time datetime="2026-12-05T23:03:24.548Z" data-timestamp="2026-12-05T23:03:24.548Z">2026-12-05T23:03:24.548Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>83:    assert.deepEqual(before.summary, { gross_cents: 5000, refunded_cents: 0, net_cents: 5000, fees_cents: 0, tax_cents: 0 });
+48e6a1b Tenancy suite: the org ledger summary has the five Addendum B keys (C-778)
+59:function bodyFor(t: Target): unknown {
+60-  if (t.method === &quot;GET&quot; || t.method === &quot;HEAD&quot;) return undefined;
+61-  if (t.path.endsWith(&quot;/promo-codes&quot;)) return { code: `X-${key().slice(2, 10)}`, discount_type: &quot;amount&quot;, discount_value: 100 };
+62-  if (t.path.includes(&quot;/promo-codes/&quot;)) return { active: false };
+63-  if (t.path.endsWith(&quot;/transfer&quot;)) return { to_email: `x-${key().slice(2, 10)}@example.com` };
+64-  return undefined;
+65-}
+--
+87:        const body = bodyFor(t);
+88-        expectError(await api(t.method, t.path, body === undefined ? {} : { body }), 401, &quot;unauthenticated&quot;);
+89-      }
+90-    }
+## 1. C-829, C-831 (also C-039, C-040, C-687, C-689, C-692): the 401 tests throw in the client before any request
+
+- File: `tests/conformance/security/addendum-b.test.ts`, &quot;Addendum B routes from outside&quot;.
+- Tests: &quot;C-039 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 unauthenticated without a token, on real ids and on ids that do not exist&quot; and &quot;C-040 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 with a malformed, forged or non-Bearer token&quot;.
+- Spec: &quot;| `POST /api/tickets/{ticketId}/transfer` | The ticket&#x27;s current holder | `to_email` | `200 {ticket}` |&quot; and &quot;| `GET /api/tickets/{ticketId}` | The ticket&#x27;s current holder | (none) | `200 {ticket}` |&quot;.
+- What happens: both tests fail with `TypeError: Request with GET/HEAD method cannot have body.`, thrown by `fetch` in the test process. `bodyFor` returns a promo body for every path ending in `/promo-codes`, so the `GET .../promo-codes` target gets a body. No request reaches the app, so the failure says nothing about the app.
+- Fix suggested: return a body only for non-GET targets (`if (t.method === &quot;GET&quot;) return undefined;` first in `bodyFor`).
+- Checked by hand on the running stack: `POST /api/tickets/{id}/transfer` and `GET /api/tickets/{id}` answer 401 `unauthenticated` with no token, `Bearer forged`, `Basic abc`, a bare `Bearer` and `token`, on unknown ids.
+
+- File: `tests/conformance/security/addendum-b.test.ts`, &quot;C-039 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 unauthenticated without a token ...&quot; and &quot;C-040 ... with a malformed, forged or non-Bearer token&quot;.
+- `bodyFor(t)` decides by path only: `t.path.endsWith(&quot;/promo-codes&quot;)` returns a create body, and `protectedTargets` lists both `POST` and `GET` on that path. The `GET` then goes out with a body, and Node&#x27;s fetch throws &quot;Request with GET/HEAD method cannot have body&quot; before any request is sent, so both tests fail on every app (reported by lanes orders and money at d1ef56c and f511ee9).
+- SPEC.md: &quot;| 401 | `unauthenticated` | Missing, invalid or expired token |&quot;. The app is never reached, so nothing about it is tested.
+- Asked: have `bodyFor` return `undefined` for `GET` (and `DELETE`), or key the bodies by method and path.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-25-586Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-25-586Z" class="timestamp-link"><time datetime="2026-12-05T23:03:25.586Z" data-timestamp="2026-12-05T23:03:25.586Z">2026-12-05T23:03:25.586Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Every fix is on main. I'm running the two 401 tests to confirm before I mark the disputes resolved.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-26-937Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-26-937Z" class="timestamp-link"><time datetime="2026-12-05T23:03:26.937Z" data-timestamp="2026-12-05T23:03:26.937Z">2026-12-05T23:03:26.937Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WUjTq1imwgaoqWzVoe2zne">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">source scripts/wt-env.sh &gt;/dev/null 2&gt;&amp;1 &amp;&amp; docker compose up -d --build --wait db app 2&gt;&amp;1 | tail -1 &amp;&amp; node --test --test-name-pattern=&#34;every new non-public route&#34; tests/conformance/security/addendum-b.test.ts 2&gt;&amp;1 | grep -E &#34;^ℹ (pass|fail)|✔|✖&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-03-37-638Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-03-37-638Z" class="timestamp-link"><time datetime="2026-12-05T23:03:37.638Z" data-timestamp="2026-12-05T23:03:37.638Z">2026-12-05T23:03:37.638Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre> Container wt-testwriter-app-1 Healthy 
+  ✔ C-039 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 unauthenticated without a token, on real ids and on ids that do not exist (364.237083ms)
+  ✔ C-040 C-687 C-689 C-692 C-829 C-831 every new non-public route returns 401 with a malformed, forged or non-Bearer token (201.452125ms)
+✔ Addendum B routes from outside (566.589375ms)
+ℹ pass 2
+ℹ fail 0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-03-42-635Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-03-42-635Z" class="timestamp-link"><time datetime="2026-12-05T23:03:42.635Z" data-timestamp="2026-12-05T23:03:42.635Z">2026-12-05T23:03:42.635Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RpaEs2tTHY3xewEAPUymaB">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">H=$(git rev-parse --short HEAD) &amp;&amp; cat &gt;&gt; docs/spec-disputes/transfers.md &lt;&lt;EOF
+
+**Resolved (testwriter).** Fixed in \`bodyFor\`: GET and HEAD targets get no body, so both tests reach the app. Both pass on a stack built from main at $H. The same fix closes \`docs/spec-disputes/promos.md\` item 1 and the C-039 / C-040 entry in \`docs/spec-disputes/triage.md\`.
+EOF
+cat &gt;&gt; docs/spec-disputes/triage.md &lt;&lt;EOF
+
+**Resolved (testwriter).** \`bodyFor\` in \`security/addendum-b.test.ts\` returns no body for GET and HEAD, so the 401 tests reach the app. Both tests pass on a stack built from main at $H.
+EOF
+cat &gt;&gt; docs/spec-disputes/money.md &lt;&lt;EOF
+
+**Resolved (C-396 / C-778).** Lane testwritersec fixed the last test in 48e6a1b: \`tenancy/isolation.test.ts\` now compares the five Addendum B keys (\`fees_cents: 0, tax_cents: 0\` added). Every test this entry lists compares the v3 summary on main at $H.
+EOF
+git commit -qam &#34;Disputes: C-039/C-040 401 body (transfers, triage) and C-396/C-778 summary keys (money) marked resolved&#34; &amp;&amp; scripts/land.sh 2&gt;&amp;1 | tail -2</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-10-25-636Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-10-25-636Z" class="timestamp-link"><time datetime="2026-12-05T23:10:25.636Z" data-timestamp="2026-12-05T23:10:25.636Z">2026-12-05T23:10:25.636Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: gate (make verify) on 7c320c7, try 1
+land: OK lane-testwriter landed on main at 7c320c7</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-29-367Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-29-367Z" class="timestamp-link"><time datetime="2026-12-05T23:10:29.367Z" data-timestamp="2026-12-05T23:10:29.367Z">2026-12-05T23:10:29.367Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-29-369Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-29-369Z" class="timestamp-link"><time datetime="2026-12-05T23:10:29.369Z" data-timestamp="2026-12-05T23:10:29.369Z">2026-12-05T23:10:29.369Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Both disputes are closed (7c320c7). The only thing left is the twist itself, which isn't on origin. I'll wait on the background watch with Monitor.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-29-607Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-29-607Z" class="timestamp-link"><time datetime="2026-12-05T23:10:29.607Z" data-timestamp="2026-12-05T23:10:29.607Z">2026-12-05T23:10:29.607Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01XDL7WPTchma6UVz3pu8P64"><div class="tool-header"><span class="tool-icon">⚙</span> ToolSearch</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;query&#34;: &#34;select:Monitor&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-10-29-620Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-10-29-620Z" class="timestamp-link"><time datetime="2026-12-05T23:10:29.620Z" data-timestamp="2026-12-05T23:10:29.620Z">2026-12-05T23:10:29.620Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &quot;type&quot;: &quot;tool_reference&quot;,
+  &quot;tool_name&quot;: &quot;Monitor&quot;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-31-882Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-31-882Z" class="timestamp-link"><time datetime="2026-12-05T23:10:31.882Z" data-timestamp="2026-12-05T23:10:31.882Z">2026-12-05T23:10:31.882Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_011D3unzMaCtREAv7tsGxz2c"><div class="tool-header"><span class="tool-icon">⚙</span> Monitor</div><div class="tool-description">twist-intake branch or SPEC-v4 on origin</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;command&#34;: &#34;cd ~/Developer/projects/gatehouse-wt/testwriter &amp;&amp; until git fetch -q origin 2&gt;/dev/null; git rev-parse -q --verify origin/twist-intake &gt;/dev/null || git ls-tree --name-only origin/main docs/spec/ | grep -q &#39;SPEC-v4&#39;; do sleep 30; done; echo \&#34;TWIST ARRIVED\&#34;; git branch -r&#34;,
+  &#34;timeout_ms&#34;: 600000
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-10-31-924Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-10-31-924Z" class="timestamp-link"><time datetime="2026-12-05T23:10:31.924Z" data-timestamp="2026-12-05T23:10:31.924Z">2026-12-05T23:10:31.924Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Monitor started (task bry3jmvct, expires in 10m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event. Keep working — do not poll or sleep. Events may arrive while you are waiting for the user — an event is not their reply.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-33-574Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-33-574Z" class="timestamp-link"><time datetime="2026-12-05T23:10:33.574Z" data-timestamp="2026-12-05T23:10:33.574Z">2026-12-05T23:10:33.574Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-33-575Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-33-575Z" class="timestamp-link"><time datetime="2026-12-05T23:10:33.575Z" data-timestamp="2026-12-05T23:10:33.575Z">2026-12-05T23:10:33.575Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>While the watch runs, I'm adding this session to my done file.</p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-37-630Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-37-630Z" class="timestamp-link"><time datetime="2026-12-05T23:10:37.630Z" data-timestamp="2026-12-05T23:10:37.630Z">2026-12-05T23:10:37.630Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01FbVKNkg3L3yTuyJDFbGVti">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">cat &gt;&gt; tasks/testwriter.done.md &lt;&lt;&#39;EOF&#39;
+
+## Session 18:00: spec-twist step 5 asked, no new twist on origin
+- Asked to run spec-twist step 5 for a new twist. At 18:00 and after, origin has no `twist-intake` branch and main has no `docs/spec/SPEC-v4.md`. Spec v3 (Addendum B) is still the newest, and `trace_check.py` reports 852 of 852 active clauses tested with both ratchets at 0. With no intake yet, step 5 has nothing to rewrite.
+- Gap closed: the 16:32 reading in ambiguities.md (team member DELETE checks a malformed body only after every access rule, events T3) had no conformance test. `team-members.test.ts` &#34;C-052 C-555 C-632 C-636 C-628 C-629 removing a team member with a malformed JSON body ...&#34; landed in 0e91d06. It passes on main, so no builder lane has work from it.
+- Disputes closed in 7c320c7: `transfers.md` 1 and the C-039/C-040 entry in `triage.md` (`bodyFor` sends no body on GET or HEAD; both tests pass on main), and `money.md` C-396/C-778 (fixed by testwritersec in 48e6a1b).
+EOF
+git commit -qam &#34;testwriter done: 18:00 session, no twist on origin, team DELETE body test and dispute closures&#34; &amp;&amp; echo ok</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-10-37-842Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-10-37-842Z" class="timestamp-link"><time datetime="2026-12-05T23:10:37.842Z" data-timestamp="2026-12-05T23:10:37.842Z">2026-12-05T23:10:37.842Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ok</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-39-496Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-39-496Z" class="timestamp-link"><time datetime="2026-12-05T23:10:39.496Z" data-timestamp="2026-12-05T23:10:39.496Z">2026-12-05T23:10:39.496Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-10-40-162Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-10-40-162Z" class="timestamp-link"><time datetime="2026-12-05T23:10:40.162Z" data-timestamp="2026-12-05T23:10:40.162Z">2026-12-05T23:10:40.162Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_016z5ftcPdqxbEfzpGdUbLTF">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">scripts/land.sh 2&gt;&amp;1 | tail -2</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-12-16-853Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-12-16-853Z" class="timestamp-link"><time datetime="2026-12-05T23:12:16.853Z" data-timestamp="2026-12-05T23:12:16.853Z">2026-12-05T23:12:16.853Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>land: gate (make verify) on c40b7b6, try 1
+land: OK lane-testwriter landed on main at c40b7b6</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-12-17-866Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-12-17-866Z" class="timestamp-link"><time datetime="2026-12-05T23:12:17.866Z" data-timestamp="2026-12-05T23:12:17.866Z">2026-12-05T23:12:17.866Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The done file is on main (c40b7b6). Now I'm waiting for the twist intake to show up on origin, and the monitor will tell me when it does.</p>
+<p><br></p></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-12-18-119Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-12-18-119Z" class="timestamp-link"><time datetime="2026-12-05T23:12:18.119Z" data-timestamp="2026-12-05T23:12:18.119Z">2026-12-05T23:12:18.119Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01LfXekBJAhvTbvg3uv7FnGR"><div class="tool-header"><span class="tool-icon">⚙</span> TaskStop</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;task_id&#34;: &#34;b5f7cd87i&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-12-05T23-12-18-127Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-12-05T23-12-18-127Z" class="timestamp-link"><time datetime="2026-12-05T23:12:18.127Z" data-timestamp="2026-12-05T23:12:18.127Z">2026-12-05T23:12:18.127Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>{&quot;message&quot;:&quot;Successfully stopped task: b5f7cd87i (until git fetch -q origin 2&gt;/dev/null; git rev-parse -q --verify origin/twist-intake &gt;/dev/null || git ls-tree --name-only origin/main docs/spec/ | grep -q &#x27;SPEC-v4&#x27;; do sleep 60; done; echo \&quot;twist arrived\&quot;; git branch -r; git log --oneline -5 origin/main)&quot;,&quot;task_id&quot;:&quot;b5f7cd87i&quot;,&quot;task_type&quot;:&quot;local_bash&quot;,&quot;command&quot;:&quot;until git fetch -q origin 2&gt;/dev/null; git rev-parse -q --verify origin/twist-intake &gt;/dev/null || git ls-tree --name-only origin/main docs/spec/ | grep -q &#x27;SPEC-v4&#x27;; do sleep 60; done; echo \&quot;twist arrived\&quot;; git branch -r; git log --oneline -5 origin/main&quot;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-12-19-692Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-12-19-692Z" class="timestamp-link"><time datetime="2026-12-05T23:12:19.692Z" data-timestamp="2026-12-05T23:12:19.692Z">2026-12-05T23:12:19.692Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div></div></div></div>
+<div class="message assistant" id="msg-2026-12-05T23-12-19-692Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-12-05T23-12-19-692Z" class="timestamp-link"><time datetime="2026-12-05T23:12:19.692Z" data-timestamp="2026-12-05T23:12:19.692Z">2026-12-05T23:12:19.692Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>I stopped the duplicate background watch. The Monitor stays armed for the <code>twist-intake</code> branch or SPEC-v4, and I'll pick up step 5 when either one lands.</p></div></div></div>
+        
+
+<div class="pagination"><a href="index.html" class="index-link">Index</a></div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

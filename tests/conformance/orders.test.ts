@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { api, expectError, expectIso, expectOk } from "./lib/http.ts";
-import { createEvent, createTicketType, futureIso, key, order, orderReq, pastLocal, publish, world } from "./lib/fixtures.ts";
+import { createEvent, createTicketType, futureIso, key, order, orderReq, pastLocal, payReq, publish, world } from "./lib/fixtures.ts";
 import { HOLD_SECONDS, myOrders, orgLedger, postOrder, remaining } from "./lib/orders.ts";
 
 const STATUSES = ["pending", "paid", "cancelled", "expired", "partially_refunded", "refunded"];
@@ -277,12 +277,15 @@ describe("creating an order", () => {
     let sold = 0;
     for (let i = 0; i < 5; i++) {
       const res = await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }]);
-      if (res.status === 201) sold += 2;
-      else expectError(res, 409, "sold_out");
+      if (res.status === 201) {
+        sold += 2;
+        expectOk(await payReq(w.buyer.token, res.body.order.id));
+      } else expectError(res, 409, "sold_out");
     }
     assert.equal(sold, 6);
     assert.equal(await remaining(w), 1);
-    expectOk(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]), 201);
+    const last = expectOk(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]), 201);
+    expectOk(await payReq(w.buyer.token, last.order.id));
     assert.equal(await remaining(w), 0);
   });
 });

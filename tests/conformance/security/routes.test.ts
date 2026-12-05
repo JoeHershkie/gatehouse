@@ -20,7 +20,7 @@ describe("route access from outside", () => {
   test("C-039 C-052 without a token, ids that do not exist or are not ids (one over 300 characters) still get 401 on every non-public route", async () => {
     const junk = ["00000000-0000-4000-8000-00000000abcd", "not-an-id", "x".repeat(400), "%00"];
     for (const j of junk) {
-      const ids: Ids = { orgId: j, eventId: j, ttId: j, orderId: j, userId: j, webhookId: j };
+      const ids: Ids = { orgId: j, eventId: j, ttId: j, orderId: j, userId: j, webhookId: j, teamId: j, teamUserId: j };
       for (const r of protectedRoutes) expectError(await call(r, { ids }), 401, "unauthenticated");
     }
   });
@@ -51,7 +51,7 @@ describe("route access from outside", () => {
     expectOk(await api("GET", `/api/events/${t.ids.eventId}`, { token: "garbage" }));
   });
 
-  test("C-049 C-050 C-144 C-168 C-170 C-173 C-175 C-177 C-213 C-216 C-219 C-222 C-224 C-226 C-229 C-232 C-307 C-677 C-678 C-426 C-430 C-433 C-435 C-438 C-680 C-681 C-682 C-683 another tenant's owner gets 404 not_found on every org route, never 403", async () => {
+  test("C-049 C-050 C-144 C-168 C-170 C-173 C-175 C-177 C-213 C-216 C-219 C-222 C-224 C-226 C-229 C-232 C-307 C-677 C-678 C-426 C-430 C-433 C-435 C-438 C-680 C-681 C-682 C-683 C-637 another tenant's owner gets 404 not_found on every org route, never 403", async () => {
     const a = await tenant();
     const b = await tenant();
     for (const r of orgRoutes) {
@@ -66,12 +66,12 @@ describe("route access from outside", () => {
     const a = await tenant();
     const b = await tenant();
     const mixed: Ids = { ...b.ids, orgId: a.ids.orgId };
-    for (const r of orgRoutes.filter((x) => /\{(eventId|ttId|orderId|userId|webhookId)\}/.test(x.path))) {
+    for (const r of orgRoutes.filter((x) => /\{(eventId|ttId|orderId|userId|webhookId|teamId|teamUserId)\}/.test(x.path))) {
       expectError(await call(r, { token: a.w.owner.token, ids: mixed }), 404, "not_found");
     }
   });
 
-  test("C-144 C-147 C-118 a plain attendee with no membership gets 404 not_found on every org route", async () => {
+  test("C-144 C-147 C-118 C-576 C-583 a plain attendee with no membership gets 404 not_found on every org route", async () => {
     const t = await tenant();
     const outsider = await register();
     for (const r of orgRoutes) expectError(await call(r, { token: outsider.token, ids: t.ids }), 404, "not_found");
@@ -85,7 +85,7 @@ describe("route access from outside", () => {
     assert.equal(mine.order.status, "pending", "the order is untouched");
   });
 
-  test("C-674 C-671 C-672 C-173 C-175 C-177 C-226 C-677 C-678 C-680 C-681 C-682 C-683 staff get 403 forbidden on every owner-only route", async () => {
+  test("C-674 C-671 C-672 C-173 C-175 C-177 C-226 C-677 C-678 C-680 C-681 C-682 C-683 C-579 C-581 C-621 C-636 staff get 403 forbidden on every owner-only route", async () => {
     const t = await tenant();
     for (const r of ownerOnly) expectError(await call(r, { token: t.w.staff.token, ids: t.ids }), 403, "forbidden");
     const ev = expectOk(await api<{ event: { status: string } }>("GET", `/api/orgs/${t.ids.orgId}/events/${t.ids.eventId}`, { token: t.w.owner.token }));

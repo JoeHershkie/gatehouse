@@ -12,6 +12,8 @@ export interface Ids {
   orderId: string;
   userId: string;
   webhookId: string;
+  teamId: string;
+  teamUserId: string;
 }
 
 export type BodyKind = "json" | "multipart" | "none";
@@ -70,7 +72,16 @@ export const ROUTES: Route[] = [
   { method: "GET", path: "/api/orgs/{orgId}/webhooks", access: "owner", kind: "none" },
   { method: "DELETE", path: "/api/orgs/{orgId}/webhooks/{webhookId}", access: "owner", kind: "none" },
   { method: "GET", path: "/api/orgs/{orgId}/webhooks/{webhookId}/deliveries", access: "owner", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/teams", access: "owner", kind: "json", body: () => ({ name: `Team ${key()}` }) },
+  { method: "GET", path: "/api/orgs/{orgId}/teams", access: "member", kind: "none" },
+  { method: "PATCH", path: "/api/orgs/{orgId}/teams/{teamId}", access: "owner", kind: "json", body: () => ({ name: "Renamed team" }) },
+  { method: "DELETE", path: "/api/orgs/{orgId}/teams/{teamId}", access: "owner", kind: "none" },
+  { method: "GET", path: "/api/orgs/{orgId}/teams/{teamId}/members", access: "member", kind: "none" },
+  { method: "POST", path: "/api/orgs/{orgId}/teams/{teamId}/members", access: "owner", kind: "json", body: (i) => ({ user_id: i.teamUserId, role: "member" }) },
+  { method: "DELETE", path: "/api/orgs/{orgId}/teams/{teamId}/members/{teamUserId}", access: "owner", kind: "none" },
 ];
+
+const PLACEHOLDER_TEAM = "00000000-0000-4000-8000-0000000000aa";
 
 export const PNG_1X1 = Buffer.from(
   "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
@@ -113,7 +124,12 @@ export async function tenant(): Promise<Tenant> {
   const url = host ? `http://${host}:9/hook` : "https://hooks.gatehouse-test.example/x";
   const hook = await api<{ webhook: { id: string } }>("POST", `/api/orgs/${w.org.id}/webhooks`, { token: w.owner.token, body: { url, events: ["order.paid"] } });
   const webhookId = expectOk(hook, 201).webhook.id;
-  return { w, ids: { orgId: w.org.id, eventId: w.event.id, ttId: w.tt.id, orderId: o.order.id, userId: w.staff.user.id, webhookId } };
+  const team = await api<{ team: { id: string } }>("POST", `/api/orgs/${w.org.id}/teams`, { token: w.owner.token, body: { name: "Tenant team" } });
+  const teamId = team.status === 201 ? team.body.team.id : PLACEHOLDER_TEAM;
+  if (team.status === 201) {
+    await api("POST", `/api/orgs/${w.org.id}/teams/${teamId}/members`, { token: w.owner.token, body: { user_id: w.owner.user.id, role: "member" } });
+  }
+  return { w, ids: { orgId: w.org.id, eventId: w.event.id, ttId: w.tt.id, orderId: o.order.id, userId: w.staff.user.id, webhookId, teamId, teamUserId: w.owner.user.id } };
 }
 
 export async function extraStaff(w: World): Promise<Account> {

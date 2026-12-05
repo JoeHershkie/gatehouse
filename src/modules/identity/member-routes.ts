@@ -1,4 +1,5 @@
-import { requireMember, requireOwner } from "../../shared/access.ts";
+import type { FastifyReply } from "fastify";
+import { memberRole, requireMember, requireOwner } from "../../shared/access.ts";
 import { type Client, type Pool, many, one, pgCode, withTx } from "../../shared/db.ts";
 import { ApiError, forbidden, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
@@ -6,6 +7,7 @@ import { caller, pathParams, type RouteDef } from "../../shared/route.ts";
 import { serializeMember, type UserRow } from "../../shared/serialize.ts";
 import type { Role } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
+import { OwnershipLosses } from "./ownership-losses.ts";
 import { AddMemberBody, MemberParams, OrgParams, PageQuery, UpdateMemberBody } from "./schemas.ts";
 
 interface MemberRow extends UserRow {
@@ -16,26 +18,47 @@ const MEMBER_SELECT = `SELECT u.id, u.email, u.name, u.created_at, m.role
   FROM memberships m JOIN users u ON u.id = m.user_id
  WHERE m.org_id = $1 AND m.user_id = $2`;
 
-async function authorizeChange(db: Pool, orgId: string, callerId: string, targetId: string): Promise<void> {
-  const role = await requireMember(db, orgId, callerId);
+const ownershipLosses = new OwnershipLosses();
+
+function arrivalTime(reply: FastifyReply): number {
+  return performance.now() - reply.elapsedTime;
+}
+
+async function authorizeChange(db: Pool, orgId: string, callerId: string, targetId: string, arrivedAt: number): Promise<void> {
+  const current = await memberRole(db, orgId, callerId);
+  const role = current !== "owner" && ownershipLosses.heldOwnerAt(orgId, callerId, arrivedAt) ? "owner" : current;
+  if (!role) throw notFound();
   if (!(await one<{ role: Role }>(db, "SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, targetId]))) {
     throw notFound("Not a member of this org");
   }
   requireOwner(role);
 }
 
-async function changeMembership<T>(
-  db: Pool,
-  orgId: string,
-  targetId: string,
-  apply: (tx: Client, target: MemberRow) => Promise<T>,
-): Promise<T> {
-  return withTx(db, async (tx) => {
-    if (!(await one(tx, "SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE", [orgId]))) throw notFound();
-    const target = await one<MemberRow>(tx, MEMBER_SELECT, [orgId, targetId]);
-    if (!target) throw notFound("Not a member of this org");
-    return apply(tx, target);
-  });
+async function changeMembership(db: Pool, orgId: string, callerId: string, targetId: string, newRole: Role | null): Promise<MemberRow> {
+  const loss = ownershipLosses.track(orgId, targetId);
+  try {
+    const target = await withTx(db, async (tx) => {
+      loss.unmark();
+      if (!(await one(tx, "SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE", [orgId]))) throw notFound();
+      const row = await one<MemberRow>(tx, MEMBER_SELECT, [orgId, targetId]);
+      if (!row) throw notFound("Not a member of this org");
+      const losesOwner = row.role === "owner" && newRole !== "owner";
+      if (losesOwner) await assertNotLastOwner(tx, orgId);
+      await assertStillOwner(tx, orgId, callerId);
+      if (newRole === null) {
+        await tx.query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, targetId]);
+      } else if (newRole !== row.role) {
+        await tx.query("UPDATE memberships SET role = $3 WHERE org_id = $1 AND user_id = $2", [orgId, targetId, newRole]);
+      }
+      if (losesOwner) loss.mark();
+      return row;
+    });
+    loss.settle(true);
+    return target;
+  } catch (err) {
+    loss.settle(false);
+    throw err;
+  }
 }
 
 async function assertStillOwner(tx: Client, orgId: string, callerId: string): Promise<void> {
@@ -100,19 +123,12 @@ export const memberRoutes: RouteDef[] = [
     url: "/api/orgs/:orgId/members/:userId",
     auth: "user",
     schema: { tags: ["members"], summary: "Change a member's role (owner only)", params: MemberParams, body: UpdateMemberBody },
-    handler: async (req, _reply, ctx) => {
+    handler: async (req, reply, ctx) => {
       const me = caller(req);
       const { orgId = "", userId = "" } = pathParams(req);
-      await authorizeChange(ctx.db, orgId, me.id, userId);
+      await authorizeChange(ctx.db, orgId, me.id, userId, arrivalTime(reply));
       const { role } = parse(UpdateMemberBody, req.body);
-      return changeMembership(ctx.db, orgId, userId, async (tx, target) => {
-        if (target.role === "owner" && role !== "owner") await assertNotLastOwner(tx, orgId);
-        await assertStillOwner(tx, orgId, me.id);
-        if (role !== target.role) {
-          await tx.query("UPDATE memberships SET role = $3 WHERE org_id = $1 AND user_id = $2", [orgId, userId, role]);
-        }
-        return serializeMember(target, role);
-      });
+      return serializeMember(await changeMembership(ctx.db, orgId, me.id, userId, role), role);
     },
   },
   {
@@ -123,12 +139,8 @@ export const memberRoutes: RouteDef[] = [
     handler: async (req, reply, ctx) => {
       const me = caller(req);
       const { orgId = "", userId = "" } = pathParams(req);
-      await authorizeChange(ctx.db, orgId, me.id, userId);
-      await changeMembership(ctx.db, orgId, userId, async (tx, target) => {
-        if (target.role === "owner") await assertNotLastOwner(tx, orgId);
-        await assertStillOwner(tx, orgId, me.id);
-        await tx.query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, userId]);
-      });
+      await authorizeChange(ctx.db, orgId, me.id, userId, arrivalTime(reply));
+      await changeMembership(ctx.db, orgId, me.id, userId, null);
       return reply.code(204).send();
     },
   },

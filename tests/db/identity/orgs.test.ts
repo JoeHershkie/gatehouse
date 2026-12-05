@@ -173,7 +173,7 @@ test("the last owner cannot be demoted or removed; one of two owners can leave",
 });
 
 test("two owners demoting or removing each other at the same moment leave exactly one owner", async () => {
-  for (let round = 0; round < 10; round++) {
+  for (let round = 0; round < 30; round++) {
     const a = await register(h.app);
     const b = await register(h.app);
     const org = await createOrg(h.app, a);

@@ -10,8 +10,7 @@ test("every POST, PUT, PATCH or DELETE route with no body schema rejects a malfo
     for (const r of mod.routes) {
       const id = `${r.method} ${r.url}`;
       if (r.method === "GET" || MULTIPART.has(id)) continue;
-      const schema = r.schema as { body?: unknown } | undefined;
-      if (schema?.body) continue;
+      if (r.schema?.body) continue;
       if (!r.handler.toString().includes("noBody(")) missing.push(id);
     }
   }

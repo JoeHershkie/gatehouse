@@ -32,7 +32,7 @@ function boundaryBlocks() {
 }
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "gates/out/**", "gates/load/**", "test-results/**", "transcripts/**", "**/*.js"] },
+  { ignores: ["node_modules/**", "gates/out/**", "gates/load/**", "test-results/**", "transcripts/**", "tests/holdout/**", "**/*.js"] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {

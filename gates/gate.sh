@@ -80,7 +80,7 @@ g_gitleaks() {
   common="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)"
   run "$name" "${DRUN[@]}" -v "$common:$common:ro" -v "$dir:/src" "$IMG_GITLEAKS" git /src --log-opts=HEAD --redact -v --no-banner
   local grc=$?
-  if [ "$grc" = 0 ] && grep -q ' 0 commits scanned' "$OUT/$name.log"; then echo "gitleaks scanned 0 commits: the git history was not readable"; grc=1; fi
+  if [ "$grc" = 0 ] && grep -qE '(^|[^0-9])0 commits scanned' "$OUT/$name.log"; then echo "gitleaks scanned 0 commits: the git history was not readable"; grc=1; fi
   record "$name" "$grc"
   return "$grc"
 }
@@ -99,11 +99,15 @@ g_selftest() {
   ( cd "$t" && git merge -q --ff-only side ) || { rm -rf "$t"; record selftest-gitleaks 1; return 1; }
   g_gitleaks "$t" selftest-gitleaks-on-head >/dev/null; head=$?
   rm -rf "$t"
+  local e empty=0; e="$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")" && ( cd "$e" && git init -q -b main . ) \
+    && { g_gitleaks "$e" selftest-gitleaks-no-commits >/dev/null; empty=$?; }
+  rm -rf "$e"
   RESULTS=(); FAILED=0
-  note "selftest-gitleaks"
-  echo "token only on a side branch: gitleaks exit $side (want 0)"
-  echo "token in HEAD's history: gitleaks exit $head (want non-zero)"
-  [ "$side" = 0 ] && [ "$head" != 0 ]; record selftest-gitleaks $?
+  { note "selftest-gitleaks"
+    echo "token only on a side branch: gitleaks exit $side (want 0)"
+    echo "token in HEAD's history: gitleaks exit $head (want non-zero)"
+    echo "no commits to scan: gitleaks exit $empty (want non-zero)"; } | tee "$OUT/selftest-gitleaks.log"
+  [ "$side" = 0 ] && [ "$head" != 0 ] && [ "$empty" != 0 ]; record selftest-gitleaks $?
 }
 
 g_static() { # arg: directory to scan

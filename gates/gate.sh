@@ -117,12 +117,16 @@ g_image() {
   ( cd "$ctx" && env -i PATH="$PATH" HOME="$HOME" docker compose config --format json ) | python3 -I -c '
 import json, sys
 bad = []
-for name, svc in json.load(sys.stdin)["services"].items():
+cfg = json.load(sys.stdin)
+for name, svc in cfg["services"].items():
     if "build" not in svc: continue
     if svc.get("read_only") is not True: bad.append(f"{name}: read_only is not true")
     if "ALL" not in (svc.get("cap_drop") or []): bad.append(f"{name}: cap_drop does not include ALL")
     if "no-new-privileges:true" not in (svc.get("security_opt") or []): bad.append(f"{name}: security_opt lacks no-new-privileges:true")
-print("\n".join(bad) or "built services are read-only, drop all capabilities and set no-new-privileges")
+app_env = cfg["services"].get("app", {}).get("environment") or {}
+db_env = cfg["services"].get("db", {}).get("environment") or {}
+if app_env.get("DB_USER") in (None, db_env.get("POSTGRES_USER")): bad.append("app: connects as the database superuser (DB_USER equals POSTGRES_USER)")
+print("\n".join(bad) or "built services are read-only, drop all capabilities and set no-new-privileges; the app is not the db superuser")
 sys.exit(1 if bad else 0)' | tee "$OUT/image-hardening.log"
   record image-hardening "${PIPESTATUS[1]}"
 }

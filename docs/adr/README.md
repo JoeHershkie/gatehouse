@@ -11,6 +11,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0001](0001-lead-stack.md) | TypeScript on Node 24, Fastify 5, Postgres 18, plain SQL | initial spec | `tests/db/schema.test.ts` |
 | [0002](0002-lead-inventory-counters.md) | Inventory as locked counters with a CHECK constraint | initial spec | `ticket_types_no_oversell` |
 | [0003](0003-lead-default-deny-and-precedence.md) | Default-deny routing, validation after access checks | initial spec | `tests/db/app.test.ts` |
+| [0004](0004-lead-least-privilege-runtime.md) | Restricted database role for the app; image without npm; read-only containers with no capabilities | security pass | `tests/db/privileges.test.ts`, `gates/gate.sh image` |
 
 ## identity
 

@@ -1,6 +1,7 @@
 # Bare `docker compose up` starts everything: no .env, no exported variables.
-# The database password is generated on first boot into a named volume (never committed) and
-# survives `docker compose restart`; `down -v` resets everything.
+# The database passwords are generated on first boot into named volumes (never committed) and
+# survive `docker compose restart`; `down -v` resets everything. The app connects as gatehouse_app,
+# a role without superuser or DDL rights that migrate creates, and never sees the superuser password.
 name: gatehouse
 
 x-db-env: &db-env
@@ -22,9 +23,13 @@ services:
     image: postgres:18-alpine
     entrypoint: ["sh", "-c"]
     command:
-      - test -s /secrets/db_password || (head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /secrets/db_password && chmod 0444 /secrets/db_password)
+      - >-
+        for f in /secrets/db_password /app-secrets/db_password; do
+        test -s $$f || (head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > $$f && chmod 0444 $$f) || exit 1;
+        done
     volumes:
       - secrets:/secrets
+      - app-secrets:/app-secrets
     restart: "no"
 
   db:
@@ -56,8 +61,10 @@ services:
         condition: service_healthy
     environment:
       <<: *db-env
+      APP_DB_PASSWORD_FILE: /run/gatehouse-app-secrets/db_password
     volumes:
       - secrets:/run/gatehouse-secrets:ro
+      - app-secrets:/run/gatehouse-app-secrets:ro
     restart: "no"
 
   app:
@@ -70,6 +77,8 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *db-env
+      DB_USER: gatehouse_app
+      DB_PASSWORD_FILE: /run/gatehouse-app-secrets/db_password
       PORT: "8080"
       UV_THREADPOOL_SIZE: "16"
       ORDER_HOLD_SECONDS: ${ORDER_HOLD_SECONDS:-600}
@@ -81,7 +90,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - secrets:/run/gatehouse-secrets:ro
+      - app-secrets:/run/gatehouse-app-secrets:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 2s
@@ -92,3 +101,4 @@ services:
 volumes:
   pgdata:
   secrets:
+  app-secrets:

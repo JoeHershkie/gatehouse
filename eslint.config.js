@@ -21,4 +21,20 @@ export default tseslint.config(
       eqeqeq: "error",
     },
   },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/modules/door/**", "src/modules/transfers/**", "src/shared/serialize.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: ["../../shared/serialize.ts", "../shared/serialize.ts", "./serialize.ts"].map((name) => ({
+            name,
+            importNames: ["serializeTicket"],
+            message: "Only the door and transfers modules return a ticket with its code; use serializeTicketNoCode or the holder-aware order views.",
+          })),
+        },
+      ],
+    },
+  },
 );

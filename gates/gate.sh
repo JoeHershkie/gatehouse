@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# One-command gates. Usage: gates/gate.sh [fast|static|boot|suites|fuzz|zap|load|load-local|all]
+# One-command gates. Usage: gates/gate.sh [fast|static|boot|suites|graders|fuzz|zap|load|load-local|all]
 #   fast   = static scans on the working tree (run after every change)
-#   all    = static + clean-clone boot + fuzz + zap + load, all against the
-#            committed HEAD exactly as a judge would clone and run it
+#   all    = static + clean-clone boot + conformance + fuzz + zap + load, all against the
+#            committed HEAD exactly as a judge would clone and run it, then a second boot with
+#            the graders' variables (GATE_GRADER_ENV) and the conformance and restart suites against it
+#   graders = only that second boot (from a fresh clone of HEAD) and its two suites
 #   load-local [base-url] = k6 scripts against a stack you already run, such as a
 #            worktree's (default: $BASE_URL from scripts/wt-env.sh)
 # Parallel-safe: from the main checkout it boots like a judge (project gateclone-<hash of the checkout path>, the spec's
@@ -99,12 +101,21 @@ g_static() { # arg: directory to scan
 
 # The graders run a bare `docker compose up`: no exported variables, no .env. Boot exactly like that.
 bare() { env -i PATH="$PATH" HOME="$HOME" ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} "${BOOT_ENV[@]}" docker compose "$@"; }
+# The graders then override some variables (GATE_GRADER_ENV in gates/gates.env): the same boot plus only those.
+read -r -a GRADER_ENV <<< "${GATE_GRADER_ENV:-}"
+graders() { env -i PATH="$PATH" HOME="$HOME" ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} "${BOOT_ENV[@]}" "${GRADER_ENV[@]}" docker compose "$@"; }
 
 # Built images are tagged <project>-<service>; remove this gate project's, so no boot reuses a stale one.
 g_rmi() {
   docker image ls --filter "reference=$PROJECT-*" --format '{{.Repository}}:{{.Tag}}' | sort -u | while read -r ref; do
     docker rmi "$ref" >/dev/null 2>&1 && echo "removed stale image $ref"
   done
+}
+
+g_clone() {
+  docker compose -p "$PROJECT" --project-directory "$CLONE" down -v --remove-orphans >/dev/null 2>&1
+  g_rmi
+  rm -rf "$CLONE" && git clone -q --depth 1 "file://$ROOT" "$CLONE"
 }
 
 g_boot() {
@@ -115,9 +126,7 @@ g_boot() {
   fi
   # free the spec's port: stop the main checkout's dev stack, if any (a worktree gates on its own port)
   [ "$MAIN_CHECKOUT" = 1 ] && [ "$PORT" = "$SPEC_PORT" ] && docker compose stop >/dev/null 2>&1
-  docker compose -p "$PROJECT" --project-directory "$CLONE" down -v --remove-orphans >/dev/null 2>&1
-  g_rmi
-  rm -rf "$CLONE" && git clone -q --depth 1 "file://$ROOT" "$CLONE" || { record boot 1; return 1; }
+  g_clone || { record boot 1; return 1; }
   ( cd "$CLONE"
     [ -e .env ] && echo "note: a committed .env is part of the clone; the graders get it too"
     if ! bare config >/dev/null 2>"$OUT/boot.log"; then cat "$OUT/boot.log"; exit 10; fi
@@ -147,6 +156,43 @@ g_suites() {
   if [ -n "${GATE_ABUSE_CMD:-}" ]; then
     run abuse env -i PATH="$PATH" HOME="$HOME" BASE_URL="$HOSTURL" CONFORMANCE_BASE_URL="$HOSTURL" bash -c "cd '$ROOT' && $GATE_ABUSE_CMD"
     record abuse $?
+  fi
+}
+
+# Second boot of the same clone, project and port on fresh volumes, with GATE_GRADER_ENV added the way the
+# graders override variables, so tests that skip on the defaults (webhook delivery to a receiver on the host,
+# order expiry, waitlist promotion, retries) run. The suites get the same variables, so they know the hold,
+# the retry base and the allowed receiver host. Then the restart tests, alone, against that boot.
+g_graders() {
+  note "graders boot: $(printf '%s ' "${GRADER_ENV[@]}")"
+  [ "${#GRADER_ENV[@]}" -gt 0 ] || { echo "GATE_GRADER_ENV is empty in gates/gates.env"; record graders-boot 1; return 1; }
+  ( cd "$CLONE"
+    graders -p "$PROJECT" down -v --remove-orphans || exit 20
+    graders -p "$PROJECT" up -d --build --wait --wait-timeout "$WAIT" || exit 21
+    curl -fsS --retry 10 --retry-delay 2 --retry-all-errors "$HOSTURL$HEALTH_PATH" >/dev/null || { echo "health check failed: $HOSTURL$HEALTH_PATH"; exit 22; }
+    cid="$(graders -p "$PROJECT" ps -q app)"; [ -n "$cid" ] || { echo "no running app service in project $PROJECT"; exit 23; }
+    envs="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$cid")" || exit 23
+    miss=0
+    for kv in "${GRADER_ENV[@]}"; do
+      printf '%s\n' "$envs" | grep -qxF "$kv" || { echo "the app container did not get $kv: the compose file must read \${${kv%%=*}:-default}"; miss=1; }
+    done
+    [ "$miss" = 0 ] || exit 24
+    echo "app container has $(printf '%s ' "${GRADER_ENV[@]}")"
+  ) 2>&1 | tee "$OUT/graders-boot.log" | tail -n 25
+  local rc="${PIPESTATUS[0]}"
+  [ "$rc" != 0 ] && docker compose -p "$PROJECT" --project-directory "$CLONE" logs --tail 60 2>&1 | tee -a "$OUT/graders-boot.log" | tail -n 60
+  record graders-boot "$rc"
+  [ "$rc" = 0 ] || return "$rc"
+  local cmd="${GATE_CONFORMANCE_CMD:-npm run test:conformance}" suite_env
+  suite_env=(PATH="$PATH" HOME="$HOME" ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} BASE_URL="$HOSTURL" CONFORMANCE_BASE_URL="$HOSTURL" "${GRADER_ENV[@]}")
+  run conformance-graders env -i "${suite_env[@]}" bash -c "cd '$ROOT' && mkdir -p test-results && $cmd"
+  record conformance-graders $?
+  local restart="${GATE_RESTART_TEST:-tests/conformance/expiry/restart.test.ts}"
+  if [ -f "$restart" ]; then
+    run conformance-restart env -i "${suite_env[@]}" CONFORMANCE_RESTART=1 bash -c "cd '$ROOT' && node --test --test-concurrency=1 '$restart'"
+    record conformance-restart $?
+  else
+    note conformance-restart; echo "no $restart: nothing to run"; record conformance-restart 0
   fi
 }
 g_down() { docker compose -p "$PROJECT" --project-directory "$CLONE" down -v --remove-orphans >/dev/null 2>&1; }
@@ -225,7 +271,8 @@ case "${1:-all}" in
   pull)   g_pull ;;
   fast|static) g_static "$ROOT"; summary ;;
   boot)   g_boot; g_down; summary ;;
-  suites) g_boot && g_suites; g_down; summary ;;
+  suites) g_boot && { g_suites; g_graders; }; g_down; summary ;;
+  graders) if g_clone; then g_graders; else record graders-boot 1; fi; g_down; summary ;;
   fuzz|zap|load) # against an already-running stack on $PORT
           "g_$1"; summary ;;
   load-local) # k6 against your own running stack, e.g. a worktree's after `source scripts/wt-env.sh`
@@ -234,7 +281,7 @@ case "${1:-all}" in
           HOSTURL="$u"; CURL="$(printf '%s' "$u" | sed -E 's#://(localhost|127\.0\.0\.1)#://host.docker.internal#')"
           g_load; summary ;;
   all)    g_static "$ROOT"
-          if g_boot; then g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; fi
+          if g_boot; then g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; g_graders; fi
           g_down; summary ;;
-  *) echo "usage: $0 [pull|fast|boot|suites|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
+  *) echo "usage: $0 [pull|fast|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
 esac

@@ -35,6 +35,11 @@ const invalidOrgRequests: Probe[] = [
   ["members list with a forged cursor", (t, s) => send("GET", `/api/orgs/${s.org.id}/members?cursor=forged`, { token: t })],
   ["attendees with limit=-5", (t, s) => send("GET", `/api/orgs/${s.org.id}/events/${s.eventId}/attendees?limit=-5`, { token: t })],
   ["orders list with a forged cursor", (t, s) => send("GET", `/api/orgs/${s.org.id}/orders?cursor=forged`, { token: t })],
+  ["POST promo code with discount_value 0", (t, s) => send("POST", `/api/orgs/${s.org.id}/events/${s.eventId}/promo-codes`, { token: t, body: { code: "BAD-ZERO", discount_type: "percent", discount_value: 0 } })],
+  ["PATCH promo code changing its code", (t, s) => send("PATCH", `/api/orgs/${s.org.id}/events/${s.eventId}/promo-codes/${s.promoId}`, { token: t, body: { code: "RENAMED" } })],
+  ["promo code list with limit=0", (t, s) => send("GET", `/api/orgs/${s.org.id}/events/${s.eventId}/promo-codes?limit=0`, { token: t })],
+  ["teams list with a forged cursor", (t, s) => send("GET", `/api/orgs/${s.org.id}/teams?cursor=forged`, { token: t })],
+  ["team members list with limit=0", (t, s) => send("GET", `/api/orgs/${s.org.id}/teams/${s.teamId}/members?limit=0`, { token: t })],
 ];
 
 const invalidOwnerRequests: Probe[] = [
@@ -48,12 +53,16 @@ const invalidOwnerRequests: Probe[] = [
   ["ledger with a forged cursor", (t, s) => send("GET", `/api/orgs/${s.org.id}/ledger?cursor=forged`, { token: t })],
   ["webhooks list with limit=abc", (t, s) => send("GET", `/api/orgs/${s.org.id}/webhooks?limit=abc`, { token: t })],
   ["deliveries with limit=0", (t, s) => send("GET", `/api/orgs/${s.org.id}/webhooks/${s.webhookId}/deliveries?limit=0`, { token: t })],
+  ["root team with an empty name", (t, s) => send("POST", `/api/orgs/${s.org.id}/teams`, { token: t, body: { name: "" } })],
+  ["PATCH team with an empty body", (t, s) => send("PATCH", `/api/orgs/${s.org.id}/teams/${s.teamId}`, { token: t, body: {} })],
+  ["PATCH team under itself", (t, s) => send("PATCH", `/api/orgs/${s.org.id}/teams/${s.teamId}`, { token: t, body: { parent_team_id: s.teamId } })],
+  ["team member with an unknown role", (t, s) => send("POST", `/api/orgs/${s.org.id}/teams/${s.teamId}/members`, { token: t, body: { user_id: s.staff.id, role: "king" } })],
 ];
 
 describe("tenancy: error precedence", { concurrency: 4 }, () => {
   test("C-051 C-039 no token is 401 before 404 and 400: invalid bodies on ids that do not exist", async () => {
     const w = await world();
-    const nowhere: Side = { ...w.a, org: { id: ghost(), slug: "nowhere" }, eventId: ghost(), ttId: ghost(), paid: { ...w.a.paid, id: ghost() }, webhookId: ghost() };
+    const nowhere: Side = { ...w.a, org: { id: ghost(), slug: "nowhere" }, eventId: ghost(), ttId: ghost(), paid: { ...w.a.paid, id: ghost() }, webhookId: ghost(), teamId: ghost(), promoId: ghost() };
     for (const [label, probe] of [...invalidOrgRequests, ...invalidOwnerRequests]) {
       deny(await probe(undefined, nowhere, w), 401, "unauthenticated", `${label}, no token, unknown ids`);
       deny(await probe(w.loggedOut, w.a, w), 401, "unauthenticated", `${label}, logged-out token, real ids`);

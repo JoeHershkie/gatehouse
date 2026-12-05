@@ -2,7 +2,7 @@
 
 First suite land 0242ffd (v1 routes). Twist 1 and Twist 2 extension landed at c118225 and after (see the git log of `tests/conformance/tenancy/`). `uncovered_at_most` stays 0 (trace_check: 852 of 852 active clauses tested).
 
-Run on a stack built from a8904ad with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 268 pass, about 3 minutes with `--test-concurrency=2` on the shared Mac. (On c118225, one failed: the app finding below, fixed on main by 8311ec9.)
+Run on a stack built from a8904ad with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 268 pass, about 3 minutes with `--test-concurrency=2` on the shared Mac. Rerun on 0f212c7 (main at the time): 268 of 268 pass, fan-out included, no 5xx or error lines in the app log. (On c118225, one failed: the app finding below, fixed on main by 8311ec9.)
 
 ## What it proves
 

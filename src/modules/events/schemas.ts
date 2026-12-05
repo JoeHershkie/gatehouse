@@ -9,6 +9,7 @@ const Name = Type.String({ minLength: 1, maxLength: 200, pattern: "\\S" });
 const PriceCents = Type.Integer({ minimum: 0, maximum: 100_000_000 });
 const Quantity = Type.Integer({ minimum: 1, maximum: 1_000_000 });
 const MaxPerOrder = Type.Integer({ minimum: 1, maximum: 1_000 });
+const TeamRef = Type.Union([Type.String(), Type.Null()]);
 const UtcTimestamp = Type.Union([Type.String({ minLength: 1, maxLength: 40, description: "ISO 8601 UTC timestamp" }), Type.Null()]);
 
 export const CreateEventBody = Type.Object({
@@ -17,6 +18,7 @@ export const CreateEventBody = Type.Object({
   timezone: Timezone,
   starts_at_local: LocalTime,
   ends_at_local: LocalTime,
+  team_id: Type.Optional(TeamRef),
 });
 export type CreateEventBody = Static<typeof CreateEventBody>;
 
@@ -26,6 +28,7 @@ export const PatchEventBody = Type.Object({
   timezone: Type.Optional(Timezone),
   starts_at_local: Type.Optional(LocalTime),
   ends_at_local: Type.Optional(LocalTime),
+  team_id: Type.Optional(TeamRef),
 });
 export type PatchEventBody = Static<typeof PatchEventBody>;
 

@@ -1,3 +1,4 @@
+import { visibleEventsSql, type OrgAccess } from "../../shared/access.ts";
 import { many, one, type Queryable } from "../../shared/db.ts";
 import { newId } from "../../shared/ids.ts";
 import type { EventRow, TicketTypeRow } from "../../shared/serialize.ts";
@@ -7,7 +8,7 @@ export type EventRowSeq = EventRow & { seq: number };
 export type LockMode = "FOR SHARE" | "FOR NO KEY UPDATE";
 
 const EVENT_COLUMNS = `id, seq, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, status,
-  cover_content_type, created_at, updated_at`;
+  cover_content_type, team_id, created_at, updated_at`;
 const TICKET_TYPE_COLUMNS = `id, event_id, name, price_cents, quantity, max_per_order, sales_start, sales_end, reserved, issued,
   created_at, updated_at`;
 
@@ -19,22 +20,31 @@ export function findPublishedEvent(db: Queryable, eventId: string): Promise<Even
   return one<EventRowSeq>(db, `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1 AND status = 'published'`, [eventId]);
 }
 
-export function insertEvent(db: Queryable, orgId: string, title: string, description: string, t: ResolvedTimes): Promise<EventRowSeq | undefined> {
+export interface EventFields {
+  title: string;
+  description: string;
+  teamId: string | null;
+  times: ResolvedTimes;
+}
+
+export function insertEvent(db: Queryable, orgId: string, f: EventFields): Promise<EventRowSeq | undefined> {
+  const t = f.times;
   return one<EventRowSeq>(
     db,
-    `INSERT INTO events (id, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${EVENT_COLUMNS}`,
-    [newId(), orgId, title, description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt],
+    `INSERT INTO events (id, org_id, title, description, timezone, starts_at_local, ends_at_local, starts_at, ends_at, team_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${EVENT_COLUMNS}`,
+    [newId(), orgId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId],
   );
 }
 
-export function updateEvent(db: Queryable, eventId: string, title: string, description: string, t: ResolvedTimes): Promise<EventRowSeq | undefined> {
+export function updateEvent(db: Queryable, eventId: string, f: EventFields): Promise<EventRowSeq | undefined> {
+  const t = f.times;
   return one<EventRowSeq>(
     db,
     `UPDATE events SET title = $2, description = $3, timezone = $4, starts_at_local = $5, ends_at_local = $6, starts_at = $7,
-       ends_at = $8, updated_at = now()
+       ends_at = $8, team_id = $9, updated_at = now()
      WHERE id = $1 RETURNING ${EVENT_COLUMNS}`,
-    [eventId, title, description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt],
+    [eventId, f.title, f.description, t.timezone, t.startsAtLocal, t.endsAtLocal, t.startsAt, t.endsAt, f.teamId],
   );
 }
 
@@ -51,11 +61,12 @@ export async function hasTicketTypes(db: Queryable, eventId: string): Promise<bo
   return row?.found ?? false;
 }
 
-export function listOrgEvents(db: Queryable, orgId: string, afterSeq: number, limit: number): Promise<EventRowSeq[]> {
+export function listOrgEvents(db: Queryable, a: OrgAccess, afterSeq: number, limit: number): Promise<EventRowSeq[]> {
+  const params: unknown[] = [a.orgId, afterSeq, limit];
   return many<EventRowSeq>(
     db,
-    `SELECT ${EVENT_COLUMNS} FROM events WHERE org_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
-    [orgId, afterSeq, limit],
+    `SELECT ${EVENT_COLUMNS} FROM events WHERE org_id = $1 AND seq > $2 AND ${visibleEventsSql(a, "team_id", params)} ORDER BY seq LIMIT $3`,
+    params,
   );
 }
 

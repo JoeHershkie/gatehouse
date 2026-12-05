@@ -1,8 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Type } from "typebox";
-import { requireMember } from "../../shared/access.ts";
-import { withTx } from "../../shared/db.ts";
-import { ApiError, invalid, notFound } from "../../shared/errors.ts";
+import { mayCreateEventInTeam, mayMoveEvent, orgAccess, seesEvent, type OrgAccess } from "../../shared/access.ts";
+import { pgCode, withTx, type Client } from "../../shared/db.ts";
+import { ApiError, forbidden, invalid, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
 import { caller, pathParams, type AppContext, type RouteDef } from "../../shared/route.ts";
 import { serializeEvent, serializeTicketType, type EventRow, type TicketTypeRow } from "../../shared/serialize.ts";
@@ -17,6 +17,7 @@ import {
   requireSalesWindow,
 } from "./schemas.ts";
 import * as store from "./store.ts";
+import { findTeam, lockOrg } from "../teams/store.ts";
 
 const MAX_PER_ORDER_DEFAULT = 10;
 
@@ -25,10 +26,16 @@ function written<T>(row: T | undefined): T {
   return row;
 }
 
-function pathId(req: FastifyRequest, name: string): string {
-  const value = pathParams(req)[name] ?? "";
+const FK_VIOLATION = "23503";
+const EDIT_FIELDS = ["title", "description", "timezone", "starts_at_local", "ends_at_local"] as const;
+
+function idOf(value: string): string {
   if (value.includes("\u0000")) throw notFound();
   return value;
+}
+
+function pathId(req: FastifyRequest, name: string): string {
+  return idOf(pathParams(req)[name] ?? "");
 }
 
 function patchBody(body: unknown): unknown {
@@ -44,33 +51,59 @@ function eventWithTicketTypes(event: EventRow, ticketTypes: TicketTypeRow[]) {
   return { event: serializeEvent(event), ticket_types: ticketTypes.map(serializeTicketType) };
 }
 
-async function memberOrg(req: FastifyRequest, ctx: AppContext): Promise<string> {
-  const orgId = pathId(req, "orgId");
-  await requireMember(ctx.db, orgId, caller(req).id);
-  return orgId;
+function memberOrg(req: FastifyRequest, ctx: AppContext): Promise<OrgAccess> {
+  return orgAccess(ctx.db, pathId(req, "orgId"), caller(req).id);
 }
 
-async function memberEvent(req: FastifyRequest, ctx: AppContext): Promise<{ orgId: string; event: store.EventRowSeq }> {
-  const orgId = await memberOrg(req, ctx);
-  const eventId = pathId(req, "eventId");
-  const event = await store.findOrgEvent(ctx.db, orgId, eventId);
-  if (!event) throw notFound();
-  return { orgId, event };
+function visible<T extends EventRow>(a: OrgAccess, event: T | undefined): T {
+  if (!event || !seesEvent(a, event.team_id)) throw notFound();
+  return event;
+}
+
+async function memberEvent(req: FastifyRequest, ctx: AppContext): Promise<{ a: OrgAccess; event: store.EventRowSeq }> {
+  const a = await memberOrg(req, ctx);
+  return { a, event: visible(a, await store.findOrgEvent(ctx.db, a.orgId, pathId(req, "eventId"))) };
+}
+
+async function lockedAccess(tx: Client, first: OrgAccess): Promise<OrgAccess> {
+  await lockOrg(tx, first.orgId);
+  return orgAccess(tx, first.orgId, first.userId);
+}
+
+async function orgTeam(db: Client, orgId: string, teamId: string): Promise<string> {
+  const team = await findTeam(db, orgId, idOf(teamId));
+  if (!team) throw notFound("No such team in this org");
+  return team.id;
+}
+
+function teamWriteFailed(err: unknown): never {
+  if (pgCode(err) === FK_VIOLATION) throw notFound("No such team in this org");
+  throw err;
 }
 
 async function createEvent(req: FastifyRequest, reply: FastifyReply, ctx: AppContext) {
-  const orgId = await memberOrg(req, ctx);
+  const first = await memberOrg(req, ctx);
   const body = parse(CreateEventBody, req.body);
   const times = resolveEventTimes(body.timezone, body.starts_at_local, body.ends_at_local);
-  const event = written(await store.insertEvent(ctx.db, orgId, body.title, body.description ?? "", times));
-  return reply.code(201).send({ event: serializeEvent(event) });
+  const fields = (teamId: string | null): store.EventFields => ({ title: body.title, description: body.description ?? "", teamId, times });
+  const teamId = body.team_id ?? null;
+  const event =
+    teamId === null
+      ? await store.insertEvent(ctx.db, first.orgId, fields(null))
+      : await withTx(ctx.db, async (tx) => {
+          const a = await lockedAccess(tx, first);
+          const team = await orgTeam(tx, a.orgId, teamId);
+          if (!mayCreateEventInTeam(a, team)) throw forbidden("You can only create events in teams you cover");
+          return store.insertEvent(tx, a.orgId, fields(team)).catch(teamWriteFailed);
+        });
+  return reply.code(201).send({ event: serializeEvent(written(event)) });
 }
 
 async function listOrgEvents(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
-  const orgId = await memberOrg(req, ctx);
-  const scope = `org-events:${orgId}`;
+  const a = await memberOrg(req, ctx);
+  const scope = `org-events:${a.orgId}`;
   const page = parsePage(req.query, scope);
-  const rows = await store.listOrgEvents(ctx.db, orgId, page.afterSeq, page.limit + 1);
+  const rows = await store.listOrgEvents(ctx.db, a, page.afterSeq, page.limit + 1);
   return toPage(rows, page, scope, serializeEvent);
 }
 
@@ -80,28 +113,34 @@ async function getOrgEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppCo
 }
 
 async function patchEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
-  const { orgId, event: found } = await memberEvent(req, ctx);
+  const { a: first, event: found } = await memberEvent(req, ctx);
   const body = parse(PatchEventBody, patchBody(req.body));
+  const onlyMoves = body.team_id !== undefined && EDIT_FIELDS.every((k) => body[k] === undefined);
   const updated = await withTx(ctx.db, async (tx) => {
-    const event = await store.findOrgEvent(tx, orgId, found.id, "FOR NO KEY UPDATE");
-    if (!event) throw notFound();
+    const a = body.team_id === undefined ? first : await lockedAccess(tx, first);
+    const event = visible(a, await store.findOrgEvent(tx, a.orgId, found.id, "FOR NO KEY UPDATE"));
     const times = resolveEventTimes(
       body.timezone ?? event.timezone,
       body.starts_at_local ?? event.starts_at_local,
       body.ends_at_local ?? event.ends_at_local,
     );
-    refuseCancelled(event);
-    return written(await store.updateEvent(tx, event.id, body.title ?? event.title, body.description ?? event.description, times));
+    let teamId = event.team_id;
+    if (body.team_id !== undefined && body.team_id !== event.team_id) {
+      teamId = body.team_id === null ? null : await orgTeam(tx, a.orgId, body.team_id);
+      if (!mayMoveEvent(a, event.team_id, teamId)) throw forbidden("Only an org owner, or a lead of both teams, can move an event");
+    }
+    if (!onlyMoves) refuseCancelled(event);
+    const fields = { title: body.title ?? event.title, description: body.description ?? event.description, teamId, times };
+    return written(await store.updateEvent(tx, event.id, fields).catch(teamWriteFailed));
   });
   return { event: serializeEvent(updated) };
 }
 
 async function publish(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
-  const { orgId, event: found } = await memberEvent(req, ctx);
+  const { a, event: found } = await memberEvent(req, ctx);
   noBody(req.body);
   const event = await withTx(ctx.db, async (tx) => {
-    const current = await store.findOrgEvent(tx, orgId, found.id, "FOR NO KEY UPDATE");
-    if (!current) throw notFound();
+    const current = visible(a, await store.findOrgEvent(tx, a.orgId, found.id, "FOR NO KEY UPDATE"));
     refuseCancelled(current);
     if (current.status === "published") return current;
     if (!(await store.hasTicketTypes(tx, current.id))) throw new ApiError("no_ticket_types", "Add a ticket type before publishing");
@@ -111,14 +150,13 @@ async function publish(req: FastifyRequest, _reply: FastifyReply, ctx: AppContex
 }
 
 async function createTicketType(req: FastifyRequest, reply: FastifyReply, ctx: AppContext) {
-  const { orgId, event: found } = await memberEvent(req, ctx);
+  const { a, event: found } = await memberEvent(req, ctx);
   const body = parse(CreateTicketTypeBody, req.body);
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start) ?? null;
   const salesEnd = parseUtcTimestamp("sales_end", body.sales_end) ?? null;
   requireSalesWindow(salesStart, salesEnd);
   const ticketType = await withTx(ctx.db, async (tx) => {
-    const event = await store.findOrgEvent(tx, orgId, found.id, "FOR SHARE");
-    if (!event) throw notFound();
+    const event = visible(a, await store.findOrgEvent(tx, a.orgId, found.id, "FOR SHARE"));
     refuseCancelled(event);
     return written(
       await store.insertTicketType(tx, event.id, {
@@ -135,16 +173,16 @@ async function createTicketType(req: FastifyRequest, reply: FastifyReply, ctx: A
 }
 
 async function patchTicketType(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
-  const { orgId, event: found } = await memberEvent(req, ctx);
+  const { a, event: found } = await memberEvent(req, ctx);
   const ttId = pathId(req, "ttId");
   if (!(await store.findEventTicketType(ctx.db, found.id, ttId))) throw notFound();
   const body = parse(PatchTicketTypeBody, patchBody(req.body));
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start);
   const salesEnd = parseUtcTimestamp("sales_end", body.sales_end);
   const ticketType = await withTx(ctx.db, async (tx) => {
-    const event = await store.findOrgEvent(tx, orgId, found.id, "FOR SHARE");
+    const event = visible(a, await store.findOrgEvent(tx, a.orgId, found.id, "FOR SHARE"));
     const current = await store.findEventTicketType(tx, found.id, ttId, "FOR NO KEY UPDATE");
-    if (!event || !current) throw notFound();
+    if (!current) throw notFound();
     const next: store.TicketTypeFields = {
       name: body.name ?? current.name,
       priceCents: body.price_cents ?? current.price_cents,

@@ -84,31 +84,38 @@ describe("tenancy: error precedence", { concurrency: 4 }, () => {
     });
   });
 
-  test("C-053 C-143 C-132 staff get 403 forbidden on a webhook and its deliveries whether or not the webhook exists", async () => {
+  test("C-052 C-053 C-143 C-132 staff get 403 forbidden on an existing webhook and its deliveries, 404 not_found when the webhook does not exist", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}`;
-    for (const id of [w.a.webhookId, ghost()]) {
-      deny(await send("DELETE", `${base}/webhooks/${id}`, { token: w.a.staff.token }), 403, "forbidden", "delete webhook as staff");
-      deny(await send("GET", `${base}/webhooks/${id}/deliveries`, { token: w.a.staff.token }), 403, "forbidden", "deliveries as staff");
+    deny(await send("DELETE", `${base}/webhooks/${w.a.webhookId}`, { token: w.a.staff.token }), 403, "forbidden", "delete webhook as staff");
+    deny(await send("GET", `${base}/webhooks/${w.a.webhookId}/deliveries`, { token: w.a.staff.token }), 403, "forbidden", "deliveries as staff");
+    for (const id of [ghost(), w.b.webhookId]) {
+      deny(await send("DELETE", `${base}/webhooks/${id}`, { token: w.a.staff.token }), 404, "not_found", "delete a missing or foreign webhook as staff");
+      deny(await send("GET", `${base}/webhooks/${id}/deliveries`, { token: w.a.staff.token }), 404, "not_found", "deliveries of a missing or foreign webhook as staff");
+    }
+    ok(await send("GET", `${base}/webhooks/${w.a.webhookId}/deliveries`, { token: w.a.owner.token }), 200, "the webhook is still there");
+  });
+
+  test("C-052 C-053 C-143 C-132 C-202 C-203 staff get 403 forbidden changing or removing a member, 404 not_found for a user who is not a member", async () => {
+    const w = await world();
+    const base = `/api/orgs/${w.a.org.id}`;
+    deny(await send("PATCH", `${base}/members/${w.a.staff2.id}`, { token: w.a.staff.token, body: { role: "owner" } }), 403, "forbidden", "patch member as staff");
+    deny(await send("DELETE", `${base}/members/${w.a.staff2.id}`, { token: w.a.staff.token }), 403, "forbidden", "remove member as staff");
+    for (const id of [w.stranger.id, w.b.owner.id, ghost()]) {
+      deny(await send("PATCH", `${base}/members/${id}`, { token: w.a.staff.token, body: { role: "owner" } }), 404, "not_found", "patch a non-member as staff");
+      deny(await send("DELETE", `${base}/members/${id}`, { token: w.a.staff.token }), 404, "not_found", "remove a non-member as staff");
     }
   });
 
-  test("C-053 C-143 C-132 staff get 403 forbidden changing or removing a member whether or not the user is a member", async () => {
+  test("C-052 C-053 C-143 C-129 C-123 staff get 403 forbidden refunding an order or cancelling an event of the org, 404 not_found when it does not exist or is another org's", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}`;
-    for (const id of [w.a.staff2.id, w.stranger.id, ghost()]) {
-      deny(await send("PATCH", `${base}/members/${id}`, { token: w.a.staff.token, body: { role: "owner" } }), 403, "forbidden", "patch member as staff");
-      deny(await send("DELETE", `${base}/members/${id}`, { token: w.a.staff.token }), 403, "forbidden", "remove member as staff");
+    deny(await send("POST", `${base}/orders/${w.a.paid.id}/refunds`, { token: w.a.staff.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 403, "forbidden", "refund as staff");
+    deny(await send("POST", `${base}/events/${w.a.eventId}/cancel`, { token: w.a.staff.token }), 403, "forbidden", "cancel event as staff");
+    for (const id of [ghost(), w.b.paid.id]) {
+      deny(await send("POST", `${base}/orders/${id}/refunds`, { token: w.a.staff.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 404, "not_found", "refund a missing or foreign order as staff");
     }
-  });
-
-  test("C-053 C-143 C-129 C-123 staff get 403 forbidden refunding an order or cancelling an event whether or not it exists", async () => {
-    const w = await world();
-    const base = `/api/orgs/${w.a.org.id}`;
-    for (const id of [w.a.paid.id, ghost()]) {
-      deny(await send("POST", `${base}/orders/${id}/refunds`, { token: w.a.staff.token, idem: idem(), body: { ticket_ids: [w.a.ticket.id] } }), 403, "forbidden", "refund as staff");
-    }
-    for (const id of [w.a.eventId, ghost()]) deny(await send("POST", `${base}/events/${id}/cancel`, { token: w.a.staff.token }), 403, "forbidden", "cancel event as staff");
+    for (const id of [ghost(), w.b.eventId]) deny(await send("POST", `${base}/events/${id}/cancel`, { token: w.a.staff.token }), 404, "not_found", "cancel a missing or foreign event as staff");
   });
 
   test("C-053 C-054 C-143 staff get 403 forbidden before the 409 a state conflict would give, and nothing changes", async () => {

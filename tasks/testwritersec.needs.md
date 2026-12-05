@@ -8,18 +8,9 @@
 
 Request: in owns_check.py, use the same rule as land.sh, e.g. `"testwriter" not in lane` for tests/conformance/ and `not any(k in lane for k in ("testwriter", "intake"))` for docs/spec/, so the Owns line decides. The suite is committed and green locally on this branch (92/92 against my stack), waiting on this.
 
-## N2. Staff on owner-only sub-resources get 404 for a missing id; ambiguities.md says 403 (app finding, for the owning lanes)
+## N2. Withdrawn
 
-ambiguities.md ("Owner-only routes on a sub-resource") decides: membership first (404), then role (403 for staff, whether or not the sub-resource exists), then the sub-resource (404). On main at dc37fbf every owner-only sub-resource route checks the sub-resource first. As staff of the org, with an id that does not exist:
-
-    POST   /api/orgs/{org}/events/{ghost}/cancel                -> 404 (decision: 403)
-    POST   /api/orgs/{org}/orders/{ghost}/refunds               -> 404 (decision: 403)
-    DELETE /api/orgs/{org}/webhooks/{ghost}                     -> 404 (decision: 403)
-    GET    /api/orgs/{org}/webhooks/{ghost}/deliveries          -> 404 (decision: 403)
-    PATCH|DELETE /api/orgs/{org}/members/{non-member or ghost}  -> 404 "Not a member of this org" (decision: 403)
-
-Failing tests: tests/conformance/tenancy/precedence.test.ts, the three "... whether or not ..." tests (C-053 C-143). Owners: events (cancel), money (refunds), webhooks (T2 already queued), identity (members).
-Note for the lead: a literal reader of "401, 404, 403" could pick 404 here ("Resource doesn't exist"). The recorded decision is 403 and the tests follow it. If you reverse the decision, tell me and I will flip these tests.
+I filed this against the earlier reading (staff 403 before a missing sub-resource's 404). ambiguities.md was corrected at 12:37 to existence first, and the app already does that. precedence.test.ts now asserts 403 on an existing sub-resource and 404 on a missing or foreign one. Nothing to do.
 
 ## Assumptions this suite makes (no spec text beyond the Permissions table)
 

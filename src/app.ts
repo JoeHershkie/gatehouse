@@ -1,0 +1,115 @@
+import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import multipart from "@fastify/multipart";
+import swagger from "@fastify/swagger";
+import { authenticate } from "./shared/auth.ts";
+import { pgCode } from "./shared/db.ts";
+import { ApiError, errorBody } from "./shared/errors.ts";
+import { PUBLIC_ROUTES } from "./shared/public-routes.ts";
+import type { AppContext, AppModule, RouteDef } from "./shared/route.ts";
+import { INVALID_JSON, UNSUPPORTED_BODY } from "./shared/validate.ts";
+
+export const JSON_BODY_LIMIT = 1_048_576;
+export const MULTIPART_FILE_LIMIT = 5 * 1_048_576;
+
+const MODULES_DIR = join(import.meta.dirname, "modules");
+
+export async function loadModules(): Promise<AppModule[]> {
+  const names = readdirSync(MODULES_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  const mods: AppModule[] = [];
+  for (const name of names) {
+    const mod = (await import(join(MODULES_DIR, name, "index.ts"))) as { module?: AppModule };
+    if (!mod.module) throw new Error(`src/modules/${name}/index.ts must export "module"`);
+    mods.push(mod.module);
+  }
+  return mods;
+}
+
+function stripProto(key: string, value: unknown): unknown {
+  return key === "__proto__" || key === "constructor" ? undefined : value;
+}
+
+function register(app: FastifyInstance, ctx: AppContext, route: RouteDef): void {
+  const id = `${route.method} ${route.url}`;
+  if (route.auth === "public" && !PUBLIC_ROUTES.has(id)) throw new Error(`${id} is public but not in PUBLIC_ROUTES`);
+  if (route.auth !== "public" && route.auth !== "user") throw new Error(`${id} declares no auth policy`);
+  app.route({
+    method: route.method,
+    url: route.url,
+    ...(route.schema ? { schema: route.schema } : {}),
+    onRequest: async (req) => {
+      req.user = null;
+      req.token = null;
+      if (route.auth === "user") {
+        const { user, token } = await authenticate(ctx.db, req.headers.authorization);
+        req.user = user;
+        req.token = token;
+      }
+    },
+    handler: (req, reply) => route.handler(req, reply, ctx),
+  });
+}
+
+export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: ctx.config.logLevel,
+      redact: { paths: ["req.headers.authorization", "*.password", "*.card_number", "*.token", "*.secret"], censor: "[redacted]" },
+    },
+    genReqId: () => randomUUID(),
+    requestIdHeader: false,
+    bodyLimit: JSON_BODY_LIMIT,
+    routerOptions: { maxParamLength: 300 },
+  });
+  app.decorateRequest("user", null);
+  app.decorateRequest("token", null);
+  app.setValidatorCompiler(() => () => true);
+
+  app.removeAllContentTypeParsers();
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (_req, body, done) => {
+    const text = typeof body === "string" ? body : body.toString("utf8");
+    if (text.trim() === "") return done(null, undefined);
+    try {
+      done(null, JSON.parse(text, stripProto));
+    } catch {
+      done(null, INVALID_JSON);
+    }
+  });
+  await app.register(multipart, { limits: { fileSize: MULTIPART_FILE_LIMIT, files: 1, fields: 10, fieldSize: 1024, parts: 20 } });
+  app.addContentTypeParser("*", { parseAs: "buffer" }, (_req, _body, done) => done(null, UNSUPPORTED_BODY));
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: "3.1.0",
+      info: { title: "Gatehouse API", version: "1.0.0" },
+      components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
+      security: [{ bearer: [] }],
+    },
+  });
+
+  app.setErrorHandler((err: FastifyError, req, reply) => {
+    if (err instanceof ApiError) return reply.code(err.status).send(errorBody(err.code, err.message));
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    if (status === 413) return reply.code(413).send(errorBody("payload_too_large", "Request too large"));
+    if (status === 404) return reply.code(404).send(errorBody("not_found", "Not found"));
+    if (status === 429) return reply.code(429).send(errorBody("rate_limited", "Too many requests"));
+    if (status >= 400 && status < 500) return reply.code(400).send(errorBody("validation_error", "Invalid input"));
+    if ((pgCode(err) ?? "").startsWith("22")) return reply.code(400).send(errorBody("validation_error", "Invalid input"));
+    req.log.error({ err }, "unhandled error");
+    return reply.code(500).send({ error: { code: "internal_error", message: "Internal server error" } });
+  });
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send(errorBody("not_found", "Not found")));
+
+  const core: RouteDef[] = [
+    { method: "GET", url: "/api/health", auth: "public", handler: () => Promise.resolve({ status: "ok" }) },
+    { method: "GET", url: "/openapi.json", auth: "public", schema: { hide: true }, handler: () => Promise.resolve(app.swagger()) },
+  ];
+  for (const route of [...core, ...modules.flatMap((m) => m.routes)]) register(app, ctx, route);
+  await app.ready();
+  return app;
+}

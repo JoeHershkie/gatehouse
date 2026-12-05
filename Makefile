@@ -1,10 +1,10 @@
-# Fast gate used by scripts/land.sh. Fill STACK_VERIFY at kickoff once the stack is chosen
-# (lint, type check, fast tests). Slow suites run with gates/gate.sh all.
-STACK_VERIFY ?= true
+# Fast gate used by scripts/land.sh: lint, type check, unit tests, then database tests against a throwaway
+# migrated Postgres (scripts/with-db.sh). Slow suites (conformance, load, scans) run with gates/gate.sh all.
+STACK_VERIFY ?= npm run -s verify:fast && WITH_DB_MIGRATE="npm run -s migrate" scripts/with-db.sh npm run -s test:db
 # A worktree's ports and base URLs from scripts/wt-env.sh, so make targets keep them in a new shell.
 -include .wt-env
 
-.PHONY: verify trace traceability docs gates freeze compose-env
+.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast
 verify: trace docs compose-env
 	$(STACK_VERIFY)
 	gates/gate.sh fast
@@ -26,3 +26,16 @@ gates:
 freeze:
 	DOCS_STRICT=1 python3 scripts/docs_check.py
 	GATE_NO_CACHE=1 gates/gate.sh all
+# This worktree's own stack, on the ports scripts/wt-env.sh gives it. dev refuses a second start.
+dev:
+	@. scripts/wt-env.sh >/dev/null; if [ -n "$$(docker compose ps -q app 2>/dev/null)" ]; then \
+	  echo "stack $$COMPOSE_PROJECT_NAME is already running on $$BASE_URL (make down first)"; exit 1; fi; \
+	  docker compose up -d --build --wait db app && echo "up: $$BASE_URL"
+logs:
+	@. scripts/wt-env.sh >/dev/null; docker compose logs --tail 200 --no-color
+down:
+	@. scripts/wt-env.sh >/dev/null; docker compose down -v
+conformance:
+	@. scripts/wt-env.sh >/dev/null; npm run -s test:conformance
+conformance-fast:
+	@. scripts/wt-env.sh >/dev/null; npm run -s test:conformance:fast

@@ -1,0 +1,57 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import type { FastifyInstance } from "fastify";
+import { buildApp, loadModules } from "../../src/app.ts";
+import { loadConfig } from "../../src/shared/config.ts";
+import { one } from "../../src/shared/db.ts";
+import { setCursorKey } from "../../src/shared/pagination.ts";
+import { testPool } from "./helpers.ts";
+
+const db = testPool();
+const config = { ...loadConfig(), logLevel: "silent" };
+let app: FastifyInstance;
+
+before(async () => {
+  const key = await one<{ value: string }>(db, "SELECT value FROM app_config WHERE key = 'cursor_key'");
+  setCursorKey(key?.value ?? "");
+  app = await buildApp({ db, config }, await loadModules());
+});
+after(async () => {
+  await app.close();
+  await db.end();
+});
+
+test("health is public and returns ok", async () => {
+  const res = await app.inject({ method: "GET", url: "/api/health" });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { status: "ok" });
+});
+
+test("unknown routes return the error format with 404 not_found", async () => {
+  const res = await app.inject({ method: "GET", url: "/api/nope" });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json(), { error: { code: "not_found", message: "Not found" } });
+});
+
+test("the OpenAPI document is served", async () => {
+  const res = await app.inject({ method: "GET", url: "/openapi.json" });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json<{ openapi: string }>().openapi, "3.1.0");
+});
+
+test("a user route authenticates before anything else and rejects a missing token with 401", async () => {
+  const guarded = await buildApp({ db, config }, [
+    { routes: [{ method: "POST", url: "/api/guarded", auth: "user", handler: () => Promise.resolve({ ok: true }) }] },
+  ]);
+  const res = await guarded.inject({ method: "POST", url: "/api/guarded", payload: "{bad json", headers: { "content-type": "application/json" } });
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.json<{ error: { code: string } }>().error.code, "unauthenticated");
+  await guarded.close();
+});
+
+test("a public route missing from the allowlist refuses to register", async () => {
+  await assert.rejects(
+    buildApp({ db, config }, [{ routes: [{ method: "GET", url: "/api/sneaky", auth: "public", handler: () => Promise.resolve({}) }] }]),
+    /not in PUBLIC_ROUTES/,
+  );
+});

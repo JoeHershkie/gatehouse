@@ -1,0 +1,36 @@
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { buildEvent, buildOrg, buildTicketType, buildUser } from "../../src/shared/builders.ts";
+import { pgConstraint } from "../../src/shared/db.ts";
+import { testPool } from "./helpers.ts";
+
+const db = testPool();
+after(() => db.end());
+
+test("the ticket type row refuses to hold or issue more than its quantity", async () => {
+  const owner = await buildUser(db);
+  const org = await buildOrg(db, owner);
+  const event = await buildEvent(db, org.id);
+  const tt = await buildTicketType(db, event.id, { quantity: 2 });
+  await db.query("UPDATE ticket_types SET reserved = reserved + 2 WHERE id = $1", [tt.id]);
+  await assert.rejects(
+    db.query("UPDATE ticket_types SET issued = issued + 1 WHERE id = $1", [tt.id]),
+    (e) => pgConstraint(e) === "ticket_types_no_oversell",
+  );
+});
+
+test("ledger entries cannot be updated or deleted, and an order has one payment entry", async () => {
+  const owner = await buildUser(db);
+  const org = await buildOrg(db, owner);
+  const event = await buildEvent(db, org.id);
+  const order = await db.query<{ id: string }>(
+    "INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents) VALUES (gen_random_uuid()::text, $1, $2, $3, 'paid', 100) RETURNING id",
+    [owner.id, event.id, org.id],
+  );
+  const orderId = order.rows[0]?.id;
+  const insert = "INSERT INTO ledger_entries (id, org_id, order_id, type, amount_cents) VALUES (gen_random_uuid()::text, $1, $2, 'payment', 100)";
+  await db.query(insert, [org.id, orderId]);
+  await assert.rejects(db.query("UPDATE ledger_entries SET amount_cents = 1 WHERE order_id = $1", [orderId]));
+  await assert.rejects(db.query("DELETE FROM ledger_entries WHERE order_id = $1", [orderId]));
+  await assert.rejects(db.query(insert, [org.id, orderId]), (e) => pgConstraint(e) === "ledger_one_payment_per_order");
+});

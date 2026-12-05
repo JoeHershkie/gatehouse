@@ -1,0 +1,84 @@
+# Bare `docker compose up` starts everything: no .env, no exported variables.
+# The database password is generated on first boot into a named volume (never committed) and
+# survives `docker compose restart`; `down -v` resets everything.
+name: gatehouse
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_USER: gatehouse
+  DB_NAME: gatehouse
+  DB_PASSWORD_FILE: /run/gatehouse-secrets/db_password
+
+services:
+  secrets:
+    image: postgres:18-alpine
+    entrypoint: ["sh", "-c"]
+    command:
+      - test -s /secrets/db_password || (head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /secrets/db_password && chmod 0444 /secrets/db_password)
+    volumes:
+      - secrets:/secrets
+    restart: "no"
+
+  db:
+    image: postgres:18-alpine
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: gatehouse
+      POSTGRES_DB: gatehouse
+      POSTGRES_PASSWORD_FILE: /run/gatehouse-secrets/db_password
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - secrets:/run/gatehouse-secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gatehouse -d gatehouse"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    command: ["node", "src/migrate.ts"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-env
+    volumes:
+      - secrets:/run/gatehouse-secrets:ro
+    restart: "no"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *db-env
+      PORT: "8080"
+      ORDER_HOLD_SECONDS: ${ORDER_HOLD_SECONDS:-600}
+      WEBHOOK_RETRY_BASE_SECONDS: ${WEBHOOK_RETRY_BASE_SECONDS:-2}
+      WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - secrets:/run/gatehouse-secrets:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  secrets:

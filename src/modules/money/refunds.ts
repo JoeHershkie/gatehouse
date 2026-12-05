@@ -14,7 +14,7 @@ import { ORDER_COLUMNS, serializeOrders } from "./order-view.ts";
 import { assertOrderRefundable, idempotencyKey, planRefund, refundRequestHash, selectTickets, uniqueIds, type RefundCandidate } from "./rules.ts";
 
 export const RefundBody = Type.Object({
-  ticket_ids: Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 10_000 }),
+  ticket_ids: Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { minItems: 1, maxItems: 10_000 }),
 });
 
 interface StoredResponse {

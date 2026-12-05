@@ -50,10 +50,9 @@ export function assertOrderRefundable(status: OrderStatus): void {
   if (!REFUNDABLE_STATUSES.has(status)) throw new ApiError("invalid_order_state", `An order that is ${status} cannot be refunded`);
 }
 
-/** 400 when the list is empty or names a ticket that is not in this order. `found` holds the order's
- * tickets among those requested. Returns them in request order. */
+/** 400 when the list names a ticket that is not in this order (the body schema already refused an empty
+ * list). `found` holds the order's tickets among those requested. Returns them in request order. */
 export function selectTickets<T extends { id: string }>(requested: readonly string[], found: readonly T[]): T[] {
-  if (requested.length === 0) throw invalid("ticket_ids must name at least one ticket");
   const byId = new Map(found.map((t) => [t.id, t]));
   return requested.map((id) => {
     const ticket = byId.get(id);

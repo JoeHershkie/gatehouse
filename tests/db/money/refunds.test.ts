@@ -134,7 +134,9 @@ test("state: a pending order is invalid_order_state; void is already_refunded; c
   const pendingRes = await refund(w, pending, ["anything"]);
   assert.equal(pendingRes.statusCode, 409);
   assert.equal(errorCode(pendingRes), "invalid_order_state");
-  assert.equal(errorCode(await refund(w, pending, [])), "invalid_order_state");
+  const emptyOnPending = await refund(w, pending, []);
+  assert.equal(emptyOnPending.statusCode, 400, "T4: an empty list is a body error, before the state check");
+  assert.equal(errorCode(emptyOnPending), "validation_error");
 
   const order = await buildPaidOrder(db, w, 3);
   const [t1, t2, t3] = order.ticketIds;
@@ -161,18 +163,19 @@ test("state: a pending order is invalid_order_state; void is already_refunded; c
   assert.equal(errorCode(twice), "invalid_order_state");
 });
 
-test("C-378: a refunded order is invalid_order_state whatever the body names, after schema and key checks", async () => {
+test("C-378: a refunded order is invalid_order_state whatever tickets the body names, after schema and key checks", async () => {
   const w = await buildWorld(db);
   const order = await buildPaidOrder(db, w, 2);
   const other = await buildPaidOrder(db, w, 1);
   assert.equal((await refund(w, order.id, order.ticketIds)).statusCode, 201);
 
-  for (const ids of [order.ticketIds, [order.ticketIds[0]], [], other.ticketIds, ["not-a-ticket"]]) {
+  for (const ids of [order.ticketIds, [order.ticketIds[0]], other.ticketIds, ["not-a-ticket"]]) {
     const res = await refund(w, order.id, ids);
     assert.equal(res.statusCode, 409, JSON.stringify(ids));
     assert.equal(errorCode(res), "invalid_order_state");
   }
   assert.equal((await refund(w, order.id, "not-a-list")).statusCode, 400);
+  assert.equal((await refund(w, order.id, [])).statusCode, 400);
   assert.equal((await refund(w, order.id, order.ticketIds, { key: null })).statusCode, 400);
   const entries = await many(db, "SELECT 1 FROM ledger_entries WHERE type = 'refund' AND order_id = ANY($1::text[])", [[order.id, other.id]]);
   assert.equal(entries.length, 1);

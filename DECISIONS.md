@@ -41,7 +41,7 @@ The rule behind most choices: build to the reading a literal test author would p
 | Caps on webhooks per org or ticket types per event | None. Each delivery is bounded instead: 5 s timeout, 16 at once, response bodies never read. | The spec sets none, and a hidden pagination test may create more than any cap we would pick. |
 | Size limit for JSON bodies | Bodies over 1 MB return 413 `payload_too_large`. Strings longer than a field's limit return 400 `validation_error`. | **Ours.** Only uploads have stated limits; a bound keeps huge input from reaching the app. |
 | Unknown fields in a request body | Ignored. Wrong types are 400 `validation_error`; strings are never coerced to numbers. | "Survive unexpected fields with a 4xx, never a 500" does not require rejecting them. |
-| What is a cursor "the server didn't issue"? | Cursors are opaque, signed and bound to the list that issued them. A tampered cursor or one from another list is 400. | A cursor must not let a caller jump into data it could not list. |
+| What is a cursor "the server didn't issue"? | Cursors are opaque, signed and bound to the list that issued them. A tampered cursor or one from another list is 400. | A cursor must not let a caller jump into data it could not list. Cursors are signed, not encrypted: the position they carry reveals only an approximate row count. |
 
 ## Events
 
@@ -124,3 +124,32 @@ The rule behind most choices: build to the reading a literal test author would p
 | An unresolvable name that looks like an allowed host (for example a lookalike of a `WEBHOOK_ALLOWED_HOSTS` entry) | 400 at registration. | Only exact matches are exempt from the block. |
 | An unresolvable name that looks like an allowed host (for example a lookalike of a `WEBHOOK_ALLOWED_HOSTS` entry) | 400 at registration. | Only exact matches are exempt from the block. |
 | How retries survive a restart | Deliveries are written to a durable outbox table in the same transaction as the change that triggers them, and a worker sends and retries from it. | "Exactly one logical delivery per subscribed webhook, even across a restart of the app." |
+
+## Teams (Addendum A)
+
+Readings B1 to B8 were put to the organisers; until an answer arrives, the code is built to the reading below. The full list is in [docs/spec/ambiguities.md](docs/spec/ambiguities.md), "Addendum A".
+
+| Question | Choice | Reason |
+|---|---|---|
+| B1. May a lead read the deliveries of their own webhook? | Yes; another user's webhook is 404 to them. | A lead "only sees ... their own webhooks", and a webhook's attempts are part of it. [ADR 0352](docs/adr/0352-webhooks-lead-scoped-routes.md) |
+| B2. Staff in a team create an event in a team they would not cover | 403 `forbidden`. A team of another org, or an id naming no team, is 404. | Every org member can list the org's teams, so the team is not hidden from them. |
+| B3. A former lead, or staff who lead nothing, on the webhook routes | 403 on create, list, delete and deliveries. Their webhooks stay; the owner sees and deletes them. | "A lead can create, list and delete webhooks"; someone who leads nothing is not a lead. |
+| B4. A `PATCH` that sends the event's current `team_id` | Needs only edit rights. | Only a changed value is "changing an existing event's `team_id`"; a client resending the whole event must not get 403. |
+| B5. Whose ledger shows an entry after its event moves team | The ledger follows the event's current team: a lead sees entries of orders for events they lead at request time, and `summary` covers exactly those entries. A lead who leads nothing gets an empty list and zeros. The owner's whole-org summary is unchanged. | Entries are append-only and are never moved; the scope is decided when the ledger is read. |
+| B6. When a lead's webhook gets an event | When the triggering action commits: it gets a delivery if and only if its lead leads the event at that moment. Retries of an enqueued delivery still go out if the lead later loses the team. An event with no team never reaches a lead's webhook. | "It only receives events for events the lead leads when the event fires." [ADR 0005](docs/adr/0005-lead-teams-access-policy.md) |
+| B7. Deleting a team whose events are all cancelled | 409 `team_not_empty`: any event with that team, in any status, blocks it. | Events are never deleted, so a cancelled event still belongs to its team. |
+| B8. A move that is both a cycle and too deep | 400 `team_cycle`. Both come after 404 (team or parent in another org) and 403 (not owner). | A cycle has no depth. |
+| Does an owner see leads' webhooks? | Yes: an owner lists, deletes and reads the deliveries of every webhook in the org. A webhook an owner creates is org-wide and receives every event, even if that owner later becomes staff. | "Org owners keep full access to everything." |
+| Who sees which teams | Every org member lists every team of the org and its members. | The route table says "Any org member"; rule 4 limits events, not teams. |
+| Team names | 1 to 200 characters, not unique. | The addendum lists no conflict code for names. |
+| `PATCH` a team with `parent_team_id: null` | It becomes a root team. | The route is owner-only, and only owners create roots. |
+| Ids in team and event bodies (`team_id`, `parent_team_id`, `user_id`) | Any string that names no team or user of this org is 404, including a malformed one; a non-string is 400 `validation_error`. `team_id: null` on an event means no team. | "`team_id` must be a team of the same org, otherwise 404." |
+| Order of checks on team routes | Org membership (404), the team in this org (404), the right to manage that team (403), the body (400), ids in the body (404), the lead's subtree and first-team limits (403), depth and cycle (400), then `already_member` and `team_not_empty` (409). | The spec's 401, 404, 403, 400, 409 order; a lead's right to add a given user can only be judged once the body names one. |
+| Who manages which team | Owners: every team. A lead: the teams in the subtree of a team they lead (adding and removing members and leads, creating children). A team member manages nothing. Only owners rename, move and delete teams. | "Managing teams" in the addendum. |
+| "First team" and "last team" | Counted over the user's teams in this org. A lead adding a user who is in no team of the subtree, or removing a user from their only team in the org, themselves included, gets 403. | Only an owner may change whether a staff member is in any team, since that switches rule 3 on or off. |
+| Staff in a team on an event they do not cover | 404 on every route that names it or something inside it, including cancel, where the role alone would be 403. Org event, order and ledger lists hold only covered (ledger: led) events; an event's attendee list and CSV export are all or 404. | Rule 8: "Events a staff member can't see are 404 for them, not 403." |
+| Refunds by staff in a team | An order for an event they lead: 201. Covered but not led: 403. Not covered: 404. | Rules 5 and 8. |
+| Removing a user from the org | Their team memberships go in the same transaction; their lead webhooks remain and receive nothing. Re-adding them to the org does not restore their teams. | "Removing a user from the org removes them from all its teams." |
+| Demoting an owner to staff | Their team memberships stay, so team rules apply to them at once. | Memberships are independent of the org role. |
+| Concurrent team changes | Team tree changes, team membership changes and event team moves for one org are serialised on the org row, so two concurrent moves cannot build a cycle or pass level 5, and a team delete racing an event move gives 409 or 404, never an event in a deleted team. | The depth CHECK and foreign keys back this up in the schema. |
+

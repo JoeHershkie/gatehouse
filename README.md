@@ -40,6 +40,8 @@ flowchart LR
   app -->|signed webhooks from the outbox| recv([org webhook receiver])
 ```
 
+One app process and one database. Organizations can be split into nested teams (Addendum A): staff in a team see only their teams' events, and team leads handle refunds, the ledger and webhooks for the events they lead.
+
 One app process and one database. Each feature area is one module under `src/modules/` (identity, events, orders, money, door, webhooks), discovered by folder; the seams every module shares (auth, access checks, errors, pagination, response shapes, the webhook outbox) live in `src/shared/`. The spec's hardest rules are held by the database: a `CHECK` constraint makes overselling a ticket type impossible, a unique index makes a double charge impossible, and triggers make the ledger append-only.
 
 Components, data model, the order-creation flow and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Design decisions: [docs/adr/](docs/adr/README.md). Judgment calls where the spec is silent: [DECISIONS.md](DECISIONS.md).

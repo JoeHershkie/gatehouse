@@ -52,7 +52,7 @@ Shared seams in `src/shared/`, used by every module:
 |---|---|
 | `src/shared/route.ts`, `src/shared/public-routes.ts` | Every route declares `auth`. A route that is not `public` authenticates before its body is read; a `public` route missing from the allowlist stops the app from starting ([ADR 0003](adr/0003-lead-default-deny-and-precedence.md)). |
 | `src/shared/auth.ts` | Bearer tokens are 32 random bytes; only their SHA-256 is stored, with a 24-hour expiry and a revocation time. |
-| `src/shared/access.ts` | `requireMember` returns 404 for a missing org and for a non-member alike, so another tenant's data is never revealed; `requireOwner` returns 403. |
+| `src/shared/access.ts` | The one access policy. `orgAccess` builds, once per request, the caller's role, their teams, the events they cover and the events they lead; routes decide only through its functions (`requireVisibleEvent`, `visibleEventsSql`, `ledEventsSql`, `requireRefundRight`, `requireOwnerOrLead`, `managesTeam`, `mayMoveEvent`). A non-member and an event the caller cannot see are both 404; list filters are conditions inside the SQL, never a filter after it ([ADR 0005](adr/0005-lead-teams-access-policy.md)). |
 | `src/shared/errors.ts` | The one error body, `{"error": {"code", "message"}}`, with the spec's codes only. |
 | `src/shared/validate.ts` | `parse()` runs inside handlers after the 404 and 403 checks, which gives the spec's 401, 404, 403, 400, 409 order. |
 | `src/shared/pagination.ts` | Opaque cursors, signed with a key generated at first boot and bound to the list that issued them. |
@@ -61,7 +61,7 @@ Shared seams in `src/shared/`, used by every module:
 
 ## Data model
 
-Generated from `db/migrations/001_schema.sql` (columns `seq`, used for ordering and cursors, are left out).
+Generated from `db/migrations/` (`001_schema.sql`, then `002_teams.sql` for Addendum A; columns `seq`, used for ordering and cursors, are left out).
 
 ```mermaid
 erDiagram
@@ -111,6 +111,7 @@ erDiagram
     text cover_content_type
     timestamptz created_at
     timestamptz updated_at
+    text team_id FK
   }
   event_covers {
     text event_id PK,FK
@@ -207,6 +208,7 @@ erDiagram
     text_array event_types
     text secret
     timestamptz created_at
+    text lead_user_id FK
   }
   webhook_deliveries {
     text id PK
@@ -227,6 +229,21 @@ erDiagram
     text webhook_id FK
     integer attempt
     integer status_code
+    timestamptz created_at
+  }
+  teams {
+    text id PK
+    text org_id FK
+    text name
+    text parent_team_id FK
+    integer depth
+    timestamptz created_at
+  }
+  team_memberships {
+    text team_id FK
+    text org_id
+    text user_id FK
+    text role
     timestamptz created_at
   }
   users ||--o{ sessions : "user_id"
@@ -258,6 +275,12 @@ erDiagram
   orgs ||--o{ webhook_deliveries : "org_id"
   webhook_deliveries ||--o{ webhook_attempts : "delivery_id"
   webhooks ||--o{ webhook_attempts : "webhook_id"
+  orgs ||--o{ teams : "org_id"
+  teams ||--o{ teams : "parent_team_id"
+  teams ||--o{ team_memberships : "team_id"
+  memberships ||--o{ team_memberships : "user_id"
+  users ||--o{ webhooks : "lead_user_id"
+  teams ||--o{ events : "team_id"
 ```
 
 Constraints that hold the spec's invariants in the database itself:
@@ -271,6 +294,10 @@ Constraints that hold the spec's invariants in the database itself:
 | A refund never covers a ticket twice | `refund_tickets.ticket_id` is a primary key |
 | An idempotency key does its work once | Primary key `(user_id, scope, key)` on `idempotency_keys`, inserted in the same transaction as the work |
 | Emails are unique ignoring case | `users.email_lower`, a generated unique column |
+| Teams nest at most 5 levels | `teams.depth` with `CHECK (depth BETWEEN 1 AND 5)` and `teams_root_depth` |
+| A team, its parent, its events and its members all belong to one org | Composite foreign keys on `(org_id, team_id)`: `teams_parent_same_org`, `events_team_same_org`, `team_memberships_team` |
+| Only org members join teams, and leaving the org leaves every team | `team_memberships_org_member` references `memberships` with `ON DELETE CASCADE` |
+| A team with events cannot be deleted | `events_team_same_org` has no cascade, so the delete fails |
 
 ## Request flow
 
@@ -311,4 +338,5 @@ Every other path that moves inventory (pay, cancel, expiry, refund, waitlist joi
 | Webhook outbox in Postgres, no message broker | The worker polls a table; one fewer service to boot and nothing lost on restart | [ADR 0350](adr/0350-webhooks-delivery-and-ssrf.md) |
 | Order creation takes stock in the same message as `COMMIT`, with the CHECK as the mechanism | One hand-built SQL message on the hot path; in exchange p95 fell from about 8 s to 237 ms under 50 clients | [ADR 0200](adr/0200-orders-locking-idempotency-expiry.md) |
 | Own DST resolution instead of the date library's | More code; the library moves a skipped time forward and picks the later of two repeated times, both against the spec | [ADR 0150](adr/0150-events-local-time-resolution.md) |
+| One access policy object per request for teams, not per-route role checks | Every org-scoped route had to move onto it in one change; in exchange "covers" and "leads" are computed in one place and every list is filtered in SQL | [ADR 0005](adr/0005-lead-teams-access-policy.md) |
 | Scrypt from Node's standard library | Hashing runs on the libuv thread pool, which bounds concurrent logins | [ADR 0100](adr/0100-identity-passwords-and-lockout.md) |

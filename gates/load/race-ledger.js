@@ -5,6 +5,8 @@
 // including refunds that name an already-void ticket and must refund nothing.
 // The ticket type has a fee, the event a tax rate (chosen so one price rounds a half cent up), and each
 // buyer's first order uses a percent promo code, so tickets differ in what they cost.
+// A refund that loses to one which refunded the whole order gets 409 invalid_order_state (only paid or
+// partially refunded orders can be refunded); one that names a ticket already void gets already_refunded.
 // Invariants: summary gross equals the total of every order whose payment succeeded, refunded equals
 // price_paid + tax of every ticket a successful refund voided, net = gross - refunded, fees_cents is the
 // fee of every paid ticket (refunds keep fees), tax_cents the tax of every paid ticket not refunded, the
@@ -113,6 +115,7 @@ export default function (ctx) {
     // What the replies say happened.
     let wrongStatus = 0;
     const refunds = {};
+    const stateRefused = [];
     const allSends = phase2.concat(phase3);
     const allReplies = replies2.concat(replies3);
     allReplies.forEach((r, i) => {
@@ -121,7 +124,8 @@ export default function (ctx) {
         if (r.status === 201) {
           const rf = json(r).refund;
           refunds[rf.id] = { order: s.order, ids: rf.ticket_ids || [], amount: rf.amount_cents, asked: s.ids };
-        } else if (r.status !== 409 || errorCode(r) !== 'already_refunded') wrongStatus++;
+        } else if (r.status === 409 && errorCode(r) === 'invalid_order_state') stateRefused.push(s.order);
+        else if (r.status !== 409 || errorCode(r) !== 'already_refunded') wrongStatus++;
       } else if (s.kind === 'pay') {
         if (r.status === 200) paidTotals[s.order] = json(r).order.total_cents;
         else wrongStatus++;
@@ -185,6 +189,7 @@ export default function (ctx) {
       if (b.order.status === 'pending') pendingHeld += b.order.items.reduce((n, it) => n + it.quantity, 0);
       const want = !paidTotals[o.id] ? 'pending' : voids === 0 ? 'paid' : voids === ts.length ? 'refunded' : 'partially_refunded';
       if (b.order.status !== want) statusMismatch++;
+      if (stateRefused.includes(o.id) && b.order.status !== 'refunded') wrongStatus++;
       if (ts.some((t) => (t.status === 'void') !== !!voidedByRefund[t.id])) statusMismatch++;
     }
     const remaining = remainingByType(owner, org.id, event.id)[tt.id];

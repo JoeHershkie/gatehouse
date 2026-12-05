@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { many } from "../../../src/shared/db.ts";
+import { addTeamMember, buildTeam } from "../../../src/shared/builders.ts";
 import { newId } from "../../../src/shared/ids.ts";
 import { addMember, call, createOrg, errorCode, register, startHarness, uniqueEmail, type Harness } from "./harness.ts";
 
@@ -259,4 +260,26 @@ test("member changes check 404 before 403: staff naming a non-member get 404, st
   assert.equal(byOutsider.statusCode, 404);
   const ownerUnknown = await call(h.app, "DELETE", `/api/orgs/${org}/members/${outsider.id}`, { token: owner.token });
   assert.equal(ownerUnknown.statusCode, 404);
+});
+
+test("removing a user from the org removes them from every team in it and keeps the other org's teams", async () => {
+  const owner = await register(h.app);
+  const staff = await register(h.app);
+  const org = await createOrg(h.app, owner);
+  const other = await createOrg(h.app, owner);
+  await addMember(h.app, org, owner, staff, "staff");
+  await addMember(h.app, other, owner, staff, "staff");
+  const root = await buildTeam(h.db, org);
+  const child = await buildTeam(h.db, org, root, "Child");
+  const elsewhere = await buildTeam(h.db, other);
+  await addTeamMember(h.db, root, staff.id, "lead");
+  await addTeamMember(h.db, child, staff.id, "member");
+  await addTeamMember(h.db, root, owner.id, "member");
+  await addTeamMember(h.db, elsewhere, staff.id, "member");
+  const res = await call(h.app, "DELETE", `/api/orgs/${org}/members/${staff.id}`, { token: owner.token });
+  assert.equal(res.statusCode, 204);
+  const teamsOf = async (userId: string) =>
+    (await many<{ team_id: string }>(h.db, "SELECT team_id FROM team_memberships WHERE user_id = $1 ORDER BY team_id", [userId])).map((r) => r.team_id);
+  assert.deepEqual(await teamsOf(staff.id), [elsewhere.id]);
+  assert.deepEqual(await teamsOf(owner.id), [root.id]);
 });

@@ -31,6 +31,11 @@ function pathId(req: FastifyRequest, name: string): string {
   return value;
 }
 
+function patchBody(body: unknown): unknown {
+  if (body === undefined) throw invalid("Body must be a JSON object");
+  return body;
+}
+
 function refuseCancelled(event: EventRow): void {
   if (event.status === "cancelled") throw new ApiError("event_cancelled", "The event is cancelled");
 }
@@ -76,7 +81,7 @@ async function getOrgEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppCo
 
 async function patchEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
   const { orgId, event: found } = await memberEvent(req, ctx);
-  const body = parse(PatchEventBody, req.body);
+  const body = parse(PatchEventBody, patchBody(req.body));
   const updated = await withTx(ctx.db, async (tx) => {
     const event = await store.findOrgEvent(tx, orgId, found.id, "FOR NO KEY UPDATE");
     if (!event) throw notFound();
@@ -132,7 +137,7 @@ async function patchTicketType(req: FastifyRequest, _reply: FastifyReply, ctx: A
   const { orgId, event: found } = await memberEvent(req, ctx);
   const ttId = pathId(req, "ttId");
   if (!(await store.findEventTicketType(ctx.db, found.id, ttId))) throw notFound();
-  const body = parse(PatchTicketTypeBody, req.body);
+  const body = parse(PatchTicketTypeBody, patchBody(req.body));
   const salesStart = parseUtcTimestamp("sales_start", body.sales_start);
   const salesEnd = parseUtcTimestamp("sales_end", body.sales_end);
   const ticketType = await withTx(ctx.db, async (tx) => {

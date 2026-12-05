@@ -344,3 +344,21 @@ test("ids and slugs no row can match (a NUL byte) are unknown, not invalid input
   assert.equal((await call("PATCH", `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${nul}`, s.owner, { quantity: 1 })).status, 404);
   assert.deepEqual(await call("GET", `/api/events?org=${nul}`), { status: 200, body: { items: [], next_cursor: null } });
 });
+
+test("a PATCH whose JSON body is empty or not an object is 400 validation_error", async () => {
+  const s = await setup();
+  const ev = await createEvent(s.org.id, s.owner);
+  const tt = await addTicketType(s.org.id, ev.id, s.owner);
+  for (const url of [`/api/orgs/${s.org.id}/events/${ev.id}`, `/api/orgs/${s.org.id}/events/${ev.id}/ticket-types/${tt.id}`]) {
+    for (const raw of ["", "[]", "null", "42", '"text"', "true"]) {
+      const res = await app.inject({
+        method: "PATCH",
+        url,
+        headers: { authorization: `Bearer ${s.owner}`, "content-type": "application/json" },
+        payload: raw,
+      });
+      assert.equal(res.statusCode, 400, `${url} ${JSON.stringify(raw)}`);
+      assert.equal(res.json<{ error: { code: string } }>().error.code, "validation_error");
+    }
+  }
+});

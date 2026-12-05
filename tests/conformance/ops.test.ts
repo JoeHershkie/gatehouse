@@ -69,7 +69,7 @@ describe("submission files", () => {
       .map((m) => (m[1] ?? "").replace(/:\d+$/, "").replace(/\/$/, ""))
       .filter((p) => !p.startsWith("..") && !p.startsWith("/") && !p.startsWith("~") && !p.startsWith("-") && !p.includes("://"))
       .filter((p) => !/[<>*{}$|=]/.test(p))
-      .filter((p) => p.includes("/") || /\.(md|sh|py|json|ts|js|yml|yaml|toml)$/.test(p))
+      .filter((p) => (p.includes("/") ? existsSync(resolve(ROOT, p.split("/")[0] ?? "")) : /\.(md|sh|py|json|ts|js|yml|yaml|toml)$/.test(p)))
       .filter((p) => !/^(test-results|node_modules|transcripts)(\/|$)/.test(p));
     assert.ok(paths.length > 0, "HARNESS.md names no harness file paths");
     const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);

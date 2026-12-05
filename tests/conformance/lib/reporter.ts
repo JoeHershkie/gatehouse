@@ -12,10 +12,15 @@ interface TestEvent {
 }
 
 function firstLine(err: unknown): string {
+  const parts: string[] = [];
   let e: unknown = err;
-  while (e instanceof Error && e.cause instanceof Error) e = e.cause;
-  const msg = e instanceof Error ? e.message : String(e);
-  return (msg.split("\n").find((l) => l.trim()) ?? "").trim().slice(0, 400);
+  for (let i = 0; i < 6 && e !== undefined && e !== null; i++) {
+    const msg = e instanceof Error ? e.message || ((e as { code?: string }).code ?? e.name) : typeof e === "string" ? e : JSON.stringify(e);
+    const line = (msg.split("\n").find((l) => l.trim()) ?? "").trim();
+    if (line && !parts.includes(line)) parts.push(line);
+    e = e instanceof Error ? e.cause : undefined;
+  }
+  return parts.slice(-2).join(": ").slice(0, 400);
 }
 
 export default async function* oneLine(source: AsyncIterable<TestEvent>): AsyncGenerator<string> {

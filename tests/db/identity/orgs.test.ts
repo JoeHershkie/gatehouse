@@ -234,3 +234,23 @@ test("member changes follow the precedence 404, 403, 400: unknown target beats a
   const missing = await call(h.app, "PATCH", `/api/orgs/${org}/members/${staff.id}`, { token: owner.token, body: {} });
   assert.equal(missing.statusCode, 400);
 });
+
+test("staff get 403 forbidden on member changes whether or not the target is a member", async () => {
+  const owner = await register(h.app);
+  const staff = await register(h.app);
+  const outsider = await register(h.app);
+  const org = await createOrg(h.app, owner);
+  await addMember(h.app, org, owner, staff, "staff");
+  for (const target of [outsider.id, newId()]) {
+    const patch = await call(h.app, "PATCH", `/api/orgs/${org}/members/${target}`, { token: staff.token, body: { role: "owner" } });
+    assert.equal(patch.statusCode, 403, `PATCH ${target}`);
+    assert.equal(errorCode(patch), "forbidden");
+    const del = await call(h.app, "DELETE", `/api/orgs/${org}/members/${target}`, { token: staff.token });
+    assert.equal(del.statusCode, 403, `DELETE ${target}`);
+    assert.equal(errorCode(del), "forbidden");
+  }
+  const byOutsider = await call(h.app, "DELETE", `/api/orgs/${org}/members/${newId()}`, { token: outsider.token });
+  assert.equal(byOutsider.statusCode, 404);
+  const ownerUnknown = await call(h.app, "DELETE", `/api/orgs/${org}/members/${outsider.id}`, { token: owner.token });
+  assert.equal(ownerUnknown.statusCode, 404);
+});

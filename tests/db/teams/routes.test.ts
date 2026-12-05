@@ -291,3 +291,31 @@ test("removing a team member: a userId not in the team is 404 before the 403 for
   }
   assert.equal((await many(db, "SELECT 1 FROM team_memberships WHERE team_id = $1", [music.id])).length, 1, "nothing removed");
 });
+
+test("removing a team member: the lead's last-team 403 comes before the 400 for a malformed JSON body", async () => {
+  const t = await buildTenant(db);
+  const music = await t.team(null, "Music");
+  const jazz = await t.team(music, "Jazz");
+  const lead = await t.staff();
+  await t.join(music, lead, "lead");
+  const onlyJazz = await t.staff();
+  await t.join(jazz, onlyJazz, "member");
+  const twoTeams = await t.staff();
+  await t.join(music, twoTeams, "member");
+  await t.join(jazz, twoTeams, "member");
+  const badDelete = (team: { id: string }, userId: string) =>
+    h.app.inject({
+      method: "DELETE",
+      url: `${teamsUrl(t)}/${team.id}/members/${userId}`,
+      headers: { authorization: `Bearer ${lead.token}`, "content-type": "application/json" },
+      payload: "{not json",
+    });
+
+  const last = await badDelete(jazz, onlyJazz.user.id);
+  assert.equal(last.statusCode, 403, "the target's only team");
+  assert.equal((JSON.parse(last.body) as { error: { code: string } }).error.code, "forbidden");
+  const notLast = await badDelete(jazz, twoTeams.user.id);
+  assert.equal(notLast.statusCode, 400, "not the target's last team");
+  assert.equal((JSON.parse(notLast.body) as { error: { code: string } }).error.code, "validation_error");
+  assert.equal((await many(db, "SELECT 1 FROM team_memberships WHERE team_id = $1", [jazz.id])).length, 2, "nothing removed");
+});

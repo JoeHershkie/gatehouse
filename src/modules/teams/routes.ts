@@ -144,8 +144,8 @@ async function removeMember(req: FastifyRequest, reply: FastifyReply, ctx: AppCo
     const target = await orgAccess(tx, a.orgId, pathId(req, "userId"));
     if (!target.teams.some((t) => t.teamId === team.id)) throw notFound();
     if (!managesTeam(a, team.id)) throw forbidden();
-    noBody(req.body);
     if (!mayRemoveFromTeam(a, target)) throw forbidden("Only an org owner can remove a user from their last team");
+    noBody(req.body);
     await store.deleteMember(tx, team.id, target.userId);
   });
   return reply.code(204).send();

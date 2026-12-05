@@ -41,6 +41,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 |---|---|---|---|
 | [0250](0250-money-locking-and-check-order.md) | Refunds and event cancellation lock event, orders, tickets, then ticket types, and check in a fixed order | initial spec | `tests/db/money/balance.test.ts` |
 | [0251](0251-money-lead-scope.md) | Refunds, the ledger and event cancellation follow the event's current team | Addendum A (teams) | `tests/db/money/teams.test.ts` |
+| [0252](0252-money-refunded-order-state.md) | A refunded order is 409 `invalid_order_state`; a replayed key answers before the state check | Follow-up T3 (C-378) | `tests/db/money/refunds.test.ts` |
 
 ## door
 

@@ -148,3 +148,5 @@ Highest first. Tick the box and add the commit when done.
 | webhooks.done (Twist 1) | Flaky C-049 C-452 C-453 C-556 `q=a b matched 1` | lead: not another test's data; `stripNulQuery` turns `a\u0000b` into `ab`, which matches a buyer whose random email contains `ab` |
 | main (eab2365) | N8 shared lead limits and locked access read | done |
 | money.done (Twist 1) | Teams refunds, ledger, cancel done (b3a0694, 0b7f7d5) | done; money T3 (C-378) still open |
+| main (97047c7) | Money T3: refunded order is invalid_order_state (C-378), ADR 0252 | done; ADR row by triage |
+| docs_check | ADR 0151 still names `src/modules/teams/limits.ts`, deleted by eab2365 | lead (moved it) |

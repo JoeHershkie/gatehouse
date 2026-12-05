@@ -7,7 +7,8 @@
 // (transfer 409 ticket_checked_in or check-ins 404; transfer 409 ticket_void or transferred then
 // refunded; one transfer 200 and the rest 404), never a 5xx. The final state agrees: holder,
 // status and transfer_count on the owner's order view (and the attendee list's holder and status), a new code for the new holder that checks in, the
-// old code answering 404, refunded_cents = price_paid + tax, and each holder's /me/tickets.
+// old code answering 404, refunded_cents = price_paid + tax, the void ticket's holder refused with 409
+// ticket_void, and each holder's /me/tickets.
 import {
   raceThresholds, round, invariants, noServerErrors, register, createOrg, publishedEvent, orderReq,
   payReq, rq, send, must, batch, json, errorCode, listAll, shuffle, refundReq, checkInReq, transferReq, SetupError,
@@ -134,6 +135,12 @@ export default function (ctx) {
       }
     }
 
+    // Whoever holds the void ticket now cannot pass it on: a void ticket is never transferable, whichever side won.
+    const voidHolder = t1Transferred ? R0 : buyer;
+    const again = send(transferReq(voidHolder, t1.id, recipients[1].email));
+    noServerErrors([again]);
+    const voidStays = is(again, 409, 'ticket_void');
+
     // /me/tickets follows the holder.
     const buyerSees = myTicketIds(buyer, event.id);
     const wantBuyer = tickets.filter((t) => holderOf(t.id) === buyer.email.toLowerCase()).map((t) => t.id);
@@ -150,6 +157,7 @@ export default function (ctx) {
       'a winning transfer returns the ticket without its code': replyShape,
       'final state after transfer vs check-in': final0,
       'final state after transfer vs refund (refunded_cents = price_paid + tax)': final1,
+      'the refunded ticket\'s holder then gets 409 ticket_void': voidStays,
       'final state after transfer vs transfer': final2,
       'attendee list shows the current holder and status': attendeesAgree,
       'new code works, old code 404, old holder 404': codesOk,

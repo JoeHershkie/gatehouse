@@ -83,8 +83,9 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       schema: { tags, summary: "Delete a webhook (owner); its pending deliveries are dropped", params: WebhookParams },
       handler: async (req, reply, ctx) => {
         const { orgId = "", webhookId = "" } = pathParams(req);
-        requireOwner(await requireMember(ctx.db, orgId, caller(req).id));
+        const role = await requireMember(ctx.db, orgId, caller(req).id);
         await ownedWebhook(ctx, orgId, webhookId);
+        requireOwner(role);
         const deleted = await ctx.db.query("DELETE FROM webhooks WHERE id = $1 AND org_id = $2", [webhookId, orgId]);
         if (deleted.rowCount !== 1) throw notFound();
         return reply.code(204).send();
@@ -97,8 +98,9 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       schema: { tags, summary: "List delivery attempts for a webhook (owner)", params: WebhookParams, querystring: PageQuery },
       handler: async (req, _reply, ctx) => {
         const { orgId = "", webhookId = "" } = pathParams(req);
-        requireOwner(await requireMember(ctx.db, orgId, caller(req).id));
+        const role = await requireMember(ctx.db, orgId, caller(req).id);
         await ownedWebhook(ctx, orgId, webhookId);
+        requireOwner(role);
         const scope = `webhook-deliveries:${webhookId}`;
         const page = parsePage(req.query, scope);
         const rows = await many<WebhookAttemptRow & { seq: number }>(

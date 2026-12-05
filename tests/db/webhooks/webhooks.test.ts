@@ -144,7 +144,7 @@ test("the list is paginated oldest first", async () => {
   assert.equal(p2.next_cursor, null);
 });
 
-test("staff get 403 and non-members 404 on every webhook route; unknown webhooks are 404 to the owner and 403 to staff", async () => {
+test("staff get 403 and non-members 404 on every webhook route; unknown webhooks are 404", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner);
   const routes = [
@@ -167,10 +167,7 @@ test("staff get 403 and non-members 404 on every webhook route; unknown webhooks
   for (const url of [`/api/orgs/${s.org.id}/webhooks/${newId()}`, `/api/orgs/${s.org.id}/webhooks/${newId()}/deliveries`]) {
     const method = url.endsWith("deliveries") ? "GET" : "DELETE";
     assert.equal((await app.inject({ method, url, headers: auth(s.owner) })).statusCode, 404);
-    const staff = await app.inject({ method, url, headers: auth(s.staff) });
-    assert.equal(staff.statusCode, 403, `staff on an unknown webhook: ${method} ${url}`);
-    assert.equal(staff.json<{ error: { code: string } }>().error.code, "forbidden");
-    assert.equal((await app.inject({ method, url, headers: auth(s.outsider) })).statusCode, 404);
+    assert.equal((await app.inject({ method, url, headers: auth(s.staff) })).statusCode, 404);
   }
   const other = await setup();
   const foreign = await app.inject({ method: "DELETE", url: `/api/orgs/${other.org.id}/webhooks/${hook.webhook.id}`, headers: auth(other.owner) });

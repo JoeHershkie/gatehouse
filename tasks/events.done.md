@@ -1,5 +1,28 @@
 # events lane: done
 
+## Twist 2 (Addendum B: fees, tax, seated ticket types)
+Landed on main: c5f09df (`tax_rate_bps` on events, `fee_cents` on ticket types, seated ticket types created from labels through `createSeats` in the same transaction, PATCH refusals; unit and database tests) and ffcaf6a (ADR 0152, readings N10, index request N11). This file lands after them.
+
+### Acceptance
+- Conformance: every test naming C-744 to C-751, C-769, C-770 or C-782 to C-795 passes (33 of 33) in `fees-tax`, `seats`, `seat-orders` and `security/addendum-b`, run against this worktree's stack on main at c4bfa51 plus this lane. The v1 and twist 1 event files (`events`, `ticket-types`, `timezones`, `team-events`) still pass, 109 of 109.
+- Whole suite, run once (stack and suite with a 5 s hold, 1 s retry base, webhook hosts allowed): 38 failing tests, none naming an events clause. By owner:
+  - door: CSV export seat column and attendee seat (C-825 to C-827, C-434, C-472), CSV import of seated rows (C-823, C-771).
+  - seats, orders and money: C-819 to C-821 (seat sold once across refund and rebuy; overlapping seat requests).
+  - promos: C-556 C-693 C-694 C-720 (injection strings as promo codes); orders: C-739 to C-741 (idempotency with a code).
+  - testwriter: C-039 and C-040 on the new routes fail inside the test with `TypeError: Request with GET/HEAD method cannot have body` (the lib sends a body on a GET).
+  - Load: C-535 to C-547. The seeding step timed out (load average 31 on the shared Mac); no latency was measured. Public list and detail are still one query per page and two queries per event (ADR 0150).
+  - The rest (tenancy matrix rows, waitlist, refunds, ledger, fan-out) fail at a fixture `pay` that got 409 "Order is expired": the 5 s hold ran out on the loaded machine before the fixture paid.
+- `make verify` passed on both lands.
+- Unit tests (`tests/unit/events/schemas.test.ts`): tax and fee ranges, both or neither, label rules, 5,000 and 5,001 labels, duplicates ignoring case, PATCH refusals. Database tests (`tests/db/events/routes.test.ts`): defaults, create and PATCH of `tax_rate_bps` and `fee_cents`, public responses carry them, seat rows written in creation order, nothing written on a 400, cancelled event 409 after the 400 checks, seated PATCH refusals.
+
+### Stubbed
+Nothing. `remaining` for a seated type relies on the seats and orders lanes keeping `reserved` and `issued` in step with the seat rows (tasks/seats.md).
+
+### Readings (N10, for ambiguities.md)
+- PATCH with `seats` is 400 on every type; `quantity` is 400 only on a seated type.
+- `seats: null` or `quantity: null` on create is 400.
+- A PATCH carrying `tax_rate_bps` on a cancelled event is 409 `event_cancelled`.
+
 ## Twist 1 (Addendum A, teams)
 Landed on main: 1eff6db (ADR 0151, plan N7, policy gaps N8, readings N9) and 4c607c0 (the teams module and event `team_id`). This file lands after them.
 

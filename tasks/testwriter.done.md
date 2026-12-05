@@ -7,3 +7,10 @@ Acceptance for spec-twist step 5 holds on lane-testwriter, rebased onto main at 
 - Full run against main with the Addendum B contract: 1012 passed, 146 failed, 3 skipped. Every failing test names an Addendum B clause; every v1 and v2 test passes. Failing clause ids and counts per area are in `tasks/testwriter.needs.md`, "Twist 2 run", for lane orders and the other Addendum B lanes.
 - Readings the new tests assume are in `tasks/testwriter.needs.md`, "Twist 2".
 - Not done here: the caller x route code-visibility matrix and the promo-route Addendum A matrix belong to testwritersec (`tasks/testwritersec.md`, "Twist 2"); this suite has only the basics.
+
+## Follow-up T2 (lead, 15:28) and the open disputes: done
+- `security/addendum-b.test.ts`: no body on GET or HEAD in the 401 tests; the injection test reads `items`, requires 200 and a list, and prints the response on failure. Disputes `promos.md` (1, 2) and `orders.md` (1) answered and resolved; `money.md` C-396/C-778 remainder routed to testwritersec (its folder).
+- Hold-sensitive load races fixed (C-406, C-407, C-408 hold the unit with a paid order; C-286 and C-420 skip under a hold below 60 s).
+- Rerun on main at c829b2d: every Addendum B clause passes; the remaining failures and their causes are in `tasks/testwriter.needs.md`, "Twist 2 rerun".
+- `python3 scripts/trace_check.py`: 852 of 852 active clauses tested; `uncovered_at_most` 0, `retired_tags_at_most` 0.
+- Perf file timeout (C-539) left alone, as the lead asked.

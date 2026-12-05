@@ -6,13 +6,18 @@
 // Invariants: exactly one action wins each race and the losers fail as if it had already happened
 // (transfer 409 ticket_checked_in or check-ins 404; transfer 409 ticket_void or transferred then
 // refunded; one transfer 200 and the rest 404), never a 5xx. The final state agrees: holder,
-// status and transfer_count on the attendee list, a new code for the new holder that checks in, the
+// status and transfer_count on the owner's order view (and the attendee list's holder and status), a new code for the new holder that checks in, the
 // old code answering 404, refunded_cents = price_paid + tax, and each holder's /me/tickets.
 import {
   raceThresholds, round, invariants, noServerErrors, register, createOrg, publishedEvent, orderReq,
   payReq, rq, send, must, batch, json, errorCode, listAll, shuffle, refundReq, checkInReq, transferReq, SetupError,
 } from './lib/api.js';
 import { priceTicket, refundOf } from './lib/money.js';
+import { Counter } from 'k6/metrics';
+
+// Which side won each race, so a run shows both outcomes happen.
+const transferBeatCheckin = new Counter('transfer_won_vs_checkin');
+const transferBeatRefund = new Counter('transfer_won_vs_refund');
 
 const PRICE = 1500;
 const FEE = 120;
@@ -77,6 +82,8 @@ export default function (ctx) {
     const x1 = of('refund', 'transfer')[0].r;
     const rf = of('refund', 'refund')[0].r;
     const t1Transferred = x1.status === 200;
+    transferBeatCheckin.add(t0Transferred ? 1 : 0);
+    transferBeatRefund.add(t1Transferred ? 1 : 0);
     const race1 = is(rf, 201) && (t1Transferred || is(x1, 409, 'ticket_void'));
     const refund = rf.status === 201 ? json(rf).refund : null;
 
@@ -93,9 +100,11 @@ export default function (ctx) {
       return t && t.code === undefined && t.holder_email.toLowerCase() === x.s.to.email.toLowerCase() && t.transfer_count === 1;
     });
 
-    // The server's state now, through the org's attendee list.
+    // The server's state now: the owner's view of the order, and the attendee list's holder and status.
     const listed = {};
-    for (const t of listAll(owner.token, `/orgs/${org.id}/events/${event.id}/attendees`, 'attendees').items) listed[t.id] = t;
+    for (const t of must(send(rq('GET', `/orders/${order.id}`, null, owner.token, { name: 'order detail (owner)' })), 200, 'order detail').tickets || []) listed[t.id] = t;
+    const attendees = listAll(owner.token, `/orgs/${org.id}/events/${event.id}/attendees`, 'attendees').items;
+    const attendeesAgree = attendees.length === 3 && attendees.every((a) => listed[a.id] && a.holder_email === listed[a.id].holder_email && a.status === listed[a.id].status);
     const holderOf = (id) => (listed[id] ? listed[id].holder_email.toLowerCase() : null);
     const unit = priceTicket(PRICE, FEE, BPS, null);
     const final0 = t0Transferred
@@ -142,6 +151,7 @@ export default function (ctx) {
       'final state after transfer vs check-in': final0,
       'final state after transfer vs refund (refunded_cents = price_paid + tax)': final1,
       'final state after transfer vs transfer': final2,
+      'attendee list shows the current holder and status': attendeesAgree,
       'new code works, old code 404, old holder 404': codesOk,
       '/me/tickets shows exactly the tickets each user holds': seesOk,
     });

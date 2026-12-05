@@ -124,3 +124,4 @@ Highest first. Tick the box and add the commit when done.
 | cloud audit, superuser note | App connected as the Postgres superuser | done: 89a5178, ADR 0004 (`gatehouse_app` role) |
 | testwriter (d1d273b) | Gemini 12:29 gaps now have conformance tests | info: the failing ones map to identity T4 and T6, orders T3, door T1 and lead items 11 and 4 |
 | testwriter.needs (6fc8c59) | Order creation p95 935 ms with several stacks on the laptop | info: the gates lane measured 273 ms on main with nothing else running; load numbers come only from the quiet gate run |
+| identity.needs 9 (worktree) | C-039 404 before 401 for a 300-char id | lead, already listed (Gemini item 4, cloud item 2) |

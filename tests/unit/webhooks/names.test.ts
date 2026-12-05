@@ -60,3 +60,25 @@ test("ordinary names, and names embedding only public addresses, are not interna
     assert.equal(namesInternalTarget(name), false, name);
   }
 });
+
+test("/etc/hosts loopback aliases and the .localdomain suffix are internal (T4)", () => {
+  for (const name of [
+    "localhost.localdomain",
+    "LOCALHOST.LOCALDOMAIN.",
+    "localdomain",
+    "host.localdomain",
+    "ip6-localhost",
+    "ip6-loopback",
+    "IP6-LOCALHOST.",
+    "localhost6",
+    "localhost6.localdomain6",
+  ]) {
+    assert.equal(namesInternalTarget(name), true, name);
+  }
+});
+
+test("names that only contain a loopback alias as a substring are not internal", () => {
+  for (const name of ["mylocaldomain.example.com", "ip6-localhost.example.com", "localdomain.example.org"]) {
+    assert.equal(namesInternalTarget(name), false, name);
+  }
+});

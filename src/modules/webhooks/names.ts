@@ -3,6 +3,11 @@ import { blockReason } from "./address.ts";
 
 const INTERNAL_NAMES: ReadonlySet<string> = new Set([
   "localhost",
+  "localhost6",
+  "localdomain",
+  "localdomain6",
+  "ip6-localhost",
+  "ip6-loopback",
   "localtest.me",
   "lvh.me",
   "vcap.me",
@@ -13,7 +18,7 @@ const INTERNAL_NAMES: ReadonlySet<string> = new Set([
   "instance-data.ec2.internal",
 ]);
 
-const INTERNAL_SUFFIXES: readonly string[] = [".localhost", ".localtest.me", ".lvh.me", ".vcap.me", ".internal", ".local", ".home.arpa", ".lan", ".intranet", ".corp"];
+const INTERNAL_SUFFIXES: readonly string[] = [".localhost", ".localdomain", ".localdomain6", ".localtest.me", ".lvh.me", ".vcap.me", ".internal", ".local", ".home.arpa", ".lan", ".intranet", ".corp"];
 
 function blockedLiteral(candidate: string): boolean {
   return isIP(candidate) !== 0 && blockReason(candidate) !== null;

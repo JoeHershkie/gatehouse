@@ -129,16 +129,17 @@ export function addMember(owner, orgId, member, role) {
   must(send(rq('POST', `/orgs/${orgId}/members`, { email: member.email, role }, owner.token, { name: 'add member' })), 201, 'add member');
 }
 
-// Creates and publishes an event with the given ticket types (each { name, price_cents, quantity, max_per_order }).
-export function publishedEvent(owner, orgId, types) {
+// Creates and publishes an event with the given ticket types (each { name, price_cents, quantity, max_per_order },
+// or seats instead of quantity, and fee_cents); eventExtra adds event fields such as tax_rate_bps.
+export function publishedEvent(owner, orgId, types, eventExtra) {
   const ev = must(
-    send(rq('POST', `/orgs/${orgId}/events`, {
+    send(rq('POST', `/orgs/${orgId}/events`, Object.assign({
       title: `Gate event ${uid()}`,
       description: 'Created by the load gate',
       timezone: 'UTC',
       starts_at_local: FUTURE_START,
       ends_at_local: FUTURE_END,
-    }, owner.token, { name: 'create event' })),
+    }, eventExtra || {}), owner.token, { name: 'create event' })),
     201,
     'create event',
   ).event;
@@ -153,11 +154,39 @@ export function publishedEvent(owner, orgId, types) {
   return { event: ev, types: tts };
 }
 
-export function orderReq(buyer, eventId, items, key) {
-  return rq('POST', `/events/${eventId}/orders`, { items }, buyer.token, {
+export function orderReq(buyer, eventId, items, key, promoCode) {
+  const body = promoCode === undefined ? { items } : { items, promo_code: promoCode };
+  return rq('POST', `/events/${eventId}/orders`, body, buyer.token, {
     headers: { 'Idempotency-Key': key || `k-${uid()}` },
     name: 'create order',
   });
+}
+
+export function refundReq(owner, orgId, orderId, ticketIds, key) {
+  return rq('POST', `/orgs/${orgId}/orders/${orderId}/refunds`, { ticket_ids: ticketIds }, owner.token, {
+    headers: { 'Idempotency-Key': key || `rf-${uid()}` }, name: 'refund',
+  });
+}
+
+export function checkInReq(scanner, orgId, eventId, code) {
+  return rq('POST', `/orgs/${orgId}/events/${eventId}/check-in`, { code }, scanner.token, { name: 'check-in' });
+}
+
+export function transferReq(holder, ticketId, toEmail) {
+  return rq('POST', `/tickets/${ticketId}/transfer`, { to_email: toEmail }, holder.token, { name: 'transfer' });
+}
+
+// Creates a promo code on an event (body as in SPEC.md Addendum B: code, discount_type, discount_value, ...).
+export function createPromo(owner, orgId, eventId, body) {
+  const b = must(send(rq('POST', `/orgs/${orgId}/events/${eventId}/promo-codes`, body, owner.token, { name: 'create promo code' })), 201, 'create promo code');
+  if (!b.promo_code || !b.promo_code.id) throw new SetupError(`create promo code: no promo_code in ${JSON.stringify(b)}`);
+  return b.promo_code;
+}
+
+export function promoById(owner, orgId, eventId, promoId) {
+  const found = listAll(owner.token, `/orgs/${orgId}/events/${eventId}/promo-codes`, 'list promo codes').items.filter((p) => p.id === promoId);
+  if (found.length !== 1) throw new SetupError(`promo code ${promoId}: listed ${found.length} times`);
+  return found[0];
 }
 
 export function payReq(buyer, orderId, card) {

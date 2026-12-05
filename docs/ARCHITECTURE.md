@@ -66,7 +66,7 @@ Shared seams in `src/shared/`, used by every module:
 
 ## Module map
 
-The real import graph of `src/`, read from the `import` lines on this commit. Arrows point from importer to imported. It has no cycles. Modules import each other only through the seam files named on the arrows; everything else a module needs comes from `src/shared/`. `src/app.ts` imports no module directly: it loads every `src/modules/<name>/index.ts` it finds.
+The real import graph of `src/`, read from the `import` lines on this commit. Arrows point from importer to imported. It has no cycles. Modules import each other only through the seam files named on the arrows, and lint enforces it (a module may import `src/shared/`, its own folder and the documented seams; `src/shared/` imports no module); everything else a module needs comes from `src/shared/`. `src/app.ts` imports no module directly: it loads every `src/modules/<name>/index.ts` it finds.
 
 ```mermaid
 flowchart TB

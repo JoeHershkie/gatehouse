@@ -243,7 +243,7 @@ describe("waitlist promotion", () => {
     }
   });
 
-  test("C-419 C-571 a free ticket type promotes to a paid order with its ticket and no ledger entry", async () => {
+  test("C-764 C-765 a free ticket type (price 0, no fee) promotes to a paid order with its ticket and no ledger entry", async () => {
     const w = await soldOutWorld(1, 1, { price: 0 });
     assert.equal(w.holder.order.status, "paid");
     const a = w.waiters[0];

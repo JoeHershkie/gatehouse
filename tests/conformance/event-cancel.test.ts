@@ -166,7 +166,7 @@ describe("what cancelling does to orders, tickets, ledger and waitlist", () => {
     assert.equal(l.summary.refunded_cents, 4000);
   });
 
-  test("C-278 C-401 one refund ledger entry per paid order, for the price of its voided tickets", async () => {
+  test("C-278 C-781 one refund ledger entry per paid order, for the price of its voided tickets", async () => {
     const w = await world({ tt: { price_cents: 1000, quantity: 20 } });
     const second = await register();
     const o1 = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }]);
@@ -183,7 +183,7 @@ describe("what cancelling does to orders, tickets, ledger and waitlist", () => {
     assert.equal(l.summary.net_cents, 0);
   });
 
-  test("C-278 C-401 a partially refunded order is refunded only for its remaining tickets", async () => {
+  test("C-278 C-781 a partially refunded order is refunded only for its remaining tickets", async () => {
     const w = await world({ tt: { price_cents: 1000, quantity: 20 } });
     const o = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 3 }]);
     const firstId = o.tickets[0]?.id ?? "";

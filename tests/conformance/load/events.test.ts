@@ -50,7 +50,7 @@ describe("events under concurrency", () => {
     expectOk(await api("GET", `/api/events/${ev.id}`));
   });
 
-  test("C-257 C-278 C-401 concurrent cancels: exactly one 200, the rest 409 event_cancelled, refunds written once", async () => {
+  test("C-257 C-278 C-781 concurrent cancels: exactly one 200, the rest 409 event_cancelled, refunds written once", async () => {
     const w = await world({ tt: { price_cents: 1000, quantity: 20 } });
     const other = await register();
     await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }]);
@@ -87,7 +87,7 @@ describe("events under concurrency", () => {
     assert.ok(created.length <= 20);
   });
 
-  test("C-275 C-277 C-401 cancelling while payments race leaves no paid ticket unrefunded", async () => {
+  test("C-275 C-277 C-781 cancelling while payments race leaves no paid ticket unrefunded", async () => {
     const w = await world({ tt: { price_cents: 600, quantity: 100 } });
     const people = await buyers(12);
     const pending = await Promise.all(people.map((p) => orderReq(p.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }])));

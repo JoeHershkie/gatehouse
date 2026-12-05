@@ -5,6 +5,7 @@ import type { Page } from "./lib/http.ts";
 import { CARD_DECLINED, createTicketType, key, ledger, paidOrder, refundReq, register, world } from "./lib/fixtures.ts";
 import type { LedgerEntry, Summary, World } from "./lib/fixtures.ts";
 import { boughtWorld, checkIn } from "./lib/money.ts";
+import { moneyTotals } from "./lib/pricing.ts";
 
 type LedgerPage = Page<LedgerEntry> & { summary: Summary };
 
@@ -68,15 +69,15 @@ describe("ledger", () => {
   test("C-679 the summary covers the whole org on every page", async () => {
     const { w, gross, refunded } = await activity();
     const pages = await allPages(w, 1);
-    for (const p of pages) assert.deepEqual(p.summary, { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded });
+    for (const p of pages) assert.deepEqual(moneyTotals(p.summary), { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded });
     const two = await allPages(w, 2);
     for (const p of two) assert.deepEqual(p.summary, pages[0]?.summary);
   });
 
-  test("C-396 C-397 C-398 C-399 summary is {gross_cents, refunded_cents, net_cents} summed from the entries", async () => {
+  test("C-778 C-397 C-398 C-399 summary is {gross_cents, refunded_cents, net_cents, fees_cents, tax_cents}, its totals summed from the entries", async () => {
     const { w, gross, refunded } = await activity();
     const l = await ledger(w.owner.token, w.org.id);
-    assert.deepEqual(Object.keys(l.summary).sort(), ["gross_cents", "net_cents", "refunded_cents"]);
+    assert.deepEqual(Object.keys(l.summary).sort(), ["fees_cents", "gross_cents", "net_cents", "refunded_cents", "tax_cents"]);
     const sum = (t: string) => l.items.filter((e) => e.type === t).reduce((s, e) => s + e.amount_cents, 0);
     assert.equal(l.summary.gross_cents, sum("payment"));
     assert.equal(l.summary.refunded_cents, sum("refund"));
@@ -86,12 +87,12 @@ describe("ledger", () => {
     assert.equal(l.summary.net_cents, gross - refunded);
   });
 
-  test("C-396 an org with no activity has an empty ledger and a zero summary", async () => {
+  test("C-778 an org with no activity has an empty ledger and a zero summary", async () => {
     const w = await world();
     const l = await ledger(w.owner.token, w.org.id);
     assert.deepEqual(l.items, []);
     assert.equal(l.next_cursor, null);
-    assert.deepEqual(l.summary, { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
+    assert.deepEqual(l.summary, { gross_cents: 0, refunded_cents: 0, net_cents: 0, fees_cents: 0, tax_cents: 0 });
   });
 
   test("C-394 C-395 entries are append-only: earlier entries never change", async () => {
@@ -146,10 +147,10 @@ describe("ledger", () => {
     expectOk(await api("POST", `/api/orders/${pending.order.id}/cancel`, { token: w.buyer.token }));
     const l = await ledger(w.owner.token, w.org.id);
     assert.deepEqual(l.items, []);
-    assert.deepEqual(l.summary, { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
+    assert.deepEqual(moneyTotals(l.summary), { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
   });
 
-  test("C-401 refunded_cents includes every ticket voided by an event cancellation, checked-in tickets included", async () => {
+  test("C-781 refunded_cents includes every ticket voided by an event cancellation, checked-in tickets included", async () => {
     const w = await world({ tt: { price_cents: 2000 } });
     const a = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 3 }]);
     const other = await register();
@@ -168,7 +169,7 @@ describe("ledger", () => {
     assert.equal(refunds.reduce((s, e) => s + e.amount_cents, 0), 8000);
   });
 
-  test("C-401 refunded_cents counts the price each ticket was bought at", async () => {
+  test("C-781 refunded_cents counts the price each ticket was bought at", async () => {
     const w = await boughtWorld(2, { tt: { price_cents: 3000 } });
     expectOk(await api("PATCH", `/api/orgs/${w.org.id}/events/${w.event.id}/ticket-types/${w.tt.id}`, { token: w.owner.token, body: { price_cents: 100 } }));
     const t0 = w.paid.tickets[0];

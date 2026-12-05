@@ -4,6 +4,7 @@ import { api, eventually, expectError, expectIso, expectOk, expectStatus, sleep 
 import { addMember, createEvent, createTicketType, key, ledger, order, paidOrder, publish, refundReq, register, ticketType, world } from "./lib/fixtures.ts";
 import type { Ticket } from "./lib/fixtures.ts";
 import { boughtWorld, checkIn, getOrder } from "./lib/money.ts";
+import { moneyTotals } from "./lib/pricing.ts";
 import { WEBHOOKS_SKIP, pathOf, startReceiver } from "./lib/webhooks.ts";
 
 const GHOST = "00000000-0000-4000-8000-000000000000";
@@ -18,7 +19,7 @@ function code(t: Ticket | undefined): string {
 }
 
 describe("refunds", () => {
-  test("C-364 C-365 C-366 C-379 C-380 C-384 refunding one of three tickets returns 201 {refund, order} with that ticket's price and a partially_refunded order", async () => {
+  test("C-364 C-365 C-366 C-379 C-776 C-384 refunding one of three tickets returns 201 {refund, order} with that ticket's price and a partially_refunded order", async () => {
     const w = await boughtWorld(3, { tt: { price_cents: 2500 } });
     assert.equal(w.paid.tickets.length, 3);
     const t0 = w.paid.tickets[0];
@@ -34,7 +35,7 @@ describe("refunds", () => {
     assert.equal(body.order.status, "partially_refunded");
   });
 
-  test("C-380 the refund amount is the sum of the refunded tickets' prices across ticket types", async () => {
+  test("C-776 the refund amount is the sum of the refunded tickets' prices across ticket types", async () => {
     const w = await world({ tt: { price_cents: 1000 } });
     const vip = await createTicketType(w.owner.token, w.org.id, w.event.id, { price_cents: 2500 });
     const paid = await paidOrder(w.buyer.token, w.event.id, [
@@ -335,7 +336,7 @@ describe("refunds", () => {
     assert.equal(body.order.status, "refunded");
     const l = await ledger(w.owner.token, w.org.id);
     assert.deepEqual(l.items.map((e) => [e.type, e.amount_cents]), [["refund", 0]]);
-    assert.deepEqual(l.summary, { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
+    assert.deepEqual(moneyTotals(l.summary), { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
   });
 
   test("C-391 C-499 each refund fires order.refunded", { skip: WEBHOOKS_SKIP }, async () => {

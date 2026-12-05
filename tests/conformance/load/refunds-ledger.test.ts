@@ -11,7 +11,7 @@ function no5xx(all: Pick<Res<unknown>, "status" | "req" | "text">[]): void {
 }
 
 describe("refunds and ledger under concurrency", () => {
-  test("C-402 C-400 C-401 C-397 C-398 C-399 after concurrent buying and refunding the summary matches every paid order and refunded ticket", async () => {
+  test("C-402 C-400 C-781 C-397 C-398 C-399 after concurrent buying and refunding the summary matches every paid order and refunded ticket", async () => {
     const w = await world({ tt: { price_cents: 1000, quantity: 500 } });
     const buyers = await Promise.all(Array.from({ length: 20 }, () => register()));
     const orders: OrderBody[] = await Promise.all(buyers.map((b) => paidOrder(b.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }])));
@@ -75,7 +75,7 @@ describe("refunds and ledger under concurrency", () => {
     assert.equal(l.items.filter((e) => e.type === "refund").length, 6);
   });
 
-  test("C-402 C-401 concurrent refunds racing an event cancellation never refund a ticket twice", async () => {
+  test("C-402 C-781 concurrent refunds racing an event cancellation never refund a ticket twice", async () => {
     const w = await world({ tt: { price_cents: 1300, quantity: 100 } });
     const buyers = await Promise.all(Array.from({ length: 8 }, () => register()));
     const orders = await Promise.all(buyers.map((b) => paidOrder(b.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 2 }])));

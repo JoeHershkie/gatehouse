@@ -235,7 +235,7 @@ test("member changes follow the precedence 404, 403, 400: unknown target beats a
   assert.equal(missing.statusCode, 400);
 });
 
-test("staff get 403 forbidden on member changes whether or not the target is a member", async () => {
+test("member changes check 404 before 403: staff naming a non-member get 404, staff naming a member get 403", async () => {
   const owner = await register(h.app);
   const staff = await register(h.app);
   const outsider = await register(h.app);
@@ -243,12 +243,18 @@ test("staff get 403 forbidden on member changes whether or not the target is a m
   await addMember(h.app, org, owner, staff, "staff");
   for (const target of [outsider.id, newId()]) {
     const patch = await call(h.app, "PATCH", `/api/orgs/${org}/members/${target}`, { token: staff.token, body: { role: "owner" } });
-    assert.equal(patch.statusCode, 403, `PATCH ${target}`);
-    assert.equal(errorCode(patch), "forbidden");
+    assert.equal(patch.statusCode, 404, `PATCH ${target}`);
+    assert.equal(errorCode(patch), "not_found");
     const del = await call(h.app, "DELETE", `/api/orgs/${org}/members/${target}`, { token: staff.token });
-    assert.equal(del.statusCode, 403, `DELETE ${target}`);
-    assert.equal(errorCode(del), "forbidden");
+    assert.equal(del.statusCode, 404, `DELETE ${target}`);
+    assert.equal(errorCode(del), "not_found");
   }
+  const patchMember = await call(h.app, "PATCH", `/api/orgs/${org}/members/${owner.id}`, { token: staff.token, body: { role: "staff" } });
+  assert.equal(patchMember.statusCode, 403);
+  assert.equal(errorCode(patchMember), "forbidden");
+  const delMember = await call(h.app, "DELETE", `/api/orgs/${org}/members/${owner.id}`, { token: staff.token });
+  assert.equal(delMember.statusCode, 403);
+  assert.equal(errorCode(delMember), "forbidden");
   const byOutsider = await call(h.app, "DELETE", `/api/orgs/${org}/members/${newId()}`, { token: outsider.token });
   assert.equal(byOutsider.statusCode, 404);
   const ownerUnknown = await call(h.app, "DELETE", `/api/orgs/${org}/members/${outsider.id}`, { token: owner.token });

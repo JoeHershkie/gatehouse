@@ -28,10 +28,10 @@ async function authorizeChange(db: Pool, orgId: string, callerId: string, target
   const current = await memberRole(db, orgId, callerId);
   const role = current !== "owner" && ownershipLosses.heldOwnerAt(orgId, callerId, arrivedAt) ? "owner" : current;
   if (!role) throw notFound();
-  requireOwner(role);
   if (!(await one<{ role: Role }>(db, "SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, targetId]))) {
     throw notFound("Not a member of this org");
   }
+  requireOwner(role);
 }
 
 async function changeMembership(db: Pool, orgId: string, callerId: string, targetId: string, newRole: Role | null): Promise<MemberRow> {

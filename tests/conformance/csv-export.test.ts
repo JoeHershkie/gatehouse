@@ -28,7 +28,7 @@ describe("CSV attendee export", () => {
     assert.equal(rows.length, 2);
   });
 
-  test("C-434 C-126 staff can export", async () => {
+  test("C-434 C-670 staff can export", async () => {
     const w = await world();
     const res = await exportCsv(w, w.staff.token);
     expectStatus(res, 200);

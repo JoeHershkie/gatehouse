@@ -196,7 +196,7 @@ describe("view permissions", () => {
     expectOk(await api("GET", `/api/orgs/${t.org.id}/orders`, { token: t.owner.token }));
   });
 
-  test("C-117 staff view the org, its events including drafts, and its orders", async () => {
+  test("C-668 staff view the org, its events including drafts, and its orders", async () => {
     const t = await team();
     const draft = await createEvent(t.owner.token, t.org.id);
     expectOk(await api("GET", `/api/orgs/${t.org.id}`, { token: t.staff.token }));
@@ -319,7 +319,7 @@ describe("members", () => {
     assert.equal(roleOf(await members(t.owner.token, t.org.id), t.staff.user.id), "staff");
   });
 
-  test("C-173 C-132 staff adding a member gets 403, a non-member gets 404", async () => {
+  test("C-173 C-672 staff adding a member gets 403, a non-member gets 404", async () => {
     const t = await team();
     const n = await register();
     expectError(await api("POST", `/api/orgs/${t.org.id}/members`, { token: t.staff.token, body: { email: n.email, role: "staff" } }), 403, "forbidden");
@@ -390,7 +390,7 @@ describe("members", () => {
     assert.equal(back.role, "owner");
   });
 
-  test("C-177 C-132 staff removing a member gets 403, a non-member gets 404", async () => {
+  test("C-177 C-672 staff removing a member gets 403, a non-member gets 404", async () => {
     const t = await team();
     expectError(await api("DELETE", `/api/orgs/${t.org.id}/members/${t.owner.user.id}`, { token: t.staff.token }), 403, "forbidden");
     expectError(await api("DELETE", `/api/orgs/${t.org.id}/members/${t.staff.user.id}`, { token: t.staff.token }), 403, "forbidden");
@@ -416,7 +416,7 @@ describe("members", () => {
     expectOk(await api("GET", `/api/orgs/${t.org.id}/webhooks`, { token: t.owner.token }));
   });
 
-  test("C-132 staff managing webhooks get 403", async () => {
+  test("C-672 staff managing webhooks get 403", async () => {
     const t = await team();
     expectError(await api("GET", `/api/orgs/${t.org.id}/webhooks`, { token: t.staff.token }), 403, "forbidden");
     expectError(

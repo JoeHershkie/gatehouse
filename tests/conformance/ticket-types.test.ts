@@ -53,7 +53,7 @@ describe("creating ticket types", () => {
     sameInstant(tt.sales_end, end, "sales_end");
   });
 
-  test("C-229 C-119 C-120 owner and staff can add ticket types", async () => {
+  test("C-229 C-119 C-669 owner and staff can add ticket types", async () => {
     const w = await world({ publish: false });
     expectOk(await postTicketType(w.owner.token, w.org.id, w.event.id, ticketTypeBody()), 201);
     expectOk(await postTicketType(w.staff.token, w.org.id, w.event.id, ticketTypeBody()), 201);
@@ -325,7 +325,7 @@ describe("editing ticket types", () => {
     }
   });
 
-  test("C-232 C-120 staff can edit a ticket type", async () => {
+  test("C-232 C-669 staff can edit a ticket type", async () => {
     const w = await world();
     const tt = expectOk(await patchTicketType(w.staff.token, w.org.id, w.event.id, w.tt.id, { name: "Staff edit" })).ticket_type;
     assert.equal(tt.name, "Staff edit");

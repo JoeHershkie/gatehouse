@@ -50,7 +50,7 @@ describe("cover images", () => {
     assert.ok(s.bytes.equals(bytes));
   });
 
-  test("C-436 C-126 staff can upload a cover", async () => {
+  test("C-436 C-670 staff can upload a cover", async () => {
     const w = await world();
     expectOk(await uploadCover(w.staff.token, w.org.id, w.event.id, png(4)));
   });

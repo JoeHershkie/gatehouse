@@ -284,13 +284,13 @@ describe("refunds", () => {
     assert.equal(b.order.id, other.order.id);
   });
 
-  test("C-367 C-128 C-129 C-143 staff refunding is 403 forbidden and nothing is refunded", async () => {
+  test("C-677 C-128 C-671 C-674 staff refunding is 403 forbidden and nothing is refunded", async () => {
     const w = await boughtWorld(1);
     expectError(await refundReq(w.staff.token, w.org.id, w.paid.order.id, ids(w.paid.tickets)), 403, "forbidden");
     assert.equal((await getOrder(w.buyer.token, w.paid.order.id)).order.status, "paid");
   });
 
-  test("C-367 C-130 the buyer and other non-members get 404 on the refund route", async () => {
+  test("C-677 C-130 the buyer and other non-members get 404 on the refund route", async () => {
     const w = await boughtWorld(1);
     const stranger = await register();
     expectError(await refundReq(w.buyer.token, w.org.id, w.paid.order.id, ids(w.paid.tickets)), 404, "not_found");
@@ -298,12 +298,12 @@ describe("refunds", () => {
     assert.equal((await getOrder(w.buyer.token, w.paid.order.id)).order.status, "paid");
   });
 
-  test("C-367 refunding without a token is 401", async () => {
+  test("C-677 refunding without a token is 401", async () => {
     const w = await boughtWorld(1);
     expectError(await api("POST", `/api/orgs/${w.org.id}/orders/${w.paid.order.id}/refunds`, { idem: key(), body: { ticket_ids: ids(w.paid.tickets) } }), 401, "unauthenticated");
   });
 
-  test("C-367 an unknown order or an order of another org through this org's path is 404", async () => {
+  test("C-677 an unknown order or an order of another org through this org's path is 404", async () => {
     const a = await boughtWorld(1);
     const b = await boughtWorld(1);
     expectError(await refundReq(a.owner.token, a.org.id, GHOST, ids(a.paid.tickets)), 404, "not_found");

@@ -24,7 +24,7 @@ describe("who may see an order", () => {
     assert.equal(body.order.user_id, w.buyer.user.id);
   });
 
-  test("C-138 C-298 staff of the event's org read a buyer's order", async () => {
+  test("C-673 C-298 staff of the event's org read a buyer's order", async () => {
     const w = await world();
     const o = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     const body = await getOrder(w.staff.token, o.order.id);
@@ -82,7 +82,7 @@ describe("who may pay or cancel an order", () => {
     assert.equal(expectOk(await cancelReq(w.buyer.token, b.order.id)).order.status, "cancelled");
   });
 
-  test("C-145 C-140 C-293 an owner paying a buyer's order in their org gets 403 forbidden and the order stays pending", async () => {
+  test("C-675 C-140 C-293 an owner paying a buyer's order in their org gets 403 forbidden and the order stays pending", async () => {
     const w = await world();
     const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     expectError(await payReq(w.owner.token, o.order.id), 403, "forbidden");
@@ -90,7 +90,7 @@ describe("who may pay or cancel an order", () => {
     assert.equal((await getOrder(w.buyer.token, o.order.id)).order.status, "pending");
   });
 
-  test("C-146 C-141 C-295 staff cancelling a buyer's order in their org get 403 forbidden and the order stays pending", async () => {
+  test("C-676 C-141 C-295 staff cancelling a buyer's order in their org get 403 forbidden and the order stays pending", async () => {
     const w = await world();
     const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     expectError(await cancelReq(w.staff.token, o.order.id), 403, "forbidden");
@@ -98,7 +98,7 @@ describe("who may pay or cancel an order", () => {
     assert.equal((await getOrder(w.buyer.token, o.order.id)).order.status, "pending");
   });
 
-  test("C-145 C-053 an owner paying a buyer's order with an invalid card gets 403 before 400", async () => {
+  test("C-675 C-053 an owner paying a buyer's order with an invalid card gets 403 before 400", async () => {
     const w = await world();
     const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     expectError(await payReq(w.owner.token, o.order.id, "not-a-card"), 403, "forbidden");
@@ -134,7 +134,7 @@ describe("who may pay or cancel an order", () => {
     expectError(await cancelReq(stranger.token, o.order.id), 404, "not_found");
   });
 
-  test("C-145 C-146 an owner cancelling a buyer's paid order gets 403, not 409", async () => {
+  test("C-675 C-676 an owner cancelling a buyer's paid order gets 403, not 409", async () => {
     const w = await world();
     const o = await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     expectError(await cancelReq(w.owner.token, o.order.id), 403, "forbidden");
@@ -185,7 +185,7 @@ describe("order lists", () => {
     for (const o of list) assert.equal(o.event_id, w.event.id);
   });
 
-  test("C-307 C-138 staff list the org's orders and attendees and strangers get 404", async () => {
+  test("C-307 C-673 staff list the org's orders and attendees and strangers get 404", async () => {
     const w = await world();
     const o = await order(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     const list = await listAll<Order>(`/api/orgs/${w.org.id}/orders`, w.staff.token);

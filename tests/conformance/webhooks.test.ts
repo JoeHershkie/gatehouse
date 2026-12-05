@@ -186,7 +186,7 @@ describe("webhook body validation", () => {
 });
 
 describe("webhook permissions", () => {
-  test("C-131 C-487 C-490 C-492 C-497 the owner manages webhooks", async () => {
+  test("C-131 C-680 C-681 C-682 C-683 the owner manages webhooks", async () => {
     const w = await world();
     const { webhook } = await createHook(w.owner.token, w.org.id, PUBLIC_URL);
     expectStatus(await api("GET", `/api/orgs/${w.org.id}/webhooks`, { token: w.owner.token }), 200);
@@ -194,7 +194,7 @@ describe("webhook permissions", () => {
     expectStatus(await api("DELETE", `/api/orgs/${w.org.id}/webhooks/${webhook.id}`, { token: w.owner.token }), 204);
   });
 
-  test("C-132 C-487 C-490 C-492 C-497 staff get 403 forbidden on every webhook route", async () => {
+  test("C-672 C-680 C-681 C-682 C-683 staff get 403 forbidden on every webhook route", async () => {
     const w = await world();
     const { webhook } = await createHook(w.owner.token, w.org.id, PUBLIC_URL);
     const t = w.staff.token;
@@ -206,7 +206,7 @@ describe("webhook permissions", () => {
     assert.deepEqual(list.items.map((h) => h.id), [webhook.id], "staff's delete changed nothing");
   });
 
-  test("C-133 C-487 C-490 C-492 C-497 a non-member gets 404 on every webhook route", async () => {
+  test("C-133 C-680 C-681 C-682 C-683 a non-member gets 404 on every webhook route", async () => {
     const w = await world();
     const { webhook } = await createHook(w.owner.token, w.org.id, PUBLIC_URL);
     const t = w.buyer.token;
@@ -216,7 +216,7 @@ describe("webhook permissions", () => {
     expectError(await api("DELETE", `/api/orgs/${w.org.id}/webhooks/${webhook.id}`, { token: t }), 404, "not_found");
   });
 
-  test("C-487 C-490 C-492 C-497 without a token every webhook route is 401", async () => {
+  test("C-680 C-681 C-682 C-683 without a token every webhook route is 401", async () => {
     const w = await world();
     const { webhook } = await createHook(w.owner.token, w.org.id, PUBLIC_URL);
     expectError(await api("POST", `/api/orgs/${w.org.id}/webhooks`, { body: { url: PUBLIC_URL, events: EVENT_TYPES } }), 401, "unauthenticated");
@@ -225,7 +225,7 @@ describe("webhook permissions", () => {
     expectError(await api("DELETE", `/api/orgs/${w.org.id}/webhooks/${webhook.id}`), 401, "unauthenticated");
   });
 
-  test("C-492 C-497 another org's webhook id through your own org is 404", async () => {
+  test("C-682 C-683 another org's webhook id through your own org is 404", async () => {
     const a = await world();
     const b = await world();
     const { webhook } = await createHook(b.owner.token, b.org.id, PUBLIC_URL);
@@ -243,7 +243,7 @@ describe("webhook permissions", () => {
     expectError(await api("GET", `/api/orgs/${b.org.id}/webhooks`, { token: stranger.token }), 404, "not_found");
   });
 
-  test("C-487 403 comes before 400 on webhook creation", async () => {
+  test("C-680 403 comes before 400 on webhook creation", async () => {
     const w = await world();
     expectError(await api("POST", `/api/orgs/${w.org.id}/webhooks`, { token: w.staff.token, body: { url: 5, events: "x" } }), 403, "forbidden");
   });

@@ -82,7 +82,7 @@ describe("CSV attendee import", () => {
     assert.equal((await ticketType(w.owner.token, w.org.id, w.event.id, vip.id)).remaining, 4);
   });
 
-  test("C-431 C-126 staff can import", async () => {
+  test("C-431 C-670 staff can import", async () => {
     const w = await world();
     const res = expectOk(await importCsv(w.staff.token, w.org.id, w.event.id, csvText([[email(), "By Staff", w.tt.name]])));
     assert.equal(res.imported, 1);

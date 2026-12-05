@@ -65,7 +65,7 @@ describe("ledger", () => {
     assert.equal(items.at(-1)?.type, "refund");
   });
 
-  test("C-393 the summary covers the whole org on every page", async () => {
+  test("C-679 the summary covers the whole org on every page", async () => {
     const { w, gross, refunded } = await activity();
     const pages = await allPages(w, 1);
     for (const p of pages) assert.deepEqual(p.summary, { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded });
@@ -189,12 +189,12 @@ describe("ledger", () => {
     assert.equal(lb.summary.gross_cents, 1800);
   });
 
-  test("C-369 C-129 C-143 staff reading the ledger is 403 forbidden", async () => {
+  test("C-678 C-671 C-674 staff reading the ledger is 403 forbidden", async () => {
     const w = await boughtWorld(1);
     expectError(await api("GET", `/api/orgs/${w.org.id}/ledger`, { token: w.staff.token }), 403, "forbidden");
   });
 
-  test("C-369 C-130 a buyer or stranger reading the ledger is 404, without a token 401", async () => {
+  test("C-678 C-130 a buyer or stranger reading the ledger is 404, without a token 401", async () => {
     const w = await boughtWorld(1);
     const stranger = await register();
     expectError(await api("GET", `/api/orgs/${w.org.id}/ledger`, { token: w.buyer.token }), 404, "not_found");

@@ -106,7 +106,7 @@ describe("error format and statuses", () => {
     expectError(await api("GET", "/api/me", { token: "" }), 401, "unauthenticated");
   });
 
-  test("C-043 C-063 C-143 an allowed-to-see member forbidden from an action gets 403 forbidden", async () => {
+  test("C-043 C-063 C-674 an allowed-to-see member forbidden from an action gets 403 forbidden", async () => {
     const w = await world();
     expectError(await api("POST", `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, { token: w.staff.token }), 403, "forbidden");
   });
@@ -176,7 +176,7 @@ describe("error format and statuses", () => {
     expectOk(await api("GET", `/api/orgs/${b.org.id}/events/${b.event.id}`, { token: b.owner.token }));
   });
 
-  test("C-052 C-143 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does", async () => {
+  test("C-052 C-674 staff on an owner-only action get 404 for a target that does not exist and 403 for one that does", async () => {
     const w = await world();
     const paid = await paidFor(w);
     const hookId = expectOk(

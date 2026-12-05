@@ -34,7 +34,7 @@ describe("attendee list", () => {
     }
   });
 
-  test("C-427 C-126 staff can view attendees", async () => {
+  test("C-427 C-670 staff can view attendees", async () => {
     const w = await world();
     await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
     const page = expectOk(await api<Page<Ticket>>("GET", path(w), { token: w.staff.token }));

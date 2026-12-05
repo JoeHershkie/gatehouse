@@ -28,7 +28,7 @@ describe("check-in", () => {
     assert.ok(Date.parse(body.ticket.checked_in_at ?? "") >= before - 60_000, "checked_in_at is the check-in time");
   });
 
-  test("C-424 C-126 staff can check in a ticket", async () => {
+  test("C-424 C-670 staff can check in a ticket", async () => {
     const w = await world();
     const [t] = await boughtTickets(w);
     const body = expectOk(await checkIn(w.staff.token, w, { code: t?.code }));

@@ -53,7 +53,7 @@ describe("creating events", () => {
     for (const e of listed.items) assert.ok(["draft", "published", "cancelled"].includes(e.status), e.status);
   });
 
-  test("C-213 C-119 C-120 owner and staff can create events", async () => {
+  test("C-213 C-119 C-669 owner and staff can create events", async () => {
     const w = await world();
     expectOk(await postEvent(w.owner.token, w.org.id, eventBody()), 201);
     expectOk(await postEvent(w.staff.token, w.org.id, eventBody()), 201);
@@ -95,7 +95,7 @@ describe("reading events as a member", () => {
     assert.equal(items.length, 3);
   });
 
-  test("C-216 C-116 C-117 C-118 the org event list is for members only", async () => {
+  test("C-216 C-116 C-668 C-118 the org event list is for members only", async () => {
     const w = await world();
     const stranger = await register();
     expectOk(await api("GET", `/api/orgs/${w.org.id}/events`, { token: w.owner.token }));
@@ -172,7 +172,7 @@ describe("editing events", () => {
     assert.equal(empty.description, before.description);
   });
 
-  test("C-222 C-120 staff can edit an event", async () => {
+  test("C-222 C-669 staff can edit an event", async () => {
     const w = await world();
     expectOk(await patchEvent(w.staff.token, w.org.id, w.event.id, { title: "Staff edit" }));
   });
@@ -205,7 +205,7 @@ describe("publishing", () => {
     assert.equal(res.event.status, "published");
   });
 
-  test("C-224 C-120 staff can publish and a non-member gets 404", async () => {
+  test("C-224 C-669 staff can publish and a non-member gets 404", async () => {
     const w = await world({ publish: false });
     const stranger = await register();
     expectError(await publishReq(stranger.token, w.org.id, w.event.id), 404, "not_found");
@@ -360,7 +360,7 @@ describe("published events for every role", () => {
     assert.equal(wl.position, 1);
   });
 
-  test("C-119 C-120 an added staff member and an added owner both create and publish events", async () => {
+  test("C-119 C-669 an added staff member and an added owner both create and publish events", async () => {
     const owner = await register();
     const coOwner = await register();
     const org = await createOrg(owner.token);

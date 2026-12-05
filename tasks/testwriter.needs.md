@@ -42,3 +42,16 @@
 - **A CSV row with a missing column** is a row error, not a whole-file 400; a header-only file is 200 `{imported: 0, errors: []}`.
 - **Cover of a published event with no cover** is 404.
 - **Webhook `id` (C-505)** is one id per triggering action, reused on retries; whether two webhooks share it is not asserted.
+
+## Twist 1 (teams): tests landed, readings the suite assumes
+
+Tests: `teams.test.ts`, `team-members.test.ts`, `team-access.test.ts`, `team-events.test.ts`, `team-leads.test.ts`, `team-webhooks.test.ts`, `load/teams.test.ts`; team routes added to `lib/routes.ts` so `security/routes.test.ts` covers them. Every clause C-572 to C-683 has a test; all fail until the events lane lands the teams routes (they answer 404 today). Failing clause ids for lane events: C-572 to C-683, plus every `security/routes.test.ts` test whose route table now includes the team routes.
+
+- **B7 cannot be satisfied for a cancelled event (for the lead).** B7 says only moving events off (owner PATCH) empties a team, but editing a cancelled event is 409 `event_cancelled` (C-259), so a team holding a cancelled event can never be deleted. The suite asserts only the 409 `team_not_empty`; it asserts nothing about moving a cancelled event.
+- **Body before body-dependent 403s** on team member routes: a lead sending an invalid `role` is 400 even for a target outside their subtree; a `user_id` that is not an org member is 404 before the lead's subtree 403 (ambiguities "Precedence on team routes").
+- **`parent_team_id: null` on create** makes a root team; a non-string id in a body is 400, an unknown or malformed string 404.
+- **Last team** counts every team the user has in the org; a lead may remove a user whose other team is outside the lead's subtree.
+- **Re-adding a user to the org** does not restore their teams; they are staff in no team.
+- **A lead of a team with no events** gets 200 on the ledger with an empty list and a zero summary; a user who leads no team gets 403 (B3).
+- **Races** (load/teams.test.ts) expect exactly one success where serialising on the org row allows only one: a two-way cycle gives one 200 and one 400 `team_cycle`; two leads removing a user's last two teams give one 204 and one 403.
+- **Staff paying or cancelling another buyer's order** is 403 when they see its event and 404 when not, before any 409 (the order may have expired under a short hold).

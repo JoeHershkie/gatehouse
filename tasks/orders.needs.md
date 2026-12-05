@@ -26,7 +26,7 @@ Vertical slices for the orders lane's clauses, ordered by clauses turned green p
 4. **Event cancel releases the code** (part of C-733 to C-735 by event cancel): lane money routes pending orders through `releaseHolds`; the orders database test lands after money.
 5. **Conformance pass**: run the test writer's promo, fees, seats and transfer-visibility files against this lane's stack as they land; fix what fails with a failing test first.
 
-## Twist 2: for lane money (event cancel through releaseHolds)
+## Twist 2: for lane money (event cancel through releaseHolds) (done by money at 837b416: the waitlist is cleared before releaseHolds)
 `releaseHolds` (`src/modules/orders/inventory.ts`) offers each freed unit to the waitlist while the event row still reads `published`. In `cancelEventInTx`, delete the event's `waitlist_entries` (or set the event `cancelled`) before calling `releaseHolds`, or a pending order freed by the cancel promotes someone on a cancelled event.
 
 ## Twist 2: Follow-up T5 (promos.needs 1) is done without the export

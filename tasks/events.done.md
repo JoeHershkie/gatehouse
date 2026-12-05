@@ -1,5 +1,14 @@
 # events lane: done
 
+## Follow-ups T1 and T2 (triage 14:25 and 14:30)
+Landed on main: 8311ec9 (code and database tests) and 5bb02c9 (needs N12). This file lands after them.
+- T1: a `team_id`-only PATCH on a cancelled event is a move only when it changes the team. The event's current team, or `null` when it already has none, is 409 `event_cancelled` for owners and staff, after 404 for an unknown team and 403 for a caller who may not move the event, and nothing is written. A real move by the owner is still 200. Database test: `tests/db/teams/routes.test.ts`, "a team_id-only PATCH on a cancelled event that keeps its team ...".
+- T2: on `DELETE .../teams/{teamId}/members/{userId}` the order is now: caller's org (404), team (404), `userId` in that team (404), the right to manage the team (403), body (400), then the lead's last-team 403. Database test: "removing a team member: a userId not in the team is 404 before the 403 ...", for a team member and for staff in no team, each with a made-up id, an org member outside the team and another team's member.
+- Checked with curl on this worktree's stack: same team 409, unknown team 404, a real move 200, unchanged `null` 409, staff deleting a made-up member 404. The app log had no 5xx.
+- Conformance: the event and team files (`events`, `ticket-types`, `timezones`, `team-events`, `teams`, `team-members`, `team-leads`, `team-access`, `fees-tax`, `seats`): 274 of 274. `tenancy/**` on main at 5bb02c9 (with the new team-position matrix): 238 of 238.
+- Whole suite, run once (600 s hold, webhook hosts not allowed): 1,161 tests, 1,088 passed, 4 failed, 69 skipped. None of the failures is an events clause: C-039 and C-040 on the Addendum B routes (the test library sends a body on a GET; testwriter), C-368 and C-679 (money's disputed v1 summary test; it passes on main at 5bb02c9), C-556 C-693 C-694 C-720 (promo codes, promos lane). The skips need `WEBHOOK_ALLOWED_HOSTS` or `ORDER_HOLD_SECONDS<=30`.
+- `make verify` passed on the land.
+
 ## Twist 2 (Addendum B: fees, tax, seated ticket types)
 Landed on main: c5f09df (`tax_rate_bps` on events, `fee_cents` on ticket types, seated ticket types created from labels through `createSeats` in the same transaction, PATCH refusals; unit and database tests) and ffcaf6a (ADR 0152, readings N10, index request N11). This file lands after them.
 

@@ -33,6 +33,7 @@ export interface Event {
   cover_url: string | null;
   created_at: string;
   updated_at: string;
+  tax_rate_bps?: number;
 }
 export interface TicketType {
   id: string;
@@ -46,11 +47,14 @@ export interface TicketType {
   remaining: number;
   created_at: string;
   updated_at: string;
+  fee_cents?: number;
+  seated?: boolean;
 }
 export interface OrderItem {
   ticket_type_id: string;
   quantity: number;
   unit_price_cents?: number;
+  seats?: string[] | null;
 }
 export interface Order {
   id: string;
@@ -65,6 +69,11 @@ export interface Order {
   paid_at: string | null;
   created_at: string;
   updated_at: string;
+  subtotal_cents?: number;
+  discount_cents?: number;
+  fees_cents?: number;
+  tax_cents?: number;
+  promo_code?: string | null;
 }
 export interface Ticket {
   id: string;
@@ -78,6 +87,12 @@ export interface Ticket {
   checked_in_at: string | null;
   created_at: string;
   code?: string;
+  seat?: string | null;
+  price_paid_cents?: number;
+  fee_cents?: number;
+  tax_cents?: number;
+  refunded_cents?: number;
+  transfer_count?: number;
 }
 export interface Refund {
   id: string;
@@ -98,6 +113,8 @@ export interface Summary {
   gross_cents: number;
   refunded_cents: number;
   net_cents: number;
+  fees_cents?: number;
+  tax_cents?: number;
 }
 export interface Webhook {
   id: string;

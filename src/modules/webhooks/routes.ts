@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { requireMember, requireOwner } from "../../shared/access.ts";
+import { isLead, orgAccess, requireOwnerOrLead, type OrgAccess } from "../../shared/access.ts";
 import { many, one } from "../../shared/db.ts";
 import { invalid, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
@@ -23,13 +23,17 @@ const tags = ["webhooks"];
 
 const WEBHOOK_COLUMNS = "id, seq, org_id, url, event_types, created_at";
 
-async function ownedWebhook(ctx: AppContext, orgId: string, webhookId: string): Promise<WebhookRow & { seq: number }> {
-  const row = await one<WebhookRow & { seq: number }>(ctx.db, `SELECT ${WEBHOOK_COLUMNS} FROM webhooks WHERE id = $1 AND org_id = $2`, [
-    webhookId,
-    orgId,
-  ]);
+function managedWebhooksSql(a: OrgAccess, params: unknown[]): string {
+  if (a.isOwner || !isLead(a)) return "TRUE";
+  params.push(a.userId);
+  return `lead_user_id = $${String(params.length)}`;
+}
+
+async function requireManagedWebhook(ctx: AppContext, a: OrgAccess, webhookId: string): Promise<void> {
+  const params: unknown[] = [webhookId, a.orgId];
+  const row = await one(ctx.db, `SELECT 1 FROM webhooks WHERE id = $1 AND org_id = $2 AND ${managedWebhooksSql(a, params)}`, params);
   if (!row) throw notFound();
-  return row;
+  requireOwnerOrLead(a);
 }
 
 export function webhookRoutes(resolve: Resolver): RouteDef[] {
@@ -38,10 +42,16 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       method: "POST",
       url: "/api/orgs/:orgId/webhooks",
       auth: "user",
-      schema: { tags, summary: "Register a webhook (owner). The secret is returned only here.", params: OrgParams, body: CreateWebhookBody },
+      schema: {
+        tags,
+        summary: "Register a webhook (owner: org-wide; team lead: their own, for events they lead). The secret is returned only here.",
+        params: OrgParams,
+        body: CreateWebhookBody,
+      },
       handler: async (req, reply, ctx) => {
         const { orgId = "" } = pathParams(req);
-        requireOwner(await requireMember(ctx.db, orgId, caller(req).id));
+        const access = await orgAccess(ctx.db, orgId, caller(req).id);
+        requireOwnerOrLead(access);
         const body = parse(CreateWebhookBody, req.body);
         const url = parseWebhookUrl(body.url);
         if (!url) throw invalid("url must be an absolute http or https URL without credentials");
@@ -51,8 +61,8 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
         const secret = newWebhookSecret();
         const row = await one<WebhookRow>(
           ctx.db,
-          `INSERT INTO webhooks (id, org_id, url, event_types, secret) VALUES ($1, $2, $3, $4, $5) RETURNING ${WEBHOOK_COLUMNS}`,
-          [newId(), orgId, body.url, events, secret],
+          `INSERT INTO webhooks (id, org_id, url, event_types, secret, lead_user_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${WEBHOOK_COLUMNS}`,
+          [newId(), orgId, body.url, events, secret, access.isOwner ? null : access.userId],
         );
         if (!row) throw new Error("webhook insert returned no row");
         return reply.code(201).send({ webhook: serializeWebhook(row), secret });
@@ -62,16 +72,18 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       method: "GET",
       url: "/api/orgs/:orgId/webhooks",
       auth: "user",
-      schema: { tags, summary: "List the org's webhooks (owner), without secrets", params: OrgParams, querystring: PageQuery },
+      schema: { tags, summary: "List webhooks without secrets (owner: every webhook of the org; team lead: their own)", params: OrgParams, querystring: PageQuery },
       handler: async (req, _reply, ctx) => {
         const { orgId = "" } = pathParams(req);
-        requireOwner(await requireMember(ctx.db, orgId, caller(req).id));
-        const scope = `webhooks:${orgId}`;
+        const access = await orgAccess(ctx.db, orgId, caller(req).id);
+        requireOwnerOrLead(access);
+        const scope = access.isOwner ? `webhooks:${orgId}` : `webhooks:${orgId}:${access.userId}`;
         const page = parsePage(req.query, scope);
+        const params: unknown[] = [orgId, page.afterSeq, page.limit + 1];
         const rows = await many<WebhookRow & { seq: number }>(
           ctx.db,
-          `SELECT ${WEBHOOK_COLUMNS} FROM webhooks WHERE org_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
-          [orgId, page.afterSeq, page.limit + 1],
+          `SELECT ${WEBHOOK_COLUMNS} FROM webhooks WHERE org_id = $1 AND seq > $2 AND ${managedWebhooksSql(access, params)} ORDER BY seq LIMIT $3`,
+          params,
         );
         return toPage(rows, page, scope, serializeWebhook);
       },
@@ -80,13 +92,13 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       method: "DELETE",
       url: "/api/orgs/:orgId/webhooks/:webhookId",
       auth: "user",
-      schema: { tags, summary: "Delete a webhook (owner); its pending deliveries are dropped", params: WebhookParams },
+      schema: { tags, summary: "Delete a webhook (owner: any; team lead: their own); its pending deliveries are dropped", params: WebhookParams },
       handler: async (req, reply, ctx) => {
         const { orgId = "", webhookId = "" } = pathParams(req);
-        const role = await requireMember(ctx.db, orgId, caller(req).id);
-        await ownedWebhook(ctx, orgId, webhookId);
-        requireOwner(role);
-        const deleted = await ctx.db.query("DELETE FROM webhooks WHERE id = $1 AND org_id = $2", [webhookId, orgId]);
+        const access = await orgAccess(ctx.db, orgId, caller(req).id);
+        await requireManagedWebhook(ctx, access, webhookId);
+        const params: unknown[] = [webhookId, orgId];
+        const deleted = await ctx.db.query(`DELETE FROM webhooks WHERE id = $1 AND org_id = $2 AND ${managedWebhooksSql(access, params)}`, params);
         if (deleted.rowCount !== 1) throw notFound();
         return reply.code(204).send();
       },
@@ -95,12 +107,10 @@ export function webhookRoutes(resolve: Resolver): RouteDef[] {
       method: "GET",
       url: "/api/orgs/:orgId/webhooks/:webhookId/deliveries",
       auth: "user",
-      schema: { tags, summary: "List delivery attempts for a webhook (owner)", params: WebhookParams, querystring: PageQuery },
+      schema: { tags, summary: "List delivery attempts for a webhook (owner: any; team lead: their own)", params: WebhookParams, querystring: PageQuery },
       handler: async (req, _reply, ctx) => {
         const { orgId = "", webhookId = "" } = pathParams(req);
-        const role = await requireMember(ctx.db, orgId, caller(req).id);
-        await ownedWebhook(ctx, orgId, webhookId);
-        requireOwner(role);
+        await requireManagedWebhook(ctx, await orgAccess(ctx.db, orgId, caller(req).id), webhookId);
         const scope = `webhook-deliveries:${webhookId}`;
         const page = parsePage(req.query, scope);
         const rows = await many<WebhookAttemptRow & { seq: number }>(

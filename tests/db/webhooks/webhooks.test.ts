@@ -9,7 +9,7 @@ import { webhookRoutes } from "../../../src/modules/webhooks/routes.ts";
 import { systemResolver } from "../../../src/modules/webhooks/target.ts";
 import { claimDue, deliverDue, startDeliveryWorker, type DeliveryOptions } from "../../../src/modules/webhooks/worker.ts";
 import { issueToken } from "../../../src/shared/auth.ts";
-import { addMember, buildOrg, buildUser } from "../../../src/shared/builders.ts";
+import { addMember, addTeamMember, buildEvent, buildOrg, buildTeam, buildUser, setEventTeam } from "../../../src/shared/builders.ts";
 import { loadConfig } from "../../../src/shared/config.ts";
 import { many, one } from "../../../src/shared/db.ts";
 import { newId } from "../../../src/shared/ids.ts";
@@ -445,4 +445,147 @@ test("a webhook with a send in flight is not claimed again, and later sends in a
     [hook.webhook.id],
   );
   assert.deepEqual(leases.map((l) => l.secs), [20, 40]);
+});
+
+async function teamSetup() {
+  const s = await setup();
+  const users = { lead: await buildUser(db), otherLead: await buildUser(db), member: await buildUser(db), plain: await buildUser(db) };
+  for (const u of Object.values(users)) await addMember(db, s.org.id, u.id, "staff");
+  const toronto = await buildTeam(db, s.org.id, null, "Toronto");
+  const music = await buildTeam(db, s.org.id, toronto, "Music");
+  const sports = await buildTeam(db, s.org.id, toronto, "Sports");
+  await addTeamMember(db, music, users.lead.id, "lead");
+  await addTeamMember(db, sports, users.otherLead.id, "lead");
+  await addTeamMember(db, music, users.member.id, "member");
+  return {
+    ...s,
+    users,
+    teams: { toronto, music, sports },
+    lead: await issueToken(db, users.lead.id),
+    otherLead: await issueToken(db, users.otherLead.id),
+    member: await issueToken(db, users.member.id),
+    plain: await issueToken(db, users.plain.id),
+  };
+}
+
+const listIds = async (orgId: string, token: string) => {
+  const res = await app.inject({ method: "GET", url: `/api/orgs/${orgId}/webhooks`, headers: auth(token) });
+  assert.equal(res.statusCode, 200, res.body);
+  return res.json<{ items: { id: string }[] }>().items.map((w) => w.id);
+};
+
+test("a lead creates, lists and deletes their own webhooks; the owner sees and deletes every webhook", async () => {
+  const s = await teamSetup();
+  const ownerHook = await createHook(s.org.id, s.owner, "/ok?owner");
+  const leadHook = await createHook(s.org.id, s.lead, "/ok?lead");
+  const otherHook = await createHook(s.org.id, s.otherLead, "/ok?other");
+  assert.deepEqual(Object.keys(leadHook.webhook).sort(), ["created_at", "events", "id", "org_id", "url"]);
+  const stored = await many<{ id: string; lead_user_id: string | null }>(db, "SELECT id, lead_user_id FROM webhooks WHERE org_id = $1 ORDER BY seq", [s.org.id]);
+  assert.deepEqual(stored, [
+    { id: ownerHook.webhook.id, lead_user_id: null },
+    { id: leadHook.webhook.id, lead_user_id: s.users.lead.id },
+    { id: otherHook.webhook.id, lead_user_id: s.users.otherLead.id },
+  ]);
+
+  assert.deepEqual(await listIds(s.org.id, s.lead), [leadHook.webhook.id]);
+  assert.deepEqual(await listIds(s.org.id, s.otherLead), [otherHook.webhook.id]);
+  assert.deepEqual(await listIds(s.org.id, s.owner), [ownerHook.webhook.id, leadHook.webhook.id, otherHook.webhook.id]);
+
+  for (const hook of [ownerHook, otherHook]) {
+    for (const [method, url] of [
+      ["DELETE", `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}`],
+      ["GET", `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}/deliveries`],
+    ] as const) {
+      const res = await app.inject({ method, url, headers: auth(s.lead) });
+      assert.equal(res.statusCode, 404, `${method} ${url}`);
+      assert.equal(res.json<{ error: { code: string } }>().error.code, "not_found");
+    }
+  }
+  const own = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks/${leadHook.webhook.id}/deliveries`, headers: auth(s.lead) });
+  assert.equal(own.statusCode, 200);
+  const del = await app.inject({ method: "DELETE", url: `/api/orgs/${s.org.id}/webhooks/${leadHook.webhook.id}`, headers: auth(s.lead) });
+  assert.equal(del.statusCode, 204);
+  assert.deepEqual(await listIds(s.org.id, s.lead), []);
+  const byOwner = await app.inject({ method: "DELETE", url: `/api/orgs/${s.org.id}/webhooks/${otherHook.webhook.id}`, headers: auth(s.owner) });
+  assert.equal(byOwner.statusCode, 204);
+  assert.deepEqual(await listIds(s.org.id, s.owner), [ownerHook.webhook.id]);
+});
+
+test("a lead's list cursor is bound to their own list", async () => {
+  const s = await teamSetup();
+  const ids = [];
+  for (let i = 0; i < 3; i++) ids.push((await createHook(s.org.id, s.lead)).webhook.id);
+  await createHook(s.org.id, s.owner);
+  const first = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks?limit=2`, headers: auth(s.lead) });
+  const p1 = first.json<{ items: { id: string }[]; next_cursor: string }>();
+  assert.deepEqual(p1.items.map((w) => w.id), ids.slice(0, 2));
+  const second = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks?limit=2&cursor=${encodeURIComponent(p1.next_cursor)}`, headers: auth(s.lead) });
+  assert.deepEqual(second.json<{ items: { id: string }[] }>().items.map((w) => w.id), ids.slice(2));
+  const asOwner = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks?limit=2&cursor=${encodeURIComponent(p1.next_cursor)}`, headers: auth(s.owner) });
+  assert.equal(asOwner.statusCode, 400);
+});
+
+test("a team member and staff in no team get 403 on every webhook route, and 404 for an unknown webhook", async () => {
+  const s = await teamSetup();
+  const hook = await createHook(s.org.id, s.lead);
+  const routes = [
+    { method: "POST" as const, url: `/api/orgs/${s.org.id}/webhooks`, payload: { url: `http://127.0.0.1:${port}/ok`, events: ["order.paid"] } },
+    { method: "GET" as const, url: `/api/orgs/${s.org.id}/webhooks` },
+    { method: "DELETE" as const, url: `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}` },
+    { method: "GET" as const, url: `/api/orgs/${s.org.id}/webhooks/${hook.webhook.id}/deliveries` },
+  ];
+  for (const token of [s.member, s.plain]) {
+    for (const r of routes) {
+      const res = await app.inject({ ...r, headers: auth(token) });
+      assert.equal(res.statusCode, 403, `${r.method} ${r.url}`);
+      assert.equal(res.json<{ error: { code: string } }>().error.code, "forbidden");
+    }
+    const ghost = await app.inject({ method: "DELETE", url: `/api/orgs/${s.org.id}/webhooks/${newId()}`, headers: auth(token) });
+    assert.equal(ghost.statusCode, 404);
+  }
+  assert.equal((await many(db, "SELECT 1 FROM webhooks WHERE org_id = $1", [s.org.id])).length, 1);
+});
+
+test("an owner who also leads a team creates an org-wide webhook", async () => {
+  const s = await teamSetup();
+  const owner = await one<{ user_id: string }>(db, "SELECT user_id FROM memberships WHERE org_id = $1 AND role = 'owner'", [s.org.id]);
+  await addTeamMember(db, s.teams.music, owner?.user_id ?? "", "lead");
+  const hook = await createHook(s.org.id, s.owner);
+  const row = await one<{ lead_user_id: string | null }>(db, "SELECT lead_user_id FROM webhooks WHERE id = $1", [hook.webhook.id]);
+  assert.equal(row?.lead_user_id, null);
+});
+
+test("a lead's webhook receives only events they lead when the event fires; an owner's receives everything", async () => {
+  const s = await teamSetup();
+  const ownerHook = await createHook(s.org.id, s.owner, "/ok?owner");
+  const leadHook = await createHook(s.org.id, s.lead, "/ok?lead");
+  const music = await buildEvent(db, s.org.id);
+  const sports = await buildEvent(db, s.org.id);
+  const toronto = await buildEvent(db, s.org.id);
+  const none = await buildEvent(db, s.org.id);
+  await setEventTeam(db, music.id, s.teams.music.id);
+  await setEventTeam(db, sports.id, s.teams.sports.id);
+  await setEventTeam(db, toronto.id, s.teams.toronto.id);
+  for (const e of [music, sports, toronto, none]) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { event_id: e.id } }, e.id);
+  await deliverDue(db, opts());
+  const sentTo = (path: string) => received.filter((r) => r.path === path).map((r) => (JSON.parse(r.body) as { data: { order: { event_id: string } } }).data.order.event_id);
+  assert.deepEqual(sentTo("/ok?lead"), [music.id]);
+  assert.deepEqual(new Set(sentTo("/ok?owner")), new Set([music.id, sports.id, toronto.id, none.id]));
+
+  received.length = 0;
+  await db.query("DELETE FROM team_memberships WHERE user_id = $1", [s.users.lead.id]);
+  assert.deepEqual(await listIds(s.org.id, s.owner), [ownerHook.webhook.id, leadHook.webhook.id]);
+  const former = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/webhooks`, headers: auth(s.lead) });
+  assert.equal(former.statusCode, 403);
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { event_id: music.id } }, music.id);
+  await deliverDue(db, opts());
+  assert.deepEqual(sentTo("/ok?lead"), []);
+  assert.deepEqual(sentTo("/ok?owner"), [music.id]);
+
+  received.length = 0;
+  await addTeamMember(db, s.teams.toronto, s.users.lead.id, "lead");
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { event_id: sports.id } }, sports.id);
+  await deliverDue(db, opts());
+  assert.deepEqual(sentTo("/ok?lead"), [sports.id]);
+  assert.deepEqual(await listIds(s.org.id, s.lead), [leadHook.webhook.id]);
 });

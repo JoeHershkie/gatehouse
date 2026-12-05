@@ -36,7 +36,16 @@ export const exportRoute: RouteDef = {
         ORDER BY t.seq`,
       [event.id, event.orgId],
     );
-    const body = exportCsv(rows.map((r) => [r.id, r.holder_email, r.holder_name, r.ticket_type, r.status, iso(r.checked_in_at) ?? ""]));
+    const body = exportCsv(
+      rows.map((r) => ({
+        ticket_id: r.id,
+        email: r.holder_email,
+        name: r.holder_name,
+        ticket_type: r.ticket_type,
+        status: r.status,
+        checked_in_at: iso(r.checked_in_at) ?? "",
+      })),
+    );
     return reply
       .header("content-type", "text/csv; charset=utf-8")
       .header("content-disposition", 'attachment; filename="attendees.csv"')

@@ -26,8 +26,11 @@ export function exportCell(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-export function exportCsv(rows: readonly (readonly string[])[]): string {
-  return [EXPORT_COLUMNS, ...rows].map((r) => r.map(exportCell).join(",")).join("\n") + "\n";
+export type ExportRecord = Readonly<Record<(typeof EXPORT_COLUMNS)[number], string>>;
+
+export function exportCsv(records: readonly ExportRecord[]): string {
+  const lines = [EXPORT_COLUMNS, ...records.map((r) => EXPORT_COLUMNS.map((c) => r[c]))];
+  return lines.map((cells) => cells.map(exportCell).join(",")).join("\n") + "\n";
 }
 
 export interface ImportRow {

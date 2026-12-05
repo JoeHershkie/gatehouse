@@ -29,7 +29,7 @@ test("a formula behind leading whitespace or a line feed, or written with full-w
 });
 
 test("the export has the spec's header and round-trips through a CSV parser", () => {
-  const text = exportCsv([["t1", "a@x.test", "=cmd|' /C calc'!A0", "GA", "valid", ""]]);
+  const text = exportCsv([{ ticket_id: "t1", email: "a@x.test", name: "=cmd|' /C calc'!A0", ticket_type: "GA", status: "valid", checked_in_at: "" }]);
   const rows = parseCsv(text);
   assert.deepEqual(rows[0], [...EXPORT_COLUMNS]);
   assert.deepEqual(rows[1], ["t1", "a@x.test", "'=cmd|' /C calc'!A0", "GA", "valid", ""]);

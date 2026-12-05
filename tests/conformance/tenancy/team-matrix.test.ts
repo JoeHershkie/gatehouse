@@ -311,7 +311,8 @@ const ORG_CELLS: Cell[] = [
     expect: anyMember,
     run: async (tw, _pl, c, p) => ({
       reply: await send("GET", `${orgPath(tw)}/events?limit=100`, { token: c.token }),
-      after: async () => {
+      after: async (allowed) => {
+        if (!allowed) return;
         const ids = (await list<{ id: string }>(`${orgPath(tw)}/events`, c.token)).map((e) => e.id);
         for (const pl of BOTH) assert.equal(ids.includes(tw.placed[pl].eventId), covers(p, pl), `${pl} event listed exactly when covered`);
       },
@@ -325,7 +326,8 @@ const ORG_CELLS: Cell[] = [
     expect: anyMember,
     run: async (tw, _pl, c, p) => ({
       reply: await send("GET", `${orgPath(tw)}/orders?limit=100`, { token: c.token }),
-      after: async () => {
+      after: async (allowed) => {
+        if (!allowed) return;
         const ids = (await list<{ id: string }>(`${orgPath(tw)}/orders`, c.token)).map((o) => o.id);
         for (const pl of BOTH) assert.equal(ids.includes(tw.placed[pl].paid.id), covers(p, pl), `${pl} order listed exactly when its event is covered`);
       },
@@ -445,7 +447,7 @@ const ORG_CELLS: Cell[] = [
     expect: ownerOnly,
     run: async (tw, _pl, c, p) => ({
       reply: await send("PATCH", `${orgPath(tw)}/members/${c.id}`, { token: c.token, body: { role: "owner" } }),
-      after: async () => assert.equal(await orgRole(tw, c.id), p.owner ? "owner" : "staff"),
+      after: async () => assert.equal(await orgRole(tw, c.id), p.owner ? "owner" : p.outside ? undefined : "staff"),
     }),
   },
   {
@@ -563,7 +565,7 @@ const ORG_CELLS: Cell[] = [
 
 async function cell(tw: TeamWorld, c: Cell, pl: Placement, p: Position): Promise<string | undefined> {
   const caller = who(tw, p);
-  const want = c.expect(p, pl);
+  const want = expected(c, p, pl);
   try {
     const { reply, after } = await c.run(tw, pl, caller, p);
     const label = `${c.route} as ${p.label} (${pl} event)`;
@@ -576,10 +578,15 @@ async function cell(tw: TeamWorld, c: Cell, pl: Placement, p: Position): Promise
   }
 }
 
+function expected(c: Cell, p: Position, pl: Placement): "ok" | 403 | 404 {
+  return p.outside ? 404 : c.expect(p, pl);
+}
+
 function expectations(c: Cell, pl: Placement): string {
   const groups = new Map<string, string[]>();
   for (const p of POSITIONS) {
-    const w = String(c.expect(p, pl) === "ok" ? c.success : c.expect(p, pl));
+    const e = expected(c, p, pl);
+    const w = String(e === "ok" ? c.success : e);
     groups.set(w, [...(groups.get(w) ?? []), p.key]);
   }
   return [...groups].map(([s, ks]) => `${s} for ${ks.join(", ")}`).join("; ");

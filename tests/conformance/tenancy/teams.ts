@@ -11,6 +11,8 @@ export interface Position {
   owner: boolean;
   spot?: Spot;
   role?: "lead" | "member";
+  outside?: "attendee" | "foreign";
+  former?: boolean;
 }
 
 const SPOT_LABEL: Record<Spot, string> = {
@@ -30,9 +32,13 @@ export const POSITIONS: Position[] = [
   ...SPOTS.flatMap((spot) =>
     (["member", "lead"] as const).map((role) => ({ key: `${role}@${spot}`, label: `staff who is ${role} of ${SPOT_LABEL[spot]}`, owner: false, spot, role })),
   ),
+  { key: "former-lead", label: "staff who led the event's team until the owner removed them from it", owner: false, former: true },
+  { key: "attendee", label: "an attendee who bought a ticket to the event", owner: false, outside: "attendee" },
+  { key: "foreign-owner", label: "another org's owner", owner: false, outside: "foreign" },
 ];
 
 export function covers(p: Position, pl: Placement): boolean {
+  if (p.outside) return false;
   return p.owner || p.spot === undefined || pl === "loose" || p.spot === "event" || p.spot === "ancestor";
 }
 
@@ -110,18 +116,24 @@ async function build(): Promise<TeamWorld> {
         return;
       }
       const p = await person(pos.key.replace(/[^a-z]/g, ""));
-      await join(owner, org.id, p, pos.owner ? "owner" : "staff");
+      if (pos.outside === "foreign") await makeOrg(p);
+      if (!pos.outside) await join(owner, org.id, p, pos.owner ? "owner" : "staff");
       people.set(pos.key, p);
     }),
   );
   const tw: TeamWorld = { org, owner, buyer, people, teams: { root, event, child, sibling, apart }, placed: {} as Record<Placement, Placed>, hookId: "" };
   for (const pos of POSITIONS) {
     if (pos.spot && pos.role) await placeIn(owner, org.id, spotTeam(tw, pos.spot), who(tw, pos).id, pos.role);
+    if (pos.former) await placeIn(owner, org.id, event, who(tw, pos).id, "lead");
   }
   const [teamed, loose] = await Promise.all([placedEvent(tw, event, true), placedEvent(tw, null, true)]);
   const [teamedPaid, loosePaid] = await Promise.all([teamed, loose].map(async (e) => (await pay(buyer, (await order(buyer, e.eventId, e.ttId)).id)).order));
   tw.placed = { teamed: { ...teamed, paid: teamedPaid as Order }, loose: { ...loose, paid: loosePaid as Order } };
   tw.hookId = await webhook(owner, org.id);
+  for (const pos of POSITIONS) {
+    if (pos.former) ok(await send("DELETE", `/api/orgs/${org.id}/teams/${event}/members/${who(tw, pos).id}`, { token: owner.token }), 204, "owner removes the lead from their only team");
+    if (pos.outside === "attendee") await pay(who(tw, pos), (await order(who(tw, pos), teamed.eventId, teamed.ttId)).id);
+  }
   return tw;
 }
 

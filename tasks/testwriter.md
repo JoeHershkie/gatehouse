@@ -18,3 +18,6 @@
 
 ## Twist 1 (Addendum A, teams): spec-twist step 5
 - Rewrite the 59 retired tags (`python3 scripts/trace_check.py` lists them) against their successors C-668 to C-683, and write tests for the 112 new clauses (C-572 to C-683), lowering `retired_tags_at_most` and `uncovered_at_most` with each land. tasks/twist.md "Tests the lead asks for" is the list of matrices, races and boundaries to cover. Record the failing clause ids for lane events in `tasks/testwriter.needs.md`.
+
+## Follow-up T2 (triage, 13:50): moving a cancelled event off its team (C-663, C-259)
+- Your needs file says B7 cannot be satisfied for a cancelled event. docs/spec/ambiguities.md "Decided without asking" settles it: a PATCH whose only field is `team_id` is a move and is allowed on a cancelled event, under the same move rules; any other field, or an empty body, on a cancelled event is still 409 `event_cancelled`. Add tests: an owner moves a cancelled event to another team or to `null` (200, `team_id` changed); a PATCH with `team_id` plus `title` on a cancelled event is 409; then the emptied team deletes with 204.

@@ -25,3 +25,8 @@ Acceptance for spec-twist step 5 holds on lane-testwriter, rebased onto main at 
 - Full run on main at 227adbc: 1373 of 1382 passed. The one app failure is C-092 in testwriteredge's pagination edge test. The rest come from my run (retry base not passed to the suite) or from host load (latency, passes alone). Details are in `tasks/testwriter.needs.md`, "Run on main at 227adbc".
 - `docs/TRACEABILITY.md` regenerated for spec v3 (it was still v2): 852 of 852 active clauses tested; `uncovered_at_most` and `retired_tags_at_most` stay 0.
 - No twist-intake branch exists and spec v3 is still the newest, so spec-twist step 5 had nothing new; the twist 2 work is in the sections above.
+
+## Session 18:00: spec-twist step 5 asked, no new twist on origin
+- Asked to run spec-twist step 5 for a new twist. At 18:00 and after, origin has no `twist-intake` branch and main has no `docs/spec/SPEC-v4.md`. Spec v3 (Addendum B) is still the newest, and `trace_check.py` reports 852 of 852 active clauses tested with both ratchets at 0. With no intake yet, step 5 has nothing to rewrite.
+- Gap closed: the 16:32 reading in ambiguities.md (team member DELETE checks a malformed body only after every access rule, events T3) had no conformance test. `team-members.test.ts` "C-052 C-555 C-632 C-636 C-628 C-629 removing a team member with a malformed JSON body ..." landed in 0e91d06. It passes on main, so no builder lane has work from it.
+- Disputes closed in 7c320c7: `transfers.md` 1 and the C-039/C-040 entry in `triage.md` (`bodyFor` sends no body on GET or HEAD; both tests pass on main), and `money.md` C-396/C-778 (fixed by testwritersec in 48e6a1b).

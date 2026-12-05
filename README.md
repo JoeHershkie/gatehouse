@@ -14,7 +14,7 @@ No `.env` and no exported variables are needed. The API listens on `http://local
 curl http://localhost:8080/api/health
 ```
 
-A walk-through of the main flows (DST times, an order with an idempotent replay, a declined and a good card, check-in, a refund, the ledger, the CSV export), with every response captured from a real run: [docs/DEMO.md](docs/DEMO.md).
+A walk-through of the main flows (DST times, an order with a promo code, a booking fee and tax, an idempotent replay, a declined and a good card, check-in, a refund, a ticket transfer that replaces the code, the ledger, the CSV export), with every response captured from a real run: [docs/DEMO.md](docs/DEMO.md).
 
 The OpenAPI document is served at `http://localhost:8080/openapi.json`. `docker compose down -v` resets all data; `docker compose restart` keeps it.
 

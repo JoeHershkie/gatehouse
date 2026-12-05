@@ -7,7 +7,7 @@ import { one } from "../../../src/shared/db.ts";
 import type { Role, TeamRole } from "../../../src/shared/types.ts";
 import type { EventRow, TeamRow, TicketTypeRow } from "../../../src/shared/serialize.ts";
 import { testPool } from "../helpers.ts";
-import { bearer, buildPaidOrder, buildWorld, startApp, type PaidOrder, type World } from "./fixtures.ts";
+import { bearer, buildPaidOrder, buildWorld, buyAndPay, startApp, type PaidOrder, type World } from "./fixtures.ts";
 
 const db = testPool();
 let app: FastifyInstance;
@@ -270,4 +270,37 @@ test("cancel: a malformed body from a lead on an uncovered event is still 404", 
     payload: "{not json",
   });
   assert.equal(res.statusCode, 404);
+});
+
+test("concurrent refunds by two leads and the owner, racing payments: every scoped ledger balances and the leads' ledgers add up", async () => {
+  const s = await buildScene();
+  const scopes = [
+    { e: s.musicEvent, token: s.tokens.leadMusic },
+    { e: s.sportsEvent, token: s.tokens.leadSports },
+    { e: s.noTeamEvent, token: s.w.ownerToken },
+  ];
+  const orders = await Promise.all(scopes.map(async (sc) => Promise.all(Array.from({ length: 6 }, () => paid(s, sc.e, 2)))));
+  const results = await Promise.all([
+    ...scopes.flatMap((sc, i) => (orders[i] ?? []).map((o) => refund(s, sc.token, o, [o.ticketIds[0]]))),
+    ...scopes.flatMap((sc) => Array.from({ length: 3 }, () => buyAndPay(app, { ...s.w, event: sc.e.event, tt: sc.e.tt }, 1))),
+  ]);
+  assert.ok(results.slice(0, 18).every((r) => "statusCode" in r && r.statusCode === 201));
+
+  const summary = async (token: string) => {
+    const { status, pages } = await readLedger(s, token, 7);
+    assert.equal(status, 200);
+    const items = pages.flatMap((p) => p.items);
+    const gross = items.filter((e) => e.type === "payment").reduce((n, e) => n + e.amount_cents, 0);
+    const refunded = items.filter((e) => e.type === "refund").reduce((n, e) => n + e.amount_cents, 0);
+    for (const p of pages) assert.deepEqual(p.summary, { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded });
+    return { gross, refunded };
+  };
+  const music = await summary(s.tokens.leadMusic);
+  const sports = await summary(s.tokens.leadSports);
+  const toronto = await summary(s.tokens.leadToronto);
+  const owner = await summary(s.w.ownerToken);
+  assert.deepEqual(music, { gross: 6 * 2000 + 3 * 1000, refunded: 6 * 1000 });
+  assert.deepEqual(sports, { gross: 6 * 4000 + 3 * 2000, refunded: 6 * 2000 });
+  assert.deepEqual(toronto, { gross: music.gross + sports.gross, refunded: music.refunded + sports.refunded });
+  assert.deepEqual(owner, { gross: toronto.gross + 6 * 8000 + 3 * 4000, refunded: toronto.refunded + 6 * 4000 });
 });

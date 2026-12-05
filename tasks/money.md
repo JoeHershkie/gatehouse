@@ -14,3 +14,6 @@
 
 ## Follow-up T1 (from triage, docs/spec/ambiguities.md "Owner-only routes on a sub-resource")
 - `POST /api/orgs/{orgId}/orders/{orderId}/refunds` (`src/modules/money/refunds.ts`) and `POST /api/orgs/{orgId}/events/{eventId}/cancel` (`src/modules/money/cancel.ts`): staff get 403 `forbidden` whether or not the order or event exists. Today both look the sub-resource up before `requireOwner`, so staff naming an id that does not exist get 404. Order: membership (404), then role (403), then the order or event in this org (404), then the body (400). Add a database test for each route with staff and a made-up id that fails before the change. Same Owns as above.
+
+## Follow-up T2 (from triage, 12:35): undo T1, 404 before 403 again
+- Your money.needs 5 is right: SPEC.md says "return the first that applies in this order: 401, 404, 403, 400, then 409", so staff naming an order or event that does not exist get 404 (conformance C-052 tests exactly staff, a made-up event id and `/cancel`). Move the lookup back before `requireOwner` in `refunds.ts` and `cancel.ts`; staff on an order or event that exists still get 403. The ambiguities.md entry "Owner-only routes on a sub-resource" is withdrawn. Update the T1 tests to match. Same Owns.

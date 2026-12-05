@@ -24,3 +24,6 @@
 
 ## Follow-up T3 (from triage, logsafety.needs 2): login with an oversized email is a 500
 - `POST /api/auth/login` with an email of about 12 KB returns 500 `internal_error`: the `login_failures` insert exceeds the btree row limit on `login_failures_email_time` (Postgres 54000). A client input must never give a 5xx (C-557). Pick the outcome that keeps the identity readings consistent (login validates no email shape today, so 401 `unauthenticated` without recording the failure is the closest; 400 `validation_error` is also allowed by C-557), and add a database test with a 12 KB email that fails before the change. Same Owns as above.
+
+## Follow-up T4 (from triage, 12:35): undo T2, 404 before 403 again
+- T2 was wrong. SPEC.md says "return the first that applies in this order: 401, 404, 403, 400, then 409", so staff naming a `userId` that is not a member get 404 (conformance C-052). If 45bf7fb has landed, revert it; if not, drop it. Staff on a real member still get 403. T1 (role held on arrival for the last-owner race) and T3 (oversized login email) stay. Same Owns.

@@ -157,6 +157,21 @@ test("concurrent failed logins never let more than 10 through", async () => {
   assert.equal((await login(a.email)).statusCode, 429);
 });
 
+test("30 concurrent logins with the right password all succeed, and failures still lock after 10", async () => {
+  const a = await register(h.app);
+  const all = await Promise.all(Array.from({ length: 30 }, () => login(a.email)));
+  assert.deepEqual(all.map((r) => r.statusCode), Array.from({ length: 30 }, () => 200));
+  const mixed = await Promise.all([
+    ...Array.from({ length: 20 }, () => login(a.email, "wrong password!")),
+    ...Array.from({ length: 5 }, () => login(a.email)),
+  ]);
+  const failed = mixed.slice(0, 20).map((r) => r.statusCode);
+  assert.equal(failed.filter((c) => c === 401).length, 10);
+  assert.equal(failed.filter((c) => c === 429).length, 10);
+  assert.ok(mixed.slice(20).every((r) => r.statusCode === 200 || r.statusCode === 429));
+  assert.equal((await login(a.email)).statusCode, 429);
+});
+
 test("login with an oversized email is the same 401 as any failed login, never a 5xx, and records nothing", async () => {
   const huge = `${randomBytes(6 * 1024).toString("hex")}@example.com`;
   const res = await login(huge, "wrong password!");

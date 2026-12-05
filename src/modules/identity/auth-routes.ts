@@ -5,12 +5,16 @@ import { newId } from "../../shared/ids.ts";
 import { caller, type RouteDef } from "../../shared/route.ts";
 import { serializeUser, type UserRow } from "../../shared/serialize.ts";
 import { noBody, parse } from "../../shared/validate.ts";
-import { releaseLoginAttempt, reserveLoginAttempt } from "./lockout.ts";
+import { isLockedOut, settleLoginAttempt } from "./lockout.ts";
 import { dummyHash, hashPassword, verifyPassword } from "./password.ts";
 import { EMAIL_MAX, LoginBody, RegisterBody } from "./schemas.ts";
 
 const LOGIN_FAILED = "Invalid email or password";
 const USER_COLUMNS = "id, email, name, created_at";
+
+function rateLimited(): ApiError {
+  return new ApiError("rate_limited", "Too many failed logins for this email; try again later");
+}
 
 export const authRoutes: RouteDef[] = [
   {
@@ -51,16 +55,16 @@ export const authRoutes: RouteDef[] = [
         await verifyPassword(body.password, await dummyHash());
         throw new ApiError("unauthenticated", LOGIN_FAILED);
       }
-      const slot = await reserveLoginAttempt(ctx.db, body.email);
-      if (slot.kind === "locked") throw new ApiError("rate_limited", "Too many failed logins for this email; try again later");
+      if (await isLockedOut(ctx.db, body.email)) throw rateLimited();
       const row = await one<UserRow & { password_hash: string }>(
         ctx.db,
         `SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email_lower = lower($1)`,
         [body.email],
       );
-      const ok = await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()));
-      if (!row || !ok) throw new ApiError("unauthenticated", LOGIN_FAILED);
-      await releaseLoginAttempt(ctx.db, slot.failureId);
+      const ok = (await verifyPassword(body.password, row?.password_hash ?? (await dummyHash()))) && row !== undefined;
+      const outcome = await settleLoginAttempt(ctx.db, body.email, ok);
+      if (outcome === "locked") throw rateLimited();
+      if (outcome === "failed" || !row) throw new ApiError("unauthenticated", LOGIN_FAILED);
       const token = await issueToken(ctx.db, row.id);
       return { user: serializeUser(row), token };
     },

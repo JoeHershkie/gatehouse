@@ -1,10 +1,7 @@
 # door: requests to the lead
 
-1. Index: add `docs/adr/0300-door-checkin-csv-covers.md` to the door table in `docs/adr/README.md` (lead-owned).
-2. Ambiguities for `docs/spec/ambiguities.md` (I may not write docs/spec/). Readings I built, as a literal test author would pick:
-   - C-431 `{imported, errors}`: `imported` is an integer count of tickets created. Alternative: a list of tickets (rejected: it would hand ticket codes to staff, A6).
-   - C-454/C-455 header: the three names must each appear once, any order and case; extra columns allowed. Missing or wrong header: 400 `validation_error`.
-   - Import or cover upload on a cancelled event: 409 `event_cancelled` (follows "Editing ... a cancelled event ... returns 409"). On a draft event both are allowed.
-   - C-473 export: the header row is quoted too ("quotes every cell" in contract.md); lines end in `\n`.
-3. `src/app.ts` (lead): C-047 "a JSON body over 1 MB is 413" is flaky on every JSON route. Fastify answers 413 from the `Content-Length` before reading the body and the socket closes while the client is still sending, so about 1 in 10 clients get `UND_ERR_SOCKET other side closed` instead of the 413 body (reproduced: 20 POSTs of 1.1 MB to check-in on the running stack gave 18 x 413 and 2 x "other side closed"). The door lane fixed the same race for multipart uploads by draining the rest of the request (bounded: 64 MB or 10 s, else `Connection: close`) before replying; see `drainingOnError` in `src/modules/door/upload.ts`. Suggested: raise Fastify's `bodyLimit` above 1 MB and enforce 1,048,576 in the JSON parser after the body is read, or drain in the error handler for 413s. Not a door clause; noting it because check-in is one of the routes the test hits.
-4. For triage, not door: `security/routes.test.ts` C-143 fails on `DELETE /api/orgs/{orgId}/webhooks/{id}` as staff (404, test expects 403), and `security/malformed.test.ts` C-555 on `PATCH /api/orgs/{orgId}/events/{eventId}` with a non-object body (200, expects 400).
+No open requests.
+
+Resolved on main (kept for the record): the ADR 0300 index row (docs/adr/README.md), the four readings in docs/spec/ambiguities.md (C-431 `imported` count, C-454/C-455 header, import and cover on a cancelled event, C-473 header quoting), the JSON 413 drain in src/app.ts (C-047), and the two triage notes (C-143, C-555).
+
+Note for the lead, no change asked: src/app.ts strips NUL from query strings, so an attendee search `?q=Ad%00` searches for "Ad" and matches "Ada". The door lane keeps that contract and does not treat such a term as matching nobody.

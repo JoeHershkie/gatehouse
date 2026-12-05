@@ -21,3 +21,6 @@
 
 ## Follow-up T2 (from triage, docs/spec/ambiguities.md "Owner-only routes on a sub-resource")
 - `PATCH` and `DELETE /api/orgs/{orgId}/members/{userId}`: staff get 403 `forbidden` whether or not `userId` is a member. Today `authorizeChange` in `src/modules/identity/member-routes.ts` looks the target up first, so staff naming a non-member get 404. Order: caller's membership (404), then role (403), then the target membership (404). Add a database test for staff with a non-member `userId` that fails before the change. Same Owns as above.
+
+## Follow-up T3 (from triage, logsafety.needs 2): login with an oversized email is a 500
+- `POST /api/auth/login` with an email of about 12 KB returns 500 `internal_error`: the `login_failures` insert exceeds the btree row limit on `login_failures_email_time` (Postgres 54000). A client input must never give a 5xx (C-557). Pick the outcome that keeps the identity readings consistent (login validates no email shape today, so 401 `unauthenticated` without recording the failure is the closest; 400 `validation_error` is also allowed by C-557), and add a database test with a 12 KB email that fails before the change. Same Owns as above.

@@ -54,3 +54,9 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0400](0400-gates-race-and-latency-scripts.md) | Concurrency and latency are proven by k6 scripts that check invariants through the public API | initial spec | `gates/load/` |
+
+## logsafety
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0520](0520-logsafety-log-capture-from-the-real-process.md) | The log-safety test runs the real server process at trace level and searches everything it writes | initial spec | `tests/db/security/logs.test.ts` |

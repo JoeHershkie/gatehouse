@@ -12,3 +12,6 @@
   - Headers `X-Gatehouse-Timestamp` (Unix seconds) and `X-Gatehouse-Signature: sha256=<hex HMAC-SHA256 of timestamp + "." + raw body>`. The body sent is exactly the stored payload, serialized once.
   - Delivery never runs inside an API request. Secrets never appear in logs or list responses.
 - ADR: 0350-0399
+
+## Follow-up T1 (lead, 12:08)
+- Registration must accept a URL whose host does not resolve (201), per docs/spec/ambiguities.md; a host that resolves to any blocked address is still 400, and `WEBHOOK_ALLOWED_HOSTS` still exempts. Every delivery attempt resolves again and blocks as before: an unresolvable host is a failed attempt with `status_code` null, never a connection. Add a database or unit test for each half, and keep the DNS-rebinding guarantee (connect only to the address you checked). Same Owns.

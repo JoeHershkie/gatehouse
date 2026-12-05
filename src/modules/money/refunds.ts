@@ -7,11 +7,11 @@ import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
 import { caller, pathParams, type AppContext } from "../../shared/route.ts";
 import { serializeRefund, type OrderRow, type RefundRow } from "../../shared/serialize.ts";
-import type { TicketStatus } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
 import { releaseUnits } from "../orders/inventory.ts";
+import { releaseTicketSeats } from "../seats/hold.ts";
 import { ORDER_COLUMNS, serializeOrders } from "./order-view.ts";
-import { assertOrderRefundable, idempotencyKey, planRefund, refundRequestHash, selectTickets, uniqueIds } from "./rules.ts";
+import { assertOrderRefundable, idempotencyKey, planRefund, refundRequestHash, selectTickets, uniqueIds, type RefundCandidate } from "./rules.ts";
 
 export const RefundBody = Type.Object({
   ticket_ids: Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 10_000 }),
@@ -22,12 +22,6 @@ interface StoredResponse {
   body: unknown;
 }
 
-interface TicketLockRow {
-  id: string;
-  ticket_type_id: string;
-  status: TicketStatus;
-  price_cents: number;
-}
 
 /** POST /api/orgs/:orgId/orders/:orderId/refunds. Checks run in the spec's order: 404 (membership, then
  * an order of this org whose event the caller sees), 403 (an owner, or a lead of the order's event),
@@ -75,9 +69,9 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   if (answered) return answered;
   assertOrderRefundable(order.status);
 
-  const found = await many<TicketLockRow>(
+  const found = await many<RefundCandidate>(
     client,
-    `SELECT id, ticket_type_id, status, price_cents FROM tickets
+    `SELECT id, ticket_type_id, status, price_paid_cents, fee_cents, tax_cents FROM tickets
       WHERE order_id = $1 AND id = ANY($2::text[]) ORDER BY id FOR NO KEY UPDATE`,
     [r.orderId, r.ticketIds],
   );
@@ -89,7 +83,12 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   const plan = planRefund(tickets);
   const typeIds = plan.unitsByType.map(([id]) => id);
   await client.query("SELECT id FROM ticket_types WHERE id = ANY($1::text[]) ORDER BY id FOR NO KEY UPDATE", [typeIds]);
-  await client.query("UPDATE tickets SET status = 'void' WHERE id = ANY($1::text[])", [plan.ticketIds]);
+  await client.query(
+    `UPDATE tickets t SET status = 'void', refunded_cents = r.cents
+       FROM unnest($1::text[], $2::bigint[]) AS r(id, cents) WHERE t.id = r.id`,
+    [plan.ticketIds, plan.refundedCents],
+  );
+  await releaseTicketSeats(client, plan.ticketIds);
   for (const [ticketTypeId, units] of plan.unitsByType) {
     await client.query("UPDATE ticket_types SET issued = issued - $2 WHERE id = $1", [ticketTypeId, units]);
     await releaseUnits(client, ticketTypeId, units);

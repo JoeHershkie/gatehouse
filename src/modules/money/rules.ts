@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { ApiError, invalid } from "../../shared/errors.ts";
+import { refundCents } from "../../shared/pricing.ts";
+import type { LedgerSummary } from "../../shared/serialize.ts";
 import type { OrderStatus, TicketStatus } from "../../shared/types.ts";
 
 /** C-378: only these orders can be refunded; every other status, `refunded` included, is 409
@@ -10,11 +12,14 @@ export interface RefundCandidate {
   id: string;
   ticket_type_id: string;
   status: TicketStatus;
-  price_cents: number;
+  price_paid_cents: number;
+  fee_cents: number;
+  tax_cents: number;
 }
 
 export interface RefundPlan {
   ticketIds: string[];
+  refundedCents: number[];
   amountCents: number;
   unitsByType: [ticketTypeId: string, units: number][];
 }
@@ -63,9 +68,11 @@ export function planRefund(tickets: readonly RefundCandidate[]): RefundPlan {
     if (t.status === "void") throw new ApiError("already_refunded", `Ticket ${t.id} is already void`);
     if (t.status === "checked_in") throw new ApiError("ticket_checked_in", `Ticket ${t.id} is checked in`);
   }
+  const refundedCents = tickets.map((t) => refundCents(t, "refund"));
   return {
     ticketIds: tickets.map((t) => t.id),
-    amountCents: tickets.reduce((sum, t) => sum + t.price_cents, 0),
+    refundedCents,
+    amountCents: refundedCents.reduce((sum, c) => sum + c, 0),
     unitsByType: countByType(tickets),
   };
 }
@@ -77,12 +84,14 @@ export function countByType(tickets: readonly { ticket_type_id: string }[]): [st
   return [...counts.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
-export interface LedgerSummary {
-  gross_cents: number;
-  refunded_cents: number;
-  net_cents: number;
+export interface LedgerTotals {
+  gross: number;
+  refunded: number;
+  fees: number;
+  tax: number;
 }
 
-export function ledgerSummary(grossCents: number, refundedCents: number): LedgerSummary {
-  return { gross_cents: grossCents, refunded_cents: refundedCents, net_cents: grossCents - refundedCents };
+/** C-778: fees and tax are what was charged on ever-paid orders and not paid back, over the same entries. */
+export function ledgerSummary(t: LedgerTotals): LedgerSummary {
+  return { gross_cents: t.gross, refunded_cents: t.refunded, net_cents: t.gross - t.refunded, fees_cents: t.fees, tax_cents: t.tax };
 }

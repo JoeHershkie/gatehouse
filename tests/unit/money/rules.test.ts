@@ -14,7 +14,7 @@ import {
 } from "../../../src/modules/money/rules.ts";
 
 const code = (c: string) => (e: unknown) => e instanceof ApiError && e.code === c;
-const ticket = (id: string, o: Partial<RefundCandidate> = {}): RefundCandidate => ({ id, ticket_type_id: "tt-a", status: "valid", price_cents: 1000, ...o });
+const ticket = (id: string, o: Partial<RefundCandidate> = {}): RefundCandidate => ({ id, ticket_type_id: "tt-a", status: "valid", price_paid_cents: 1000, fee_cents: 0, tax_cents: 0, ...o });
 
 test("Idempotency-Key must be 1 to 255 printable ASCII characters, sent once", () => {
   assert.equal(idempotencyKey("k-1"), "k-1");
@@ -53,23 +53,30 @@ test("a void ticket is already_refunded and a checked-in one is ticket_checked_i
   assert.throws(() => planRefund([ticket("t2", { status: "void" }), ticket("t1", { status: "checked_in" })]), code("already_refunded"));
 });
 
-test("the plan sums ticket prices and counts units per ticket type in id order", () => {
+test("C-772 C-773 C-776: each ticket refunds price paid plus tax, never the fee; the amount is their sum", () => {
   const plan = planRefund([
-    ticket("t1", { ticket_type_id: "tt-b", price_cents: 500 }),
-    ticket("t2", { ticket_type_id: "tt-a", price_cents: 2500 }),
-    ticket("t3", { ticket_type_id: "tt-b", price_cents: 500 }),
+    ticket("t1", { ticket_type_id: "tt-b", price_paid_cents: 500, fee_cents: 100, tax_cents: 78 }),
+    ticket("t2", { ticket_type_id: "tt-a", price_paid_cents: 2250, fee_cents: 300, tax_cents: 332 }),
+    ticket("t3", { ticket_type_id: "tt-b", price_paid_cents: 500, fee_cents: 100, tax_cents: 78 }),
   ]);
-  assert.equal(plan.amountCents, 3500);
+  assert.deepEqual(plan.refundedCents, [578, 2582, 578]);
+  assert.equal(plan.amountCents, 3738);
   assert.deepEqual(plan.ticketIds, ["t1", "t2", "t3"]);
   assert.deepEqual(plan.unitsByType, [
     ["tt-a", 1],
     ["tt-b", 2],
   ]);
-  assert.equal(planRefund([ticket("free", { price_cents: 0 })]).amountCents, 0);
+  assert.equal(planRefund([ticket("free", { price_paid_cents: 0, fee_cents: 0, tax_cents: 0 })]).amountCents, 0);
   assert.deepEqual(countByType([]), []);
 });
 
-test("the summary is gross minus refunded", () => {
-  assert.deepEqual(ledgerSummary(10_000, 2_500), { gross_cents: 10_000, refunded_cents: 2_500, net_cents: 7_500 });
-  assert.deepEqual(ledgerSummary(0, 0), { gross_cents: 0, refunded_cents: 0, net_cents: 0 });
+test("C-778: the summary is gross minus refunded, with fees and tax kept as given", () => {
+  assert.deepEqual(ledgerSummary({ gross: 10_000, refunded: 2_500, fees: 600, tax: 1_100 }), {
+    gross_cents: 10_000,
+    refunded_cents: 2_500,
+    net_cents: 7_500,
+    fees_cents: 600,
+    tax_cents: 1_100,
+  });
+  assert.deepEqual(ledgerSummary({ gross: 0, refunded: 0, fees: 0, tax: 0 }), { gross_cents: 0, refunded_cents: 0, net_cents: 0, fees_cents: 0, tax_cents: 0 });
 });

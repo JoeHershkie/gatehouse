@@ -17,7 +17,7 @@ after(async () => {
 interface LedgerBody {
   items: { id: string; org_id: string; order_id: string; type: string; amount_cents: number; created_at: string }[];
   next_cursor: string | null;
-  summary: { gross_cents: number; refunded_cents: number; net_cents: number };
+  summary: { gross_cents: number; refunded_cents: number; net_cents: number; fees_cents: number; tax_cents: number };
 }
 
 test("the ledger pages oldest first and the summary covers the whole org on every page", async () => {
@@ -34,7 +34,7 @@ test("the ledger pages oldest first and the summary covers the whole org on ever
   });
   assert.equal(res.statusCode, 201);
 
-  const expected = { gross_cents: 15_000, refunded_cents: 1_000, net_cents: 14_000 };
+  const expected = { gross_cents: 15_000, refunded_cents: 1_000, net_cents: 14_000, fees_cents: 0, tax_cents: 0 };
   const seen: LedgerBody["items"] = [];
   let cursor: string | null = null;
   let pages = 0;
@@ -62,7 +62,7 @@ test("an empty ledger has a zero summary, and limit and cursor are validated aft
   const w = await buildWorld(db);
   const empty = await app.inject({ method: "GET", url: `/api/orgs/${w.org.id}/ledger`, headers: bearer(w.ownerToken) });
   assert.equal(empty.statusCode, 200);
-  assert.deepEqual(empty.json(), { items: [], next_cursor: null, summary: { gross_cents: 0, refunded_cents: 0, net_cents: 0 } });
+  assert.deepEqual(empty.json(), { items: [], next_cursor: null, summary: { gross_cents: 0, refunded_cents: 0, net_cents: 0, fees_cents: 0, tax_cents: 0 } });
 
   for (const q of ["limit=0", "limit=abc", "cursor=forged"]) {
     const res = await app.inject({ method: "GET", url: `/api/orgs/${w.org.id}/ledger?${q}`, headers: bearer(w.ownerToken) });

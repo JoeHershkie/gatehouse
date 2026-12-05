@@ -137,7 +137,7 @@ test("refunds follow the event's current team: moving the event moves the right 
 interface LedgerBody {
   items: { order_id: string; type: string; amount_cents: number }[];
   next_cursor: string | null;
-  summary: { gross_cents: number; refunded_cents: number; net_cents: number };
+  summary: { gross_cents: number; refunded_cents: number; net_cents: number; fees_cents: number; tax_cents: number };
 }
 
 async function readLedger(s: Scene, token: string, limit = 100): Promise<{ status: number; pages: LedgerBody[] }> {
@@ -173,9 +173,9 @@ test("ledger: an owner sees the whole org; a lead only entries of events they le
         [music.id, "refund", 1000],
         [noTeam.id, "refund", 4000],
       ],
-      { gross_cents: 9000, refunded_cents: 5000, net_cents: 4000 },
+      { gross_cents: 9000, refunded_cents: 5000, net_cents: 4000, fees_cents: 0, tax_cents: 0 },
     ],
-    ["owner in a team", s.tokens.ownerInMusic, [], { gross_cents: 9000, refunded_cents: 5000, net_cents: 4000 }],
+    ["owner in a team", s.tokens.ownerInMusic, [], { gross_cents: 9000, refunded_cents: 5000, net_cents: 4000, fees_cents: 0, tax_cents: 0 }],
     [
       "lead of Music",
       s.tokens.leadMusic,
@@ -183,7 +183,7 @@ test("ledger: an owner sees the whole org; a lead only entries of events they le
         [music.id, "payment", 3000],
         [music.id, "refund", 1000],
       ],
-      { gross_cents: 3000, refunded_cents: 1000, net_cents: 2000 },
+      { gross_cents: 3000, refunded_cents: 1000, net_cents: 2000, fees_cents: 0, tax_cents: 0 },
     ],
     [
       "lead of Toronto",
@@ -193,9 +193,9 @@ test("ledger: an owner sees the whole org; a lead only entries of events they le
         [sports.id, "payment", 2000],
         [music.id, "refund", 1000],
       ],
-      { gross_cents: 5000, refunded_cents: 1000, net_cents: 4000 },
+      { gross_cents: 5000, refunded_cents: 1000, net_cents: 4000, fees_cents: 0, tax_cents: 0 },
     ],
-    ["lead of an empty team", s.tokens.leadEmpty, [], { gross_cents: 0, refunded_cents: 0, net_cents: 0 }],
+    ["lead of an empty team", s.tokens.leadEmpty, [], { gross_cents: 0, refunded_cents: 0, net_cents: 0, fees_cents: 0, tax_cents: 0 }],
   ];
   for (const [who, token, entries, summary] of cases) {
     const { status, pages } = await readLedger(s, token, 1);
@@ -232,7 +232,7 @@ test("ledger: moving an event moves its entries into the new lead's ledger", asy
     after.pages[0]?.items.map((e) => e.order_id),
     [music.id],
   );
-  assert.deepEqual(after.pages[0]?.summary, { gross_cents: 2000, refunded_cents: 0, net_cents: 2000 });
+  assert.deepEqual(after.pages[0]?.summary, { gross_cents: 2000, refunded_cents: 0, net_cents: 2000, fees_cents: 0, tax_cents: 0 });
 });
 
 const cancel = (s: Scene, token: string, eventId: string) =>
@@ -292,7 +292,7 @@ test("concurrent refunds by two leads and the owner, racing payments: every scop
     const items = pages.flatMap((p) => p.items);
     const gross = items.filter((e) => e.type === "payment").reduce((n, e) => n + e.amount_cents, 0);
     const refunded = items.filter((e) => e.type === "refund").reduce((n, e) => n + e.amount_cents, 0);
-    for (const p of pages) assert.deepEqual(p.summary, { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded });
+    for (const p of pages) assert.deepEqual(p.summary, { gross_cents: gross, refunded_cents: refunded, net_cents: gross - refunded, fees_cents: 0, tax_cents: 0 });
     return { gross, refunded };
   };
   const music = await summary(s.tokens.leadMusic);

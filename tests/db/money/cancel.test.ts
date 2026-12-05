@@ -87,7 +87,7 @@ test("the ledger still balances after a cancellation: refunded equals the price 
   await buildPaidOrder(db, w, 1);
   assert.equal((await cancel(w)).statusCode, 200);
   const res = await app.inject({ method: "GET", url: `/api/orgs/${w.org.id}/ledger`, headers: bearer(w.ownerToken) });
-  assert.deepEqual(res.json<{ summary: unknown }>().summary, { gross_cents: 2100, refunded_cents: 2100, net_cents: 0 });
+  assert.deepEqual(res.json<{ summary: unknown }>().summary, { gross_cents: 2100, refunded_cents: 2100, net_cents: 0, fees_cents: 0, tax_cents: 0 });
 });
 
 test("drafts and started events can be cancelled; a second cancel is 409 event_cancelled", async () => {

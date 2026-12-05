@@ -6,6 +6,7 @@ import { loadConfig } from "../../../src/shared/config.ts";
 import { many, one, withTx, type Pool, type Queryable } from "../../../src/shared/db.ts";
 import { newId, newTicketCode } from "../../../src/shared/ids.ts";
 import { setCursorKey } from "../../../src/shared/pagination.ts";
+import { priceTicket, sumOrderMoney } from "../../../src/shared/pricing.ts";
 import type { EventRow, OrgRow, TicketTypeRow, UserRow } from "../../../src/shared/serialize.ts";
 
 export async function startApp(db: Pool): Promise<FastifyInstance> {
@@ -26,16 +27,19 @@ export interface World {
   tt: TicketTypeRow;
 }
 
-/** An org with an owner, a staff member, a buyer and an outsider, one published event and one ticket type. */
-export async function buildWorld(db: Pool, o: { priceCents?: number; quantity?: number } = {}): Promise<World> {
+/** An org with an owner, a staff member, a buyer and an outsider, one published event and one ticket type,
+ * with an optional per-ticket fee and event tax rate (Addendum B). */
+export async function buildWorld(db: Pool, o: { priceCents?: number; quantity?: number; feeCents?: number; taxRateBps?: number } = {}): Promise<World> {
   const owner = await buildUser(db, { name: "Owner" });
   const staff = await buildUser(db, { name: "Staff" });
   const buyer = await buildUser(db, { name: "Buyer" });
   const outsider = await buildUser(db, { name: "Outsider" });
   const org = await buildOrg(db, owner);
   await addMember(db, org.id, staff.id, "staff");
-  const event = await buildEvent(db, org.id);
-  const tt = await buildTicketType(db, event.id, { priceCents: o.priceCents ?? 2500, quantity: o.quantity ?? 100 });
+  const built = await buildEvent(db, org.id);
+  const event = (await one<EventRow>(db, "UPDATE events SET tax_rate_bps = $2 WHERE id = $1 RETURNING *", [built.id, o.taxRateBps ?? 0])) ?? built;
+  const plain = await buildTicketType(db, event.id, { priceCents: o.priceCents ?? 2500, quantity: o.quantity ?? 100 });
+  const tt = (await one<TicketTypeRow>(db, "UPDATE ticket_types SET fee_cents = $2 WHERE id = $1 RETURNING *", [plain.id, o.feeCents ?? 0])) ?? plain;
   return {
     owner,
     ownerToken: await issueToken(db, owner.id),
@@ -70,22 +74,31 @@ export interface PaidOrder {
  */
 export async function buildPaidOrder(db: Pool, w: { org: OrgRow; event: EventRow; tt: TicketTypeRow; buyer: UserRow }, quantity: number): Promise<PaidOrder> {
   return withTx(db, async (c) => {
-    const tt = await one<{ price_cents: number }>(c, "SELECT price_cents FROM ticket_types WHERE id = $1 FOR NO KEY UPDATE", [w.tt.id]);
-    const price = tt?.price_cents ?? 0;
+    const tt = await one<{ price_cents: number; fee_cents: number; tax_rate_bps: number }>(
+      c,
+      "SELECT tt.price_cents, tt.fee_cents, e.tax_rate_bps FROM ticket_types tt JOIN events e ON e.id = tt.event_id WHERE tt.id = $1 FOR NO KEY UPDATE OF tt",
+      [w.tt.id],
+    );
+    if (!tt) throw new Error("no ticket type");
+    const unit = priceTicket(tt, tt.tax_rate_bps, null);
+    const money = sumOrderMoney([{ unit, quantity }]);
     await c.query("UPDATE ticket_types SET issued = issued + $2 WHERE id = $1", [w.tt.id, quantity]);
     const id = newId();
-    const total = price * quantity;
+    const total = money.total_cents;
     await c.query(
-      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, card_last4, paid_at)
-       VALUES ($1, $2, $3, $4, 'paid', $5, $5, '4242', now())`,
-      [id, w.buyer.id, w.event.id, w.org.id, total],
+      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, fees_cents, tax_cents, card_last4, paid_at)
+       VALUES ($1, $2, $3, $4, 'paid', $5, $6, $7, $8, '4242', now())`,
+      [id, w.buyer.id, w.event.id, w.org.id, total, money.subtotal_cents, money.fees_cents, money.tax_cents],
     );
-    await c.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, $3, $4)", [id, w.tt.id, quantity, price]);
+    await c.query(
+      "INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents, unit_fee_cents, unit_tax_cents) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, w.tt.id, quantity, unit.price_cents, unit.fee_cents, unit.tax_cents],
+    );
     const ticketIds = Array.from({ length: quantity }, () => newId());
     await c.query(
-      `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code, price_cents, price_paid_cents)
-       SELECT t.id, $2, $3, $4, $5, $6, $7, t.code, $8, $8 FROM unnest($1::text[], $9::text[]) AS t(id, code)`,
-      [ticketIds, id, w.tt.id, w.event.id, w.org.id, w.buyer.email, w.buyer.name, price, ticketIds.map(() => newTicketCode())],
+      `INSERT INTO tickets (id, order_id, ticket_type_id, event_id, org_id, holder_email, holder_name, code, price_cents, price_paid_cents, fee_cents, tax_cents)
+       SELECT t.id, $2, $3, $4, $5, $6, $7, t.code, $8, $8, $10, $11 FROM unnest($1::text[], $9::text[]) AS t(id, code)`,
+      [ticketIds, id, w.tt.id, w.event.id, w.org.id, w.buyer.email, w.buyer.name, unit.price_cents, ticketIds.map(() => newTicketCode()), unit.fee_cents, unit.tax_cents],
     );
     if (total > 0) {
       await c.query("INSERT INTO ledger_entries (id, org_id, order_id, type, amount_cents) VALUES ($1, $2, $3, 'payment', $4)", [newId(), w.org.id, id, total]);
@@ -97,15 +110,25 @@ export async function buildPaidOrder(db: Pool, w: { org: OrgRow; event: EventRow
 /** A pending order holding `quantity` units, as order creation leaves it. */
 export async function buildPendingOrder(db: Pool, w: { org: OrgRow; event: EventRow; tt: TicketTypeRow; buyer: UserRow }, quantity: number): Promise<string> {
   return withTx(db, async (c) => {
-    await c.query("SELECT 1 FROM ticket_types WHERE id = $1 FOR NO KEY UPDATE", [w.tt.id]);
+    const tt = await one<{ price_cents: number; fee_cents: number; tax_rate_bps: number }>(
+      c,
+      "SELECT tt.price_cents, tt.fee_cents, e.tax_rate_bps FROM ticket_types tt JOIN events e ON e.id = tt.event_id WHERE tt.id = $1 FOR NO KEY UPDATE OF tt",
+      [w.tt.id],
+    );
+    if (!tt) throw new Error("no ticket type");
+    const unit = priceTicket(tt, tt.tax_rate_bps, null);
+    const money = sumOrderMoney([{ unit, quantity }]);
     await c.query("UPDATE ticket_types SET reserved = reserved + $2 WHERE id = $1", [w.tt.id, quantity]);
     const id = newId();
     await c.query(
-      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, expires_at)
-       VALUES ($1, $2, $3, $4, 'pending', $5, $5, now() + interval '10 minutes')`,
-      [id, w.buyer.id, w.event.id, w.org.id, w.tt.price_cents * quantity],
+      `INSERT INTO orders (id, user_id, event_id, org_id, status, total_cents, subtotal_cents, fees_cents, tax_cents, expires_at)
+       VALUES ($1, $2, $3, $4, 'pending', $5, $6, $7, $8, now() + interval '10 minutes')`,
+      [id, w.buyer.id, w.event.id, w.org.id, money.total_cents, money.subtotal_cents, money.fees_cents, money.tax_cents],
     );
-    await c.query("INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents) VALUES ($1, $2, $3, $4)", [id, w.tt.id, quantity, w.tt.price_cents]);
+    await c.query(
+      "INSERT INTO order_items (order_id, ticket_type_id, quantity, unit_price_cents, unit_fee_cents, unit_tax_cents) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, w.tt.id, quantity, unit.price_cents, unit.fee_cents, unit.tax_cents],
+    );
     return id;
   });
 }

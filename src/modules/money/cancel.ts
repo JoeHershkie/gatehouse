@@ -8,6 +8,9 @@ import { caller, pathParams, type AppContext } from "../../shared/route.ts";
 import { serializeEvent, type EventRow, type OrderRow } from "../../shared/serialize.ts";
 import { ORDER_COLUMNS, serializeOrders } from "./order-view.ts";
 import { noBody } from "../../shared/validate.ts";
+import { refundCents } from "../../shared/pricing.ts";
+import { releaseHolds } from "../orders/inventory.ts";
+import { releaseTicketSeats } from "../seats/hold.ts";
 
 /** Thrown when an order appeared for the event between locking the orders and locking the ticket types.
  * Its code is Postgres's serialization_failure, so withTx runs the whole cancellation again. */
@@ -19,7 +22,15 @@ interface VoidedTicket {
   id: string;
   order_id: string | null;
   ticket_type_id: string;
-  price_cents: number;
+  refunded_cents: number;
+}
+
+interface LiveTicket {
+  id: string;
+  order_id: string | null;
+  price_paid_cents: number;
+  fee_cents: number;
+  tax_cents: number;
 }
 
 /** POST /api/orgs/:orgId/events/:eventId/cancel: 404 (membership, then an event of this org the caller
@@ -31,7 +42,7 @@ export async function cancelEventHandler(req: FastifyRequest, _reply: unknown, c
   await requireVisibleEvent(ctx.db, access, eventId);
   requireOrgOwner(access);
   noBody(req.body);
-  const event = await withTx(ctx.db, (client) => cancelEventInTx(client, orgId, eventId));
+  const event = await withTx(ctx.db, (client) => cancelEventInTx(client, orgId, eventId, ctx.config.orderHoldSeconds));
   return { event };
 }
 
@@ -40,13 +51,15 @@ export async function cancelEventHandler(req: FastifyRequest, _reply: unknown, c
  * then ticket types by id), so a concurrent payment or refund waits instead of deadlocking:
  * 1. the event row; a cancelled event is 409 event_cancelled;
  * 2. its live orders (pending, paid, partially refunded), then its ticket types;
- * 3. pending orders end cancelled (or expired if their hold had lapsed) and give back their holds;
- * 4. every ticket that is not void is voided, checked-in ones included; each paid order gets one refund
- *    of its remaining tickets, one refund ledger entry and one order.refunded, and ends refunded;
- * 5. the waitlist is cleared (no promotion: the event is closed), the event becomes cancelled and
- *    event.cancelled is enqueued last.
+ * 3. the waitlist is cleared and the event becomes cancelled, so nothing freed below is offered to anyone;
+ * 4. pending orders end cancelled (or expired if their hold had lapsed) and give back their holds, seats
+ *    and promo redemptions through releaseHolds;
+ * 5. every ticket that is not void is voided, checked-in ones included, recording price paid + fee + tax
+ *    as refunded (0 for a ticket with no order); its seat is freed; each paid order gets one refund of
+ *    those tickets, one refund ledger entry and one order.refunded, and ends refunded;
+ * 6. event.cancelled is enqueued last.
  */
-export async function cancelEventInTx(client: Client, orgId: string, eventId: string): Promise<ReturnType<typeof serializeEvent>> {
+async function cancelEventInTx(client: Client, orgId: string, eventId: string, holdSeconds: number): Promise<ReturnType<typeof serializeEvent>> {
   const event = await one<EventRow>(client, "SELECT * FROM events WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE", [eventId, orgId]);
   if (!event) throw notFound();
   if (event.status === "cancelled") throw new ApiError("event_cancelled", "The event is already cancelled");
@@ -62,49 +75,55 @@ export async function cancelEventInTx(client: Client, orgId: string, eventId: st
   const now = await many<{ id: string }>(client, `SELECT id FROM orders WHERE event_id = $1 AND ${live}`, [eventId]);
   if (now.some((o) => !lockedIds.has(o.id))) throw new OrdersMoved("orders changed while cancelling");
 
+  await client.query("DELETE FROM waitlist_entries WHERE ticket_type_id IN (SELECT id FROM ticket_types WHERE event_id = $1)", [eventId]);
+  const cancelled = await one<EventRow>(client, "UPDATE events SET status = 'cancelled', updated_at = now() WHERE id = $1 RETURNING *", [eventId]);
+  if (!cancelled) throw new Error("event update returned no row");
+
   const pendingIds = locked.filter((o) => o.status === "pending").map((o) => o.id);
-  const held = await many<{ ticket_type_id: string; units: number }>(
-    client,
-    "SELECT ticket_type_id, sum(quantity)::int AS units FROM order_items WHERE order_id = ANY($1::text[]) GROUP BY ticket_type_id",
-    [pendingIds],
-  );
   await client.query(
     `UPDATE orders SET status = CASE WHEN expires_at <= now() THEN 'expired' ELSE 'cancelled' END, updated_at = now()
       WHERE id = ANY($1::text[])`,
     [pendingIds],
   );
+  await releaseHolds(client, pendingIds, holdSeconds);
 
-  const voided = await many<VoidedTicket>(
-    client,
-    "UPDATE tickets SET status = 'void' WHERE event_id = $1 AND status <> 'void' RETURNING id, order_id, ticket_type_id, price_cents",
-    [eventId],
-  );
-  await releaseCounters(client, held, voided);
+  const voided = await voidLiveTickets(client, eventId);
+  await releaseTicketSeats(client, voided.map((t) => t.id));
+  await releaseIssued(client, voided);
   await refundPaidOrders(client, orgId, eventId, voided);
 
-  await client.query("DELETE FROM waitlist_entries WHERE ticket_type_id IN (SELECT id FROM ticket_types WHERE event_id = $1)", [eventId]);
-  const cancelled = await one<EventRow>(client, "UPDATE events SET status = 'cancelled', updated_at = now() WHERE id = $1 RETURNING *", [eventId]);
-  if (!cancelled) throw new Error("event update returned no row");
   const eventJson = serializeEvent(cancelled);
   await enqueueWebhookEvent(client, orgId, "event.cancelled", { event: eventJson }, eventId);
   return eventJson;
 }
 
-/** Take the pending holds off `reserved` and the voided tickets off `issued`, one statement for all types. */
-async function releaseCounters(client: Client, held: { ticket_type_id: string; units: number }[], voided: VoidedTicket[]): Promise<void> {
-  const delta = new Map<string, { reserved: number; issued: number }>();
-  const entry = (id: string) => {
-    const d = delta.get(id) ?? { reserved: 0, issued: 0 };
-    delta.set(id, d);
-    return d;
-  };
-  for (const h of held) entry(h.ticket_type_id).reserved += h.units;
-  for (const t of voided) entry(t.ticket_type_id).issued += 1;
-  const ids = [...delta.keys()];
+/** Void every ticket of the event that is not void yet. C-774: a ticket of an order is paid back price
+ * paid + fee + tax; a ticket with no order (a comp) was never paid for and records 0. */
+async function voidLiveTickets(client: Client, eventId: string): Promise<VoidedTicket[]> {
+  const live = await many<LiveTicket>(
+    client,
+    `SELECT id, order_id, price_paid_cents, fee_cents, tax_cents FROM tickets
+      WHERE event_id = $1 AND status <> 'void' ORDER BY id FOR NO KEY UPDATE`,
+    [eventId],
+  );
+  return many<VoidedTicket>(
+    client,
+    `UPDATE tickets t SET status = 'void', refunded_cents = v.cents
+       FROM unnest($1::text[], $2::bigint[]) AS v(id, cents) WHERE t.id = v.id
+     RETURNING t.id, t.order_id, t.ticket_type_id, t.refunded_cents`,
+    [live.map((t) => t.id), live.map((t) => (t.order_id === null ? 0 : refundCents(t, "event_cancelled")))],
+  );
+}
+
+/** Take the voided tickets off `issued`, one statement for all types. */
+async function releaseIssued(client: Client, voided: VoidedTicket[]): Promise<void> {
+  const counts = new Map<string, number>();
+  for (const t of voided) counts.set(t.ticket_type_id, (counts.get(t.ticket_type_id) ?? 0) + 1);
+  const ids = [...counts.keys()];
   await client.query(
-    `UPDATE ticket_types t SET reserved = t.reserved - d.reserved, issued = t.issued - d.issued
-       FROM unnest($1::text[], $2::int[], $3::int[]) AS d(id, reserved, issued) WHERE t.id = d.id`,
-    [ids, ids.map((id) => delta.get(id)?.reserved ?? 0), ids.map((id) => delta.get(id)?.issued ?? 0)],
+    `UPDATE ticket_types t SET issued = t.issued - d.issued
+       FROM unnest($1::text[], $2::int[]) AS d(id, issued) WHERE t.id = d.id`,
+    [ids, ids.map((id) => counts.get(id) ?? 0)],
   );
 }
 
@@ -120,7 +139,7 @@ async function refundPaidOrders(client: Client, orgId: string, eventId: string, 
   if (byOrder.size === 0) return;
   const orderIds = [...byOrder.keys()].sort();
   const refundIds = orderIds.map(() => newId());
-  const amounts = orderIds.map((id) => (byOrder.get(id) ?? []).reduce((sum, t) => sum + t.price_cents, 0));
+  const amounts = orderIds.map((id) => (byOrder.get(id) ?? []).reduce((sum, t) => sum + t.refunded_cents, 0));
 
   await client.query(
     `INSERT INTO refunds (id, org_id, order_id, amount_cents, reason)

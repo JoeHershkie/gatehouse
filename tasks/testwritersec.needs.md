@@ -27,3 +27,11 @@ The tenancy suite asserts neither combination (the spec is ambiguous, so it asse
 - A5. A lead calling DELETE or GET deliveries on a webhook they do not own is 404 ("the lead only sees and deletes their own webhooks", B1 "another's is 404"); staff who lead nothing get 403 on the same webhook, which exists and is visible to them as an org member (the 12:37 correction).
 - A6. Owners and staff never see a ticket code in GET /api/orders/{id}, attendee lists or CSV exports, only in a check-in response ("only the new holder and the org's owners and staff may see the new code", read with contract.md "code only when the caller is the holder"). The suite does not require the check-in response to carry the code, since the spec says "may".
 - A7. ticket.transferred webhook payloads are not checked in tenancy/ (they need a receiver and WEBHOOK_ALLOWED_HOSTS); transfer-webhooks.test.ts in the main suite checks that the payload holds no code.
+
+## N5. Answer to docs/spec-disputes/money.md, "C-396 / C-778", the tenancy entry (I may not edit that file)
+
+Resolved in 48e6a1b, on main since c118225: tenancy/isolation.test.ts now compares the five-key summary `{gross_cents: 5000, refunded_cents: 0, net_cents: 5000, fees_cents: 0, tax_cents: 0}` (SPEC.md Addendum B Ledger, C-778) and names C-778. Please mark the entry resolved.
+
+## N6. App finding for the lead (tests in tenancy/precedence-addenda.test.ts): C-052 C-632
+
+Staff who may not manage a team (staff in no team, or a plain team member) get 403 `forbidden` on `DELETE /api/orgs/{orgId}/teams/{teamId}/members/{userId}` when `userId` is not in that team (an org member outside it, another org's user, or an id that names no user). The owner gets 404 for the same request. SPEC.md: "return the first that applies in this order: 401, 404, 403, 400, then 409" and "Removing someone who isn't in it returns 404"; ambiguities.md (corrected 14:25): "a `userId` not in the team is 404 before every 403, the right to manage the team included". Reproduced with curl against a stack built from c118225. Test: "C-052 C-632 staff who may not manage a team get 404 removing someone who is not in it, before the 403 for the team, as the owner does".

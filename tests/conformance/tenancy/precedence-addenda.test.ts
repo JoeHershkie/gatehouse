@@ -31,7 +31,7 @@ describe("tenancy: error precedence on the addendum routes", { concurrency: 4 },
     );
   });
 
-  test("C-052 C-053 C-054 C-636 C-631 C-662 C-660 staff who may not manage a team get 403 before 400 and 409 on team routes, and 404 for a membership that does not exist", async () => {
+  test("C-052 C-053 C-054 C-636 C-631 C-662 C-660 staff who may not manage a team get 403 before 400 and 409 on team routes", async () => {
     const w = await world();
     const base = `/api/orgs/${w.a.org.id}/teams/${w.a.teamId}`;
     await team(w.a.owner, w.a.org.id, w.a.teamId);
@@ -44,13 +44,25 @@ describe("tenancy: error precedence on the addendum routes", { concurrency: 4 },
           deny(await send("DELETE", base, { token: p.token }), 403, "forbidden", "delete a team that has a child");
           deny(await send("PATCH", base, { token: p.token, body: { parent_team_id: w.a.teamId } }), 403, "forbidden", "move a team under itself");
           deny(await send("DELETE", `${base}/members/${w.a.staff2.id}`, { token: p.token }), 403, "forbidden", "remove a member");
-          for (const id of [w.a.staff.id, w.b.staff2.id, ghost()]) {
-            deny(await send("DELETE", `${base}/members/${id}`, { token: p.token }), 404, "not_found", "remove someone who is not in the team");
-          }
         },
         "refused requests",
       );
     }
+  });
+
+  test("C-052 C-632 staff who may not manage a team get 404 removing someone who is not in it, before the 403 for the team, as the owner does", async () => {
+    const w = await world();
+    const base = `/api/orgs/${w.a.org.id}/teams/${w.a.teamId}`;
+    await unchanged(
+      [w.a],
+      async () => {
+        for (const id of [w.a.staff.id, w.b.staff2.id, ghost()]) {
+          deny(await send("DELETE", `${base}/members/${id}`, { token: w.a.owner.token }), 404, "not_found", "the owner removes someone who is not in the team");
+          for (const p of [w.a.staff, w.a.staff2]) deny(await send("DELETE", `${base}/members/${id}`, { token: p.token }), 404, "not_found", `staff ${p === w.a.staff ? "in no team" : "in the team as member"} remove someone who is not in the team`);
+        }
+      },
+      "refused requests",
+    );
   });
 
   test("C-052 C-054 C-631 C-698 C-701 owners get 400 before the 409 a conflict would give on team members and promo codes", async () => {

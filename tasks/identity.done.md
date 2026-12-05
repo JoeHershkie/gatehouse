@@ -33,3 +33,12 @@ None. Requests to the lead are in `tasks/identity.needs.md` (ADR index rows, thr
 
 ## Stubs
 None.
+
+## Twist 1 update (lead, 13:17): member routes on the access policy: done, landed aea79f5
+- `src/modules/identity/member-routes.ts` no longer calls `requireMember`, `requireOwner` or `memberRole`. List members: `orgAccess` (404 for non-members). Add member: `requireOrgOwner(await orgAccess(...))`. PATCH and DELETE: `orgAccess`, then the role held on arrival (T1, kept: a caller whose ownership was taken after they arrived still counts as owner, so the losing side of a mutual demotion is 409 `last_owner`), then the target lookup (404), then `requireOrgOwner`. Identity has no call site of `requireMember` or `requireOwner` left, so the lead may delete them once the other lanes have moved.
+- Database test "a team lead who is org staff still gets 403 on every member route, lists the org as staff, and never counts as an owner" (characterisation: the change is structural, behaviour unchanged). All 34 identity database tests pass, including the deterministic owner-race tests.
+- On the stack (wt-identity, main at aea79f5): curl gives 201 add, 200 staff list, 404 outsider list, 403 staff add and change, 404 outsider change, 409 `last_owner`, 204 remove, 401 with no token; app log clean.
+- Conformance: the 15 files naming identity and membership clauses (auth, orgs-members, team-members, load/members, load/login, security/routes, security/secrets, tenancy/*, runtime, expiry/auth-window, expiry/token): 311 pass, 2 skip, 0 fail. Whole suite run once: 884 pass, 60 skip, 0 fail.
+
+## Stubs
+None.

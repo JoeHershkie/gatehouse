@@ -8,7 +8,7 @@ import { caller, pathParams, type AppContext, type RouteDef } from "../../shared
 import { serializePromoCode, type EventRow } from "../../shared/serialize.ts";
 import { parse } from "../../shared/validate.ts";
 import { parseUtcTimestamp } from "../events/schemas.ts";
-import { CreatePromoBody, PatchPromoBody, requirePercentRange, requireWindow, uniqueIds } from "./schemas.ts";
+import { CreatePromoBody, editableOnly, PatchPromoBody, requirePercentRange, requireWindow, uniqueIds } from "./schemas.ts";
 import * as store from "./store.ts";
 
 const UNIQUE_VIOLATION = "23505";
@@ -83,6 +83,7 @@ async function patchPromo(req: FastifyRequest, _reply: FastifyReply, ctx: AppCon
   const promoId = pathId(req, "promoId");
   if (!(await store.findPromo(ctx.db, found.id, promoId))) throw notFound();
   if (req.body === undefined) throw invalid("Body must be a JSON object with max_redemptions, ends_at or active");
+  editableOnly(req.body);
   const body = parse(PatchPromoBody, req.body);
   const endsAt = parseUtcTimestamp("ends_at", body.ends_at);
   const promo = await withTx(ctx.db, async (tx) => {

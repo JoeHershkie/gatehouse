@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../../../src/shared/errors.ts";
 import { parse } from "../../../src/shared/validate.ts";
-import { CreatePromoBody, PatchPromoBody, requirePercentRange, requireWindow, uniqueIds } from "../../../src/modules/promos/schemas.ts";
+import { CreatePromoBody, editableOnly, PatchPromoBody, requirePercentRange, requireWindow, uniqueIds } from "../../../src/modules/promos/schemas.ts";
 import { normalizePromoCode, promoCovers } from "../../../src/modules/promos/redeem.ts";
 
 const is400 = (e: unknown) => e instanceof ApiError && e.status === 400 && e.code === "validation_error";
@@ -81,4 +81,21 @@ test("an empty ticket type list covers every type", () => {
   assert.equal(promoCovers(promo, "any"), true);
   assert.equal(promoCovers({ ...promo, ticket_type_ids: ["a"] }, "a"), true);
   assert.equal(promoCovers({ ...promo, ticket_type_ids: ["a"] }, "b"), false);
+});
+
+test("a PATCH with a field that cannot change, or with none, says which fields can", () => {
+  const message = (body: unknown) => {
+    try {
+      editableOnly(body);
+      return "accepted";
+    } catch (e) {
+      assert.ok(is400(e));
+      return (e as ApiError).message;
+    }
+  };
+  assert.equal(message({ code: "NEW1" }), "code cannot be changed: only max_redemptions, ends_at and active can");
+  assert.equal(message({ active: true, starts_at: null }), "starts_at cannot be changed: only max_redemptions, ends_at and active can");
+  assert.equal(message({}), "Send at least one of max_redemptions, ends_at and active");
+  assert.equal(message({ active: "no" }), "accepted");
+  assert.equal(message([1]), "accepted");
 });

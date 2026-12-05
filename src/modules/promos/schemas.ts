@@ -48,3 +48,14 @@ export function uniqueIds(ids: readonly string[] | null | undefined): string[] {
   if (list.some((id) => id.includes("\u0000"))) throw invalid("ticket_type_ids: not a ticket type of this event");
   return list;
 }
+
+const EDITABLE = Object.keys(PatchPromoBody.properties);
+
+/** Before parse(PatchPromoBody): a plain 400 naming the first field that cannot change, or asking for one that can. */
+export function editableOnly(body: unknown): void {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return;
+  const keys = Object.keys(body);
+  const fixed = keys.find((k) => !EDITABLE.includes(k));
+  if (fixed !== undefined) throw invalid(`${fixed} cannot be changed: only ${EDITABLE.slice(0, -1).join(", ")} and ${EDITABLE.at(-1) ?? ""} can`);
+  if (keys.length === 0) throw invalid(`Send at least one of ${EDITABLE.slice(0, -1).join(", ")} and ${EDITABLE.at(-1) ?? ""}`);
+}

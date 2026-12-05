@@ -4,7 +4,7 @@ Each entry: the spec text, the readings, the reading we build to (what a literal
 
 ## Ask in the room
 
-Organiser answers (Pierre, relayed by Joey, 11:24 AM ET): A1 confirmed (11th attempt is rate limited; the answer read "428", taken as a typo for the spec's 429 `rate_limited`); A4 confirmed (one refund ledger entry and one `order.refunded` per order); A5 confirmed (a 0 refund entry is written). A2, A3, A6 and A7: "decide and record in DECISIONS.md"; tests fetch whatever `cover_url` returns. Our readings below stand.
+Answered by Pierre (organizer), 11:24 AM ET: A1 confirmed (11th attempt is rate limited; the answer read "428", taken as a typo for the spec's 429 `rate_limited`); A4 confirmed (one refund ledger entry and one `order.refunded` per order); A5 confirmed (a 0 refund entry is written). A2, A3, A6 and A7: "decide and record in DECISIONS.md"; tests fetch whatever `cover_url` returns. Our readings below stand.
 
 **A1. Login rate limit boundary.** "More than 10 failed logins for one email within 60 seconds returns 429 `rate_limited`".
 Readings: (a) attempts 1 to 10 fail with 401, the 11th attempt already returns 429; (b) the 11th failure is still 401 and the 12th returns 429.
@@ -69,7 +69,7 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **`user.email`** is returned as typed at registration; uniqueness and login compare it lower-cased.
 - **Events readings:** `description` optional (stored `""`); local times `YYYY-MM-DDTHH:mm` (a trailing `:00` accepted, any offset or `Z` is 400); `sales_start`/`sales_end` ISO 8601, an offset converted to UTC, `null` on PATCH clears; `sales_end <= sales_start` is 400; titles and names 1 to 200 characters, description up to 10,000.
 - **Malformed paths:** an over-long path id or one containing NUL is 404 (no resource can have it); a query value holding NUL matches nothing (an empty page, an unknown slug), never a 5xx, and is never widened by dropping the NUL.
-- **Webhook host that does not resolve at registration** (organiser, 12:11 PM: "both are fine, you decide"): accepted (201). The spec rejects hosts that resolve to a blocked address; an unresolvable one resolves to nothing, and tests may register made-up hosts for list and delete checks. It is still checked at every delivery attempt, where an unresolvable or blocked host fails the attempt (`status_code` null) and is never contacted.
+- **Webhook host that does not resolve at registration** (Answered by Pierre (organizer), 12:11 PM: "both are fine, you decide"): accepted (201). The spec rejects hosts that resolve to a blocked address; an unresolvable one resolves to nothing, and tests may register made-up hosts for list and delete checks. It is still checked at every delivery attempt, where an unresolvable or blocked host fails the attempt (`status_code` null) and is never contacted.
 - **Owner-only routes on a sub-resource** (e.g. `DELETE /api/orgs/{orgId}/webhooks/{id}`), corrected at 12:37: SPEC.md fixes the order, "return the first that applies in this order: 401, 404, 403, 400, then 409". So org membership first (404 for a non-member), then the sub-resource's existence (404, staff included), then role (403 for staff on a sub-resource that exists). The earlier reading here (role before existence) contradicted that order and C-052 and is withdrawn.
 - **Requests Node rejects before routing** (security pass): headers over Node's 16 KB limit are 413 `payload_too_large`; malformed HTTP (for example both `Content-Length` and `Transfer-Encoding`) and a request that is not complete within 60 seconds are 400 `validation_error`. All use the error format. The spec's status table has no 431 or 408, so the nearest listed status is used.
 - **No per-client rate limit** beyond the login lockout: the spec asks only for the per-email lockout, and its load test runs 50 clients that may share one address.
@@ -81,32 +81,32 @@ Clauses C-572 to C-683. C-668 to C-683 replace v1 permission clauses (`supersede
 
 ## Ask in the room (most score-relevant first)
 
-**B1. May a lead read deliveries of their own webhook?** Organiser confirmed the chosen reading (13:33). The addendum's Leads section gives leads "create, list and delete"; rule 5 says "manage webhooks"; `GET /webhooks/{id}/deliveries` is not named.
+**B1. May a lead read deliveries of their own webhook?** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. The addendum's Leads section gives leads "create, list and delete"; rule 5 says "manage webhooks"; `GET /webhooks/{id}/deliveries` is not named.
 Readings: (a) a lead reads deliveries of their own webhooks (another's is 404); (b) deliveries stay owner-only, so a lead gets 403.
 Chosen: (a). A lead "only sees ... their own webhooks", and an owned webhook's attempts are part of it. Clause C-683 (replaces C-497).
 
-**B2. Creating an event in a team the caller would not cover.** Organiser confirmed the chosen reading (13:33). "On create, staff in teams can set `team_id` to no team or to any team whose events they would cover." The status for any other team of the org is not stated.
+**B2. Creating an event in a team the caller would not cover.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. "On create, staff in teams can set `team_id` to no team or to any team whose events they would cover." The status for any other team of the org is not stated.
 Readings: (a) 403 `forbidden`, since every org member can list the org's teams, so the team is visible; (b) 404.
 Chosen: (a). A team of another org, or an id that names no team, is 404 (C-638). Clause C-641.
 
-**B3. A former lead (or plain staff) on the webhook routes.** Organiser confirmed the chosen reading (13:33). "A lead whose team membership is removed keeps their webhooks." Can they still list or delete them?
+**B3. A former lead (or plain staff) on the webhook routes.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. "A lead whose team membership is removed keeps their webhooks." Can they still list or delete them?
 Readings: (a) webhook rights come only from leading at least one team now, so a user who leads no team gets 403 on create, list, delete and deliveries; their webhooks stay, the owner sees and deletes them; (b) anyone who owns a webhook can list and delete it.
 Chosen: (a). "A lead can create, list and delete webhooks"; someone who leads nothing is not a lead. Clauses C-651, C-656, C-657.
 
-**B4. PATCH with the event's current `team_id`.** Organiser confirmed the chosen reading (13:33). Does sending the same value count as "changing" the team?
+**B4. PATCH with the event's current `team_id`.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. Does sending the same value count as "changing" the team?
 Readings: (a) no: a PATCH whose `team_id` equals the current one needs only edit rights; (b) yes: owner or double lead only.
 Chosen: (a). "Changing an existing event's `team_id`" means the value changes. A client that resends a whole event must not get 403. Clause C-643.
 
-**B5. Ledger and refund scope follow the event's current team.** Organiser confirmed the chosen reading (13:33). A lead's ledger "only contains entries for events they lead". Entries are not moved when an event changes team.
+**B5. Ledger and refund scope follow the event's current team.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. A lead's ledger "only contains entries for events they lead". Entries are not moved when an event changes team.
 Chosen: entries of orders whose event the caller leads at request time; moving the event moves its entries into the new lead's ledger. `summary` (gross, refunded, net) is computed over exactly those entries, on every page; a lead who leads no event gets an empty list and zeros. The v1 ledger invariants (C-397 to C-401) describe the owner's whole-org summary and still hold there. Clauses C-649, C-650, C-679.
 
-**B6. Lead webhook fan-out is decided when the event fires.** Organiser confirmed the chosen reading (13:33). "It only receives events for events the lead leads when the event fires."
+**B6. Lead webhook fan-out is decided when the event fires.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. "It only receives events for events the lead leads when the event fires."
 Chosen: when the triggering action commits (the outbox row is written in the same transaction), the lead's webhook gets a delivery if and only if its owner leads the event at that moment. Retries of an enqueued delivery go out even if the lead loses the team later. An event that has no team never reaches a lead's webhook. Clause C-652.
 
-**B7. Deleting a team whose events are all cancelled.** Organiser confirmed the chosen reading (13:33). "Deleting a team with child teams or events returns 409 `team_not_empty`."
+**B7. Deleting a team whose events are all cancelled.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. "Deleting a team with child teams or events returns 409 `team_not_empty`."
 Chosen: any event with that `team_id`, in any status, blocks the delete (409). Only moving the events off (owner PATCH) empties the team. Clause C-663.
 
-**B8. Both `team_cycle` and `team_too_deep` apply.** Organiser confirmed the chosen reading (13:33). Moving a team under its own descendant also makes the tree deeper.
+**B8. Both `team_cycle` and `team_too_deep` apply.** Answered by Pierre (organizer), 1:33 PM: confirmed the chosen reading. Moving a team under its own descendant also makes the tree deeper.
 Chosen: `team_cycle` wins, since a cycle has no depth. Both are 400, after 404 (team or parent in another org) and 403 (not owner). Clauses C-659, C-661.
 
 ## Decided without asking

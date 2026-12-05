@@ -201,3 +201,5 @@ Highest first. Tick the box and add the commit when done.
 | testwritersec.needs N5 (local) | Money dispute C-396/C-778 tenancy entry resolved in 48e6a1b | info: the testwriter marks it in docs/spec-disputes/money.md |
 | testwritersec.needs N6 (local) | Team member DELETE 403 before 404 for staff who manage nothing | events T2, committed in the events lane (f003f9a), lands next |
 | main (8311ec9, d439d59) | Events T1 and T2 landed; ambiguities line 138 changed by the lead | done (also closes testwritersec N6) |
+| transfers.done | Transfers done; ADR 0700 keeps holder_name | T1 still open (note added: update ADR 0700); 401 dispute is the testwriter's |
+| door.done (Twist 2) | Door twist 2 done | done; door T3 still open |

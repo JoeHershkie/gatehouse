@@ -14,4 +14,4 @@
 
 ## Follow-up T1 (triage, 15:12; cloud audit of Addenda A and B at f085f2f, item 1, low): the new holder's name moves with the ticket
 - The transfer UPDATE changes `holder_email` and leaves `holder_name`, so the attendee list, its `?q=` search, check-in and the CSV export show the old holder's name next to the new holder's email. In the same conditional UPDATE, set `holder_name` to the name of the user whose `email_lower` is `lower(to_email)`, or `''` when no account has that email. It stays one statement, so the race guarantees in ADR 0700 hold. Database test: transfer to a registered user (their name), and to an unregistered email (empty), then read the attendee list. Write the reading in `tasks/transfers.needs.md` for the lead's ambiguities.md.
-
+- Note (triage, 15:53): ADR 0700 records "`holder_name` is kept on transfer" as a reading. T1 replaces that reading, so update ADR 0700 in the same change.

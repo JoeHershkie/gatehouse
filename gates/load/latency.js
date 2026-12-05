@@ -3,7 +3,7 @@
 // entries (seeded in setup through the public API, see lib/seed.js). List routes use their default
 // limit. Every reply is checked by body, not only by status.
 // Routes: public event list and detail, order detail, the org's order list, the attendee list,
-// the ledger, and order creation.
+// the ledger, and order creation (all clients on one ticket type, the contended case).
 import { check } from 'k6';
 import { rq, send, json, randInt } from './lib/api.js';
 import { seed, SEED } from './lib/seed.js';
@@ -83,8 +83,11 @@ export default function (d) {
     const gross = SEED.paidOrders * SEED.price;
     ok(res, route, { status: res.status === 200, 'default page of 50': full(b), 'summary covers all 5,000 entries': !!b && !!b.summary && b.summary.gross_cents === gross && b.summary.net_cents === gross && b.summary.refunded_cents === 0 });
   } else {
+    // Every client buys from the same ticket type, so creation contends on one inventory row:
+    // the worst case for p95, and what a grader hammering one event does.
+    const hot = d.events[d.events.length - 1];
     const bi = randInt(0, d.buyers.length - 1);
-    const res = send(rq('POST', `/events/${ev.id}/orders`, { items: [{ ticket_type_id: ev.tt, quantity: randInt(1, 3) }] }, d.buyers[bi].token, {
+    const res = send(rq('POST', `/events/${hot.id}/orders`, { items: [{ ticket_type_id: hot.tt, quantity: randInt(1, 3) }] }, d.buyers[bi].token, {
       name: route, tags: { route, phase: 'load' }, expect: [201], headers: { 'Idempotency-Key': `lat-${__VU}-${__ITER}-${Date.now()}` },
     }));
     const b = json(res);

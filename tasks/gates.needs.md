@@ -1,0 +1,9 @@
+# gates: needs
+
+## 1. Order creation p95 over 500 ms when 50 clients buy one ticket type (lane orders; C-536, C-546)
+Evidence on a worktree stack at main 3e4a952+ (2026-12-05 12:00):
+- `gates/load/latency.js`, 50 closed-loop clients, every order creation on one ticket type: `order_create` p95 2.24 s, p99 4.1 s (all six read routes p95 under 100 ms).
+- Conformance `tests/conformance/load/latency.test.ts` "C-536 C-546 order creation p95 under 500 ms": p95 1325 ms, same shape (one ticket type).
+- Spreading the same creations over 100 ticket types gives p95 167 ms, so this is contention on the one `ticket_types` row, not raw cost.
+Reading of the cause: `createOrderTx` in `src/modules/orders/create.ts` takes `FOR NO KEY UPDATE` on the ticket type (`lockTicketTypes`) and then runs about eight more statements before commit (expire due orders, the sales-window query, a re-select, the order insert, the items insert, the counter update, the idempotency reply), so 50 buyers queue behind one row lock for the whole transaction.
+Ask: the orders lane shortens the time that row lock is held, for example by inserting the order and items first and making the reservation one conditional `UPDATE ticket_types SET reserved = reserved + $q WHERE id = $1 AND quantity - reserved - issued >= $q RETURNING ...` as the last statement before commit (zero rows means `sold_out` and the transaction rolls back), with due-order expiry moved out of the hot path (the sweeper already runs every second). The oversell race in `gates/load/race-oversell.js` and the DB check stay as the guard.

@@ -119,7 +119,7 @@ describe("Addendum B routes from outside", () => {
 });
 
 describe("Addendum B input", () => {
-  test("C-555 C-038 malformed JSON on every new JSON body route is 400 validation_error", async () => {
+  test("C-555 C-038 C-686 C-690 C-828 malformed JSON on every new JSON body route is 400 validation_error", async () => {
     const f = await fixture();
     for (const t of jsonTargets(f)) {
       for (const raw of ["{", "{\"code\":", "[1,2", "not json"]) {
@@ -182,7 +182,7 @@ describe("Addendum B input", () => {
     assert.equal(mine.body.ticket.transfer_count, 0);
   });
 
-  test("C-556 numbers in the new fields are never coerced from strings, and wrong types are 400", async () => {
+  test("C-556 C-686 C-744 C-748 C-828 numbers in the new fields are never coerced from strings, and wrong types are 400", async () => {
     const f = await fixture();
     const o = f.w.org.id;
     const e = f.w.event.id;

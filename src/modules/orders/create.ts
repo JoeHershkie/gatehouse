@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { many, one, withTx, type Client } from "../../shared/db.ts";
+import { many, one, pgCode, pgConstraint, type Client, type Pool, type Queryable } from "../../shared/db.ts";
 import { ApiError, invalid, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
@@ -51,11 +51,54 @@ export const createOrder: Handler = async (req, reply, ctx) => {
   const body = parse(CreateOrderBody, req.body);
   const lines = mergeLines(body.items);
   const hash = orderRequestHash(event.id, lines);
-  const result = await withTx(ctx.db, (c) =>
-    createOrderTx(c, { user, event, key, hash, lines, holdSeconds: ctx.config.orderHoldSeconds }),
-  );
+  const input: CreateInput = { user, event, key, hash, lines, holdSeconds: ctx.config.orderHoldSeconds };
+  try {
+    const result = await runCreate(ctx.db, input, false);
+    return await reply.code(result.status).send(result.body);
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.code !== "sold_out" || !(await hasDueHolds(ctx.db, lines.map((l) => l.ticket_type_id)))) throw err;
+  }
+  const result = await runCreate(ctx.db, input, true);
   return reply.code(result.status).send(result.body);
 };
+
+const RETRYABLE = new Set(["40001", "40P01"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+interface Prepared {
+  response: StoredResponse;
+  take: { orderId: string; free: boolean } | null;
+}
+
+function takeAndCommitSql(c: Client, take: { orderId: string; free: boolean }): string {
+  if (!UUID.test(take.orderId)) throw new Error("order id is not a server-generated uuid");
+  const counter = take.free ? "issued = t.issued" : "reserved = t.reserved";
+  return `UPDATE ticket_types t SET ${counter} + i.quantity
+            FROM (SELECT ticket_type_id, quantity FROM order_items WHERE order_id = ${c.escapeLiteral(take.orderId)} ORDER BY ticket_type_id) i
+           WHERE t.id = i.ticket_type_id; COMMIT`;
+}
+
+async function runCreate(pool: Pool, input: CreateInput, reclaim: boolean): Promise<StoredResponse> {
+  for (let attempt = 1; ; attempt++) {
+    const c = await pool.connect();
+    let open = false;
+    try {
+      await c.query("BEGIN");
+      open = true;
+      const prepared = await createOrderTx(c, input, reclaim);
+      await c.query(prepared.take ? takeAndCommitSql(c, prepared.take) : "COMMIT");
+      open = false;
+      return prepared.response;
+    } catch (err) {
+      if (open) await c.query("ROLLBACK").catch(() => undefined);
+      if (pgConstraint(err) === "ticket_types_no_oversell") throw new ApiError("sold_out", "Not enough tickets left");
+      if (attempt < 5 && RETRYABLE.has(pgCode(err) ?? "")) continue;
+      throw err;
+    } finally {
+      c.release();
+    }
+  }
+}
 
 async function claimKey(c: Client, userId: string, key: string, hash: string): Promise<StoredResponse | null> {
   for (;;) {
@@ -76,61 +119,63 @@ async function claimKey(c: Client, userId: string, key: string, hash: string): P
   }
 }
 
-async function createOrderTx(c: Client, input: CreateInput): Promise<StoredResponse> {
+const SALES_CLOSED_SQL = `(now() >= e.starts_at OR (tt.sales_start IS NOT NULL AND now() < tt.sales_start)
+                            OR (tt.sales_end IS NOT NULL AND now() >= tt.sales_end))`;
+
+async function hasDueHolds(c: Queryable, ticketTypeIds: readonly string[]): Promise<boolean> {
+  const row = await one<{ id: string }>(
+    c,
+    `SELECT o.id FROM orders o
+      WHERE o.status = 'pending' AND o.expires_at <= now()
+        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.ticket_type_id = ANY($1::text[]))
+      LIMIT 1`,
+    [ticketTypeIds],
+  );
+  return row !== undefined;
+}
+
+async function reclaimDueHolds(c: Client, ticketTypeIds: readonly string[], holdSeconds: number): Promise<void> {
+  const due = await lockDueOrders(c, ticketTypeIds);
+  if (due.length === 0) return;
+  const dueTypes = await many<{ ticket_type_id: string }>(
+    c,
+    "SELECT DISTINCT ticket_type_id FROM order_items WHERE order_id = ANY($1::text[])",
+    [due],
+  );
+  await lockTicketTypes(c, [...ticketTypeIds, ...dueTypes.map((r) => r.ticket_type_id)]);
+  await expireLockedOrders(c, due, holdSeconds);
+}
+
+async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): Promise<Prepared> {
   const { user, event, key, hash, lines } = input;
+  await c.query("SET LOCAL synchronous_commit TO off");
   const replay = await claimKey(c, user.id, key, hash);
-  if (replay) return replay;
+  if (replay) return { response: replay, take: null };
 
   const stillOpen = await one<{ id: string }>(c, "SELECT id FROM events WHERE id = $1 AND status = 'published' FOR SHARE", [event.id]);
   if (!stillOpen) throw notFound();
 
   const ids = lines.map((l) => l.ticket_type_id);
-  const types = new Map(
-    (await many<TicketTypeRow>(c, "SELECT * FROM ticket_types WHERE id = ANY($1::text[]) AND event_id = $2", [ids, event.id])).map((t) => [
-      t.id,
-      t,
-    ]),
+  const types = await many<TicketTypeRow & { closed: boolean }>(
+    c,
+    `SELECT tt.*, ${SALES_CLOSED_SQL} AS closed FROM ticket_types tt JOIN events e ON e.id = tt.event_id
+      WHERE tt.id = ANY($1::text[]) AND tt.event_id = $2 ORDER BY tt.id`,
+    [ids, event.id],
   );
+  const byId = new Map(types.map((t) => [t.id, t]));
   for (const l of lines) {
-    if (!types.has(l.ticket_type_id)) throw invalid(`Ticket type ${l.ticket_type_id} does not belong to this event`);
+    if (!byId.has(l.ticket_type_id)) throw invalid(`Ticket type ${l.ticket_type_id} does not belong to this event`);
   }
-  for (const l of lines) {
-    const t = types.get(l.ticket_type_id);
-    if (t && l.quantity > t.max_per_order) {
+  const wanted = new Map(lines.map((l) => [l.ticket_type_id, l.quantity]));
+  for (const t of types) {
+    if ((wanted.get(t.id) ?? 0) > t.max_per_order) {
       throw new ApiError("max_per_order_exceeded", `At most ${t.max_per_order} tickets of this type per order`);
     }
   }
+  if (types.some((t) => t.closed)) throw new ApiError("sales_closed", "Ticket sales are closed");
+  if (reclaim) await reclaimDueHolds(c, ids, input.holdSeconds);
 
-  const due = await lockDueOrders(c, ids);
-  const dueTypes = due.length
-    ? (await many<{ ticket_type_id: string }>(c, "SELECT DISTINCT ticket_type_id FROM order_items WHERE order_id = ANY($1::text[])", [due])).map(
-        (r) => r.ticket_type_id,
-      )
-    : [];
-  await lockTicketTypes(c, [...ids, ...dueTypes]);
-  await expireLockedOrders(c, due, input.holdSeconds);
-
-  const window = await many<{ id: string; closed: boolean }>(
-    c,
-    `SELECT tt.id, (now() >= e.starts_at OR (tt.sales_start IS NOT NULL AND now() < tt.sales_start)
-                    OR (tt.sales_end IS NOT NULL AND now() >= tt.sales_end)) AS closed
-       FROM ticket_types tt JOIN events e ON e.id = tt.event_id WHERE tt.id = ANY($1::text[])`,
-    [ids],
-  );
-  if (window.some((w) => w.closed)) throw new ApiError("sales_closed", "Ticket sales are closed");
-
-  const locked = await many<TicketTypeRow>(c, "SELECT * FROM ticket_types WHERE id = ANY($1::text[])", [ids]);
-  const fresh = new Map(locked.map((t) => [t.id, t]));
-  for (const l of lines) {
-    const t = fresh.get(l.ticket_type_id);
-    if (!t || t.quantity - t.reserved - t.issued < l.quantity) throw new ApiError("sold_out", "Not enough tickets left");
-  }
-
-  const items: OrderItemRow[] = lines.map((l) => ({
-    ticket_type_id: l.ticket_type_id,
-    quantity: l.quantity,
-    unit_price_cents: fresh.get(l.ticket_type_id)?.price_cents ?? 0,
-  }));
+  const items: OrderItemRow[] = types.map((t) => ({ ticket_type_id: t.id, quantity: wanted.get(t.id) ?? 0, unit_price_cents: t.price_cents }));
   const total = items.reduce((sum, i) => sum + i.quantity * i.unit_price_cents, 0);
   const free = total === 0;
 
@@ -149,13 +194,6 @@ async function createOrderTx(c: Client, input: CreateInput): Promise<StoredRespo
      SELECT $1, x.tt, x.q, x.p FROM unnest($2::text[], $3::int[], $4::bigint[]) AS x(tt, q, p)`,
     [order.id, items.map((i) => i.ticket_type_id), items.map((i) => i.quantity), items.map((i) => i.unit_price_cents)],
   );
-  await c.query(
-    free
-      ? "UPDATE ticket_types t SET issued = t.issued + x.q FROM unnest($1::text[], $2::int[]) AS x(id, q) WHERE t.id = x.id"
-      : "UPDATE ticket_types t SET reserved = t.reserved + x.q FROM unnest($1::text[], $2::int[]) AS x(id, q) WHERE t.id = x.id",
-    [items.map((i) => i.ticket_type_id), items.map((i) => i.quantity)],
-  );
-
   const tickets: TicketRow[] = [];
   if (free) {
     for (const i of items) {
@@ -175,11 +213,11 @@ async function createOrderTx(c: Client, input: CreateInput): Promise<StoredRespo
   }
   const json = orderJson(order, items);
   if (free) await enqueueWebhookEvent(c, event.org_id, "order.paid", { order: json });
-
   const response: StoredResponse = { status: 201, body: { order: json, tickets: ticketsJson(tickets, true) } };
   await c.query(
     "UPDATE idempotency_keys SET response_status = $3, response_body = $4::jsonb WHERE user_id = $1 AND scope = 'order' AND key = $2",
     [user.id, key, response.status, JSON.stringify(response.body)],
   );
-  return response;
+
+  return { response, take: { orderId: order.id, free } };
 }

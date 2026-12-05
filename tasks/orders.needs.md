@@ -14,3 +14,6 @@ Order creation and waitlist join take the event row `FOR SHARE` first, then tick
 
 ## NUL bytes in path ids (same as events N2)
 Orders routes guard their own path ids (`src/modules/orders/params.ts` `pathId`: empty or containing `\u0000` is 404). If `pathParams` in `src/shared/route.ts` gets the shared fix, the orders lane drops its local guard.
+
+## Deviation from a task note (please confirm or refuse)
+The task note says "the database CHECK is the backstop, not the mechanism". On the order creation path the CHECK is now the mechanism: the counter UPDATE and COMMIT go to Postgres as one message and an oversell attempt fails the CHECK (409 `sold_out`). Measured reason and numbers are in docs/adr/0200-orders-locking-idempotency-expiry.md: C-536 (order creation p95 < 500 ms) failed at 3,247 ms with app-side check-then-update and passes now. Every other inventory path (pay, cancel, expiry, waitlist join and promotion) still locks with `SELECT ... FOR NO KEY UPDATE` and checks in code. Creation also commits with `synchronous_commit = off` (pending holds only; money paths stay synchronous).

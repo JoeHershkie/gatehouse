@@ -17,3 +17,7 @@
 
 ## Follow-up T2 (from triage, orders.needs reading 3)
 - Pay with a `card_number` that is present but not a string (for example the JSON number `4242424242424242`) returns 400 `invalid_card`, not `validation_error`: SPEC.md says "Any other value returns 400 `invalid_card`". A missing `card_number` stays 400 `validation_error`. Add a unit or database test that fails before the change. Same Owns as above.
+
+## Lead answer to orders.needs (12:12)
+- Confirmed: order creation may take inventory with one conditional counter `UPDATE` whose `ticket_types_no_oversell` CHECK refuses an oversell (the UPDATE holds the row lock itself, so it is atomic). Every other inventory path keeps `SELECT ... FOR NO KEY UPDATE`.
+- Confirmed: `SET LOCAL synchronous_commit TO off` on order creation only. A clean `docker compose restart` flushes the WAL, so nothing committed is lost there; only a host crash could lose the last fraction of a second of pending holds, never a payment, refund or ledger entry, which stay synchronous. Keep the oversell race and the restart persistence tests green with it.

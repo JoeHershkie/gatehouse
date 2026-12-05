@@ -26,3 +26,7 @@
 - 191 new clauses C-684 to C-874 (`uncovered_at_most` 191) and 33 retired tags (`retired_tags_at_most` 33; C-380, C-396, C-401, C-419, C-471, C-571 are new this twist, the rest are left from twist 1). Lower both to 0 as you land.
 - Recheck every test that passed before the twist for a value it changed: the ledger summary's exact keys, `total_cents` arithmetic, the export column list, waitlist promotion of a price-0 type, refund amounts, the ticket and order object keys if a test compares whole objects.
 - The tests tasks/twist.md asks for, except the tenancy ones (testwritersec).
+
+## Follow-up T2 (lead, 15:28): suite bugs from the full gate on f085f2f
+- `tests/conformance/security/addendum-b.test.ts`: "every new non-public route returns 401 ..." (C-039, C-040, C-687, C-689, C-692, C-829, C-831) throws `TypeError: Request with GET/HEAD method cannot have body` before reaching the app: send no body on GET and HEAD. The injection-string test (C-556, C-693, C-694, C-720) throws `Cannot read properties of undefined (reading 'every')` at line 151: the response it reads has no such list, so assert on the shape the contract gives, and fail with the response in the message.
+- The perf file timed out seeding the spec dataset (C-539) while ten lanes were running; leave its timeout alone, `gates/gate.sh` runs it alone.

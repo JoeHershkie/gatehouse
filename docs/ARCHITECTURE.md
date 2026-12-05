@@ -274,7 +274,7 @@ Constraints that hold the spec's invariants in the database itself:
 
 ## Request flow
 
-The hottest and most expensive path is `POST /api/events/{eventId}/orders`.
+The hottest and most expensive path is `POST /api/events/{eventId}/orders`: the spec scores overselling as the costliest bug and measures its p95 under 50 clients.
 
 ```mermaid
 sequenceDiagram
@@ -283,19 +283,23 @@ sequenceDiagram
   participant P as Postgres
   C->>A: POST /orders, Bearer token, Idempotency-Key
   A->>P: look up token hash (401 if missing, expired or revoked)
-  A->>P: BEGIN
-  A->>P: INSERT idempotency_keys (blocks a concurrent request with the same key)
-  A->>P: SELECT ticket_types ... FOR NO KEY UPDATE, in id order
-  Note over A,P: 409 sold_out if any line exceeds quantity - reserved - issued
-  A->>P: UPDATE ticket_types SET reserved = reserved + n (CHECK holds)
-  A->>P: INSERT orders, order_items (expires_at = now + ORDER_HOLD_SECONDS)
-  A->>P: store the response on the idempotency row, COMMIT
-  A-->>C: 201 {order, tickets: []}
+  A->>P: BEGIN, SET synchronous_commit = off
+  A->>P: INSERT idempotency_keys ON CONFLICT DO NOTHING
+  Note over A,P: a concurrent request with the same key blocks here, then replays or gets 409 idempotency_conflict
+  A->>P: SELECT event FOR SHARE (waits for a running cancellation)
+  A->>P: INSERT orders, order_items, outbox row, stored response
+  A->>P: one message: UPDATE ticket_types SET reserved (or issued, if free) + n; COMMIT
+  alt the CHECK ticket_types_no_oversell fails
+    P-->>A: whole transaction aborted, idempotency row included
+    A-->>C: 409 sold_out
+  else
+    A-->>C: 201 {order, tickets: []}
+  end
 ```
 
-Lock order is by ticket type id, so two orders for the same pair of types cannot deadlock. `FOR NO KEY UPDATE` is used instead of `FOR UPDATE` because inserting order items takes a key-share lock on the ticket type row, which `FOR UPDATE` would block. A failed request rolls back its idempotency row, so its key stays unused.
+Inventory is taken in the last statement, sent in the same message as `COMMIT`, so the ticket type row lock is held only inside Postgres and never across a network round trip or a WAL flush. When stock runs out, the `ticket_types_no_oversell` CHECK rejects the update and the whole order rolls back, so an oversell is impossible by construction rather than by a check in code. That message carries no client input: only the server-generated order id, checked against the UUID format. Pending holds commit with `synchronous_commit = off`; payments, refunds and cancellations stay synchronous. Measured on local Docker with 50 clients on one ticket type, this took order creation from 23 orders/s at a p95 of 7,992 ms (lock, check and write in app code) to 451 orders/s at 237 ms ([ADR 0200](adr/0200-orders-locking-idempotency-expiry.md)).
 
-Every path that frees units (cancel, expiry, refund) decrements `reserved` or `issued` under the same lock and calls `releaseUnits`, which offers each unit to the waitlist before it goes back on sale.
+Every other path that moves inventory (pay, cancel, expiry, refund, waitlist join and promotion, event cancellation) locks in one order: the event row, then order rows, then ticket type rows in id order, all with `FOR NO KEY UPDATE` (event creation-side paths take the event `FOR SHARE`). One lock order means they queue instead of deadlocking, and `FOR NO KEY UPDATE` does not block the key-share locks that inserting child rows takes. Freed units go through the waitlist first: each one promotes the first person in line to a pending one-ticket order while the ticket type row is still locked ([ADR 0250](adr/0250-money-locking-and-check-order.md)).
 
 ## Trade-offs
 
@@ -304,4 +308,7 @@ Every path that frees units (cancel, expiry, refund) decrements `reserved` or `i
 | Plain SQL through `pg`, no ORM | More SQL to write; in exchange every lock and constraint is visible | [ADR 0001](adr/0001-lead-stack.md) |
 | Inventory counters on the ticket type row | Every inventory change must take the row lock; `remaining` costs one subtraction | [ADR 0002](adr/0002-lead-inventory-counters.md) |
 | Validation inside handlers, not by the framework | Each handler calls `parse()` itself; the error order the spec demands needs the database first | [ADR 0003](adr/0003-lead-default-deny-and-precedence.md) |
-| Webhook outbox in Postgres, no message broker | Delivery polls a table; one fewer service to boot and nothing lost on restart | [DECISIONS.md](../DECISIONS.md) |
+| Webhook outbox in Postgres, no message broker | The worker polls a table; one fewer service to boot and nothing lost on restart | [ADR 0350](adr/0350-webhooks-delivery-and-ssrf.md) |
+| Order creation takes stock in the same message as `COMMIT`, with the CHECK as the mechanism | One hand-built SQL message on the hot path; in exchange p95 fell from about 8 s to 237 ms under 50 clients | [ADR 0200](adr/0200-orders-locking-idempotency-expiry.md) |
+| Own DST resolution instead of the date library's | More code; the library moves a skipped time forward and picks the later of two repeated times, both against the spec | [ADR 0150](adr/0150-events-local-time-resolution.md) |
+| Scrypt from Node's standard library | Hashing runs on the libuv thread pool, which bounds concurrent logins | [ADR 0100](adr/0100-identity-passwords-and-lockout.md) |

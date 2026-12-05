@@ -13,3 +13,7 @@
   - Last owner: demotion and removal take a lock on the org's owner set in one transaction, so two owners demoting each other at once leave one owner (`FOR NO KEY UPDATE` on rows other rows reference, per CLAUDE.md).
   - Org lists include the caller's `role`; member lists are `{user, role}`. Non-members get 404 for anything in the org, members without the right get 403.
 - ADR: 0100-0149
+
+## Follow-up T1 (from triage, top priority: it fails `make verify` at random for every lane)
+- `tests/db/identity/orgs.test.ts` "two owners demoting or removing each other at the same moment leave exactly one owner" failed in a land gate at round 7 with `[204, 'not_found']` where it expects `[204, 'last_owner']`. When the second request is authorised after the first commits, its caller is no longer a member (DELETE rounds: 404) or no longer an owner (PATCH rounds: 403), which access-first precedence (ADR 0003) makes correct. The outcome depends on timing, so the test is flaky.
+- Decide which outcome the spec wants for the late request, make the app and the test agree, and keep the invariant the test exists for: exactly one success and exactly one owner left, every round. Run the test in a loop (at least 20 times) before landing to show it no longer flakes. Same Owns as above.

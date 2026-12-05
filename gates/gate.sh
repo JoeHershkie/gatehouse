@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# One-command gates. Usage: gates/gate.sh [fast|static|image|boot|suites|graders|fuzz|zap|load|load-local|all]
+# One-command gates. Usage: gates/gate.sh [selftest|fast|static|image|boot|suites|graders|fuzz|zap|load|load-local|all]
 #   fast   = static scans on the working tree (run after every change)
+#   selftest = checks the gitleaks step itself on two throwaway repos
 #   image  = build the app image from the working tree; Trivy scans it (HIGH, CRITICAL), it must not run as root,
 #            every built compose service is read-only with no capabilities, and the app is not the db superuser
 #   all    = static + clean-clone boot + conformance + fuzz + zap + load, all against the
@@ -71,6 +72,40 @@ g_pull() { # run once on good wifi: images, semgrep rule packs, trivy DB
   "${DRUN[@]}" -v gate-trivy-cache:/root/.cache "$IMG_TRIVY" fs --download-db-only --quiet
 }
 
+# Gitleaks over the full history of the commit under test (HEAD of $1) and nothing else: worktrees share one git dir,
+# so the default (every ref) would also scan other lanes' branches and stashes. -v puts each finding's file and line
+# (redacted) in the log. Args: repo directory, result name.
+g_gitleaks() {
+  local dir="${1:-$ROOT}" name="${2:-gitleaks}" common
+  common="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)"
+  run "$name" "${DRUN[@]}" -v "$common:$common:ro" -v "$dir:/src" "$IMG_GITLEAKS" git /src --log-opts=HEAD --redact -v --no-banner
+  local grc=$?
+  if [ "$grc" = 0 ] && grep -q ' 0 commits scanned' "$OUT/$name.log"; then echo "gitleaks scanned 0 commits: the git history was not readable"; grc=1; fi
+  record "$name" "$grc"
+  return "$grc"
+}
+
+# Self-test of g_gitleaks: a throwaway repo whose HEAD history is clean and whose side branch holds a token must pass;
+# the same token in HEAD's history must fail. The token is generated here, so nothing token-shaped is committed.
+g_selftest() {
+  local t tok; t="$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")" || { record selftest-gitleaks 1; return 1; }
+  tok="ghp_$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 36)"
+  ( cd "$t" && git init -q -b main . && git config user.email gate@example.com && git config user.name gate \
+    && echo clean > README && git add README && git commit -qm clean \
+    && git checkout -q -b side && printf 'token = "%s"\n' "$tok" > leak.txt && git add leak.txt && git commit -qm leak \
+    && git checkout -q main ) || { rm -rf "$t"; record selftest-gitleaks 1; return 1; }
+  local side=1 head=1
+  g_gitleaks "$t" selftest-gitleaks-side-branch >/dev/null; side=$?
+  ( cd "$t" && git merge -q --ff-only side ) || { rm -rf "$t"; record selftest-gitleaks 1; return 1; }
+  g_gitleaks "$t" selftest-gitleaks-on-head >/dev/null; head=$?
+  rm -rf "$t"
+  RESULTS=(); FAILED=0
+  note "selftest-gitleaks"
+  echo "token only on a side branch: gitleaks exit $side (want 0)"
+  echo "token in HEAD's history: gitleaks exit $head (want non-zero)"
+  [ "$side" = 0 ] && [ "$head" != 0 ]; record selftest-gitleaks $?
+}
+
 g_static() { # arg: directory to scan
   local dir="${1:-$ROOT}"
   # In a git worktree .git is a file pointing at the main repo's .git; mount that at the same path
@@ -91,10 +126,7 @@ g_static() { # arg: directory to scan
       --exclude gates --exclude .claude --exclude transcripts .
     record semgrep $?
   fi
-  run gitleaks "${DRUN[@]}" "${gitmount[@]}" -v "$dir:/src" "$IMG_GITLEAKS" git /src --redact --no-banner
-  local grc=$?
-  if [ "$grc" = 0 ] && grep -q ' 0 commits scanned' "$OUT/gitleaks.log"; then echo "gitleaks scanned 0 commits: the git history was not readable"; grc=1; fi
-  record gitleaks "$grc"
+  g_gitleaks "$dir"
   run trivy "${DRUN[@]}" -v "$dir:/src" -v gate-trivy-cache:/root/.cache "$IMG_TRIVY" \
     fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --quiet \
     --skip-dirs gates/out /src
@@ -301,6 +333,7 @@ summary() {
 
 case "${1:-all}" in
   pull)   g_pull ;;
+  selftest) g_selftest; summary ;;
   fast|static) g_static "$ROOT"; summary ;;
   image)  g_image "$ROOT"; summary ;;
   boot)   g_boot; g_down; summary ;;
@@ -316,5 +349,5 @@ case "${1:-all}" in
   all)    g_static "$ROOT"
           if g_boot; then g_image "$CLONE"; g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; g_graders; fi
           g_down; summary ;;
-  *) echo "usage: $0 [pull|fast|image|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
+  *) echo "usage: $0 [pull|selftest|fast|image|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;
 esac

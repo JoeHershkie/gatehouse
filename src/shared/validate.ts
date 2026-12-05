@@ -7,6 +7,11 @@ import { ApiError, invalid } from "./errors.ts";
 export const INVALID_JSON = Symbol("invalid-json");
 export const UNSUPPORTED_BODY = Symbol("unsupported-body");
 
+/** For routes that take no body: a body that is not valid JSON is still 400. Call it after access checks. */
+export function noBody(value: unknown): void {
+  if (value === INVALID_JSON) throw invalid("Body is not valid JSON");
+}
+
 const cache = new WeakMap<TSchema, ReturnType<typeof Compile>>();
 
 function compiled(schema: TSchema): ReturnType<typeof Compile> {

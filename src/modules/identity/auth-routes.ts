@@ -4,7 +4,7 @@ import { ApiError } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
 import { caller, type RouteDef } from "../../shared/route.ts";
 import { serializeUser, type UserRow } from "../../shared/serialize.ts";
-import { parse } from "../../shared/validate.ts";
+import { noBody, parse } from "../../shared/validate.ts";
 import { releaseLoginAttempt, reserveLoginAttempt } from "./lockout.ts";
 import { dummyHash, hashPassword, verifyPassword } from "./password.ts";
 import { EMAIL_MAX, LoginBody, RegisterBody } from "./schemas.ts";
@@ -72,6 +72,7 @@ export const authRoutes: RouteDef[] = [
     schema: { tags: ["auth"], summary: "Revoke the token used for this request" },
     handler: async (req, reply, ctx) => {
       caller(req);
+      noBody(req.body);
       if (req.token) await revokeToken(ctx.db, req.token);
       return reply.code(204).send();
     },

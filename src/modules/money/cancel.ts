@@ -7,6 +7,7 @@ import { enqueueWebhookEvent } from "../../shared/outbox.ts";
 import { caller, pathParams, type AppContext } from "../../shared/route.ts";
 import { serializeEvent, type EventRow, type OrderRow } from "../../shared/serialize.ts";
 import { ORDER_COLUMNS, serializeOrders } from "./order-view.ts";
+import { noBody } from "../../shared/validate.ts";
 
 /** Thrown when an order appeared for the event between locking the orders and locking the ticket types.
  * Its code is Postgres's serialization_failure, so withTx runs the whole cancellation again. */
@@ -30,6 +31,7 @@ export async function cancelEventHandler(req: FastifyRequest, _reply: unknown, c
   const exists = await one(ctx.db, "SELECT 1 FROM events WHERE id = $1 AND org_id = $2", [eventId, orgId]);
   if (!exists) throw notFound();
   requireOwner(role);
+  noBody(req.body);
   const event = await withTx(ctx.db, (client) => cancelEventInTx(client, orgId, eventId));
   return { event };
 }

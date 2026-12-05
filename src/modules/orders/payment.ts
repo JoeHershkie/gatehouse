@@ -7,7 +7,7 @@ import { caller, type Handler } from "../../shared/route.ts";
 import { pathId } from "./params.ts";
 import type { OrderRow, TicketRow } from "../../shared/serialize.ts";
 import type { AuthUser } from "../../shared/types.ts";
-import { parse } from "../../shared/validate.ts";
+import { noBody, parse } from "../../shared/validate.ts";
 import { expireLockedOrders } from "./expiry.ts";
 import { lockTicketTypes, releaseHolds } from "./inventory.ts";
 import { classifyCard, type CardOutcome } from "./rules.ts";
@@ -123,6 +123,7 @@ export const cancelOrder: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
   const orderId = pathId(req, "orderId");
   await requireBuyer(ctx.db, orderId, user);
+  noBody(req.body);
   const holdSeconds = ctx.config.orderHoldSeconds;
   const result = await withTx(ctx.db, async (c) => {
     const locked = await lockPendingOrder(c, orderId, holdSeconds);

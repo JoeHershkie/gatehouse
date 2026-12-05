@@ -6,7 +6,7 @@ import { ApiError, invalid, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
 import { caller, pathParams, type AppContext, type RouteDef } from "../../shared/route.ts";
 import { serializeEvent, serializeTicketType, type EventRow, type TicketTypeRow } from "../../shared/serialize.ts";
-import { parse } from "../../shared/validate.ts";
+import { noBody, parse } from "../../shared/validate.ts";
 import { resolveEventTimes } from "./localtime.ts";
 import {
   CreateEventBody,
@@ -98,6 +98,7 @@ async function patchEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppCon
 
 async function publish(req: FastifyRequest, _reply: FastifyReply, ctx: AppContext) {
   const { orgId, event: found } = await memberEvent(req, ctx);
+  noBody(req.body);
   const event = await withTx(ctx.db, async (tx) => {
     const current = await store.findOrgEvent(tx, orgId, found.id, "FOR NO KEY UPDATE");
     if (!current) throw notFound();

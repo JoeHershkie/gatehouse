@@ -80,7 +80,7 @@ export default function (ctx) {
       const won = [];
       replies.forEach((r, i) => {
         const s = sends[i];
-        if (r.timings.duration > LIMIT_MS) slow++;
+        if (r.timings.duration > LIMIT_MS && ++slow === 1) console.error(`[seats] slow reply: ${s.kind} ${r.status} ${errorCode(r) || ''} after ${Math.round(r.timings.duration)} ms`);
         if (s.kind !== 'order') return;
         if (r.status === 201) {
           const o = json(r).order;

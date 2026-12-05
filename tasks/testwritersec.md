@@ -24,3 +24,9 @@
 
 ## Follow-up T1 (lead, 15:28): ledger summary keys under Addendum B
 - `tests/conformance/tenancy/isolation.test.ts:83` (C-368, C-679) deep-equals the ledger summary to the v1 three keys; Addendum B adds `fees_cents` and `tax_cents` (C-778). Compare the keys the test cares about, or expect all five.
+
+## Follow-up T2 (lead, 16:20): edge sweep of tenancy and roles
+- Every org-scoped route, Addendum A and B included: an id of another org in the path and in the body is 404 with the same body as an unknown id, never 403 and never a different message.
+- A role by route matrix for the Teams roles: org owner, staff in no team, team member, team lead, lead of an ancestor team, lead of a sibling team, former lead, attendee, another org's owner. For each route, the status the spec gives, and on list and export routes exactly the rows that role may see.
+- Precedence with ids in the body follows ambiguities.md N3 as it stands; check that every route applies it the same way.
+- A new test that fails means the app is wrong: never relax it. Put each failure in tasks/testwritersec.needs.md for the lead.

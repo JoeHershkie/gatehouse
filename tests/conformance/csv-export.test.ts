@@ -111,6 +111,32 @@ describe("CSV attendee export", () => {
     }
   });
 
+  test("C-473 a formula behind leading spaces, a line break or a full-width sign is neutralised too", async () => {
+    const w = await world({ tt: { quantity: 50 } });
+    const names = ["  =1+2", " +SUM(1,2)", "\n=1+2", "\r\n@cmd", "＝1+2", "＋1", "－1", "＠cmd"];
+    const sent: string[] = [];
+    for (const name of names) {
+      const res = await api("POST", "/api/auth/register", { body: { email: email("fw"), password: "long-enough-pw", name } });
+      if (res.status !== 201) continue;
+      const token = (res.body as { token: string }).token;
+      await paidOrder(token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);
+      sent.push(name);
+    }
+    const imp = expectOk(await importCsv(w.owner.token, w.org.id, w.event.id, csvText(names.map((n) => [email("fi"), n, w.tt.name]))));
+    assert.ok(sent.length + imp.imported > 0, "at least one such name reached the attendee list");
+    const rows = rowsOf((await exportCsv(w)).text).slice(1);
+    assert.equal(rows.length, sent.length + imp.imported);
+    const formula = ["=", "+", "-", "@", "＝", "＋", "－", "＠"];
+    for (const row of rows) {
+      for (const cell of row) {
+        let i = 0;
+        while (i < cell.length && (cell.charCodeAt(i) <= 0x20 || cell.charCodeAt(i) === 0x3000 || /\s/.test(cell.charAt(i)))) i++;
+        const rest = cell.slice(i);
+        assert.ok(!formula.some((c) => rest.startsWith(c)), `cell ${JSON.stringify(cell)} would be read as a formula`);
+      }
+    }
+  });
+
   test("C-473 a ticket type name starting with = is neutralised too", async () => {
     const w = await world({ tt: { name: "=cmd()", quantity: 5 } });
     await paidOrder(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }]);

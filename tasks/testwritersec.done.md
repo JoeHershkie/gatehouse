@@ -1,5 +1,14 @@
 # testwritersec: done
 
+## Follow-up T2 (edge sweep), landed e751919 and the commit after it
+
+Run on a stack built from main at 352e917: tenancy/ has 303 tests, 301 pass and 0 fail. The 2 skipped are fan-out tests that need `WEBHOOK_ALLOWED_HOSTS` in the test environment. `uncovered_at_most` stays 0 (852 of 852).
+- team-matrix.test.ts: three more positions on all 42 cells: a former lead (removed from their only team), an attendee who bought a ticket to the event, and another org's owner. That makes 16 positions.
+- rows.test.ts: 9 roles (owner, staff in no team, team member, lead, ancestor lead, sibling lead, former lead, attendee, another org's owner) over 6 events (root, event, child, sibling, apart, no team). For each role, every list and export holds exactly the rows it may see: org events, org orders, ledger items and summary, attendees, CSV export, promo codes, webhooks, teams, team members, org members, /api/orgs, /me/orders and /me/tickets. The checks use pages of 100 and pages of 1.
+- bodies.test.ts: another org's id in a body answers exactly as an unknown id (`team_id`, `parent_team_id`, `user_id` 404; order `ticket_type_id`, refund `ticket_ids`, promo `ticket_type_ids` 400; check-in code 404; promo code 400 `invalid_promo_code`). The body-id order (403, then 400, then 404) is checked on team member add, team create and move, event create and edit, and refunds.
+- paths.test.ts: on every route inside an event they do not cover, staff in a team get the same 404 body as for unknown ids. The org's own staff naming org B's ids under org A's path get the unknown-id 404 on every nested route, never 403. Under the caller's own event, another org's ticket type, promo code or member gets the same 404 as an unknown one, and so does another lead's webhook.
+- Nothing failed on the app, so no new app findings. Assumptions A8 to A11 are in the needs file.
+
 First suite land 0242ffd (v1 routes). Twist 1 and Twist 2 extension landed at c118225 and after (see the git log of `tests/conformance/tenancy/`). `uncovered_at_most` stays 0 (trace_check: 852 of 852 active clauses tested).
 
 Run on a stack built from a8904ad with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 268 pass, about 3 minutes with `--test-concurrency=2` on the shared Mac. Rerun on 0f212c7 (main at the time): 268 of 268 pass, fan-out included, no 5xx or error lines in the app log. (On c118225, one failed: the app finding below, fixed on main by 8311ec9.)

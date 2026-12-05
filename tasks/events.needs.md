@@ -14,3 +14,6 @@ Postgres refuses `\u0000` in text parameters (SQLSTATE 22021), and the error han
 - Strings: `title` and ticket type `name` 1 to 200 characters and not blank; `description` up to 10,000.
 - PATCH 400 checks (including a resulting `ends_at <= starts_at` or sales window) run before 409 `event_cancelled` and `quantity_below_sold`, per the contract's precedence.
 - Publish ignores any body.
+
+## N4. ADR index (docs/adr/README.md)
+Please add `0150-events-local-time-resolution.md` to the events table: "Wall-clock event times resolved by probing the zone's offsets; edits lock the event row".

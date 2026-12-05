@@ -1,4 +1,4 @@
-import { requireMember } from "../../shared/access.ts";
+import { orgAccess, visibleEventsSql } from "../../shared/access.ts";
 import { many, type Queryable } from "../../shared/db.ts";
 import { notFound } from "../../shared/errors.ts";
 import { parsePage, toPage, type Page } from "../../shared/pagination.ts";
@@ -24,18 +24,14 @@ export const getOrder: Handler = async (req, _reply, ctx) => {
   return { order: orderJson(access.order, items.get(orderId) ?? []), tickets: ticketsJson(tickets, access.buyer) };
 };
 
-const ORDER_LIST_SQL = {
-  user_id: "SELECT * FROM orders WHERE user_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
-  org_id: "SELECT * FROM orders WHERE org_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
-} as const;
-
-async function orderPage(db: Queryable, where: keyof typeof ORDER_LIST_SQL, param: string, query: unknown, scope: string): Promise<Page<OrderJson>> {
+async function orderPage(db: Queryable, sql: string, params: unknown[], query: unknown, scope: string): Promise<Page<OrderJson>> {
   const page = parsePage(query, scope);
-  const rows = await many<OrderRow & { seq: number }>(
-    db,
-    ORDER_LIST_SQL[where],
-    [param, page.afterSeq, page.limit + 1],
-  );
+  const n = params.length;
+  const rows = await many<OrderRow & { seq: number }>(db, `${sql} AND o.seq > $${n + 1} ORDER BY o.seq LIMIT $${n + 2}`, [
+    ...params,
+    page.afterSeq,
+    page.limit + 1,
+  ]);
   const items = await loadItems(
     db,
     rows.slice(0, page.limit).map((r) => r.id),
@@ -46,14 +42,17 @@ async function orderPage(db: Queryable, where: keyof typeof ORDER_LIST_SQL, para
 
 export const listMyOrders: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
-  return orderPage(ctx.db, "user_id", user.id, req.query, `me-orders:${user.id}`);
+  return orderPage(ctx.db, "SELECT o.* FROM orders o WHERE o.user_id = $1", [user.id], req.query, `me-orders:${user.id}`);
 };
 
 export const listOrgOrders: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
   const orgId = pathId(req, "orgId");
-  await requireMember(ctx.db, orgId, user.id);
-  return orderPage(ctx.db, "org_id", orgId, req.query, `org-orders:${orgId}`);
+  const access = await orgAccess(ctx.db, orgId, user.id);
+  const params: unknown[] = [orgId];
+  const visible = visibleEventsSql(access, "e.team_id", params);
+  const sql = `SELECT o.* FROM orders o JOIN events e ON e.id = o.event_id WHERE o.org_id = $1 AND ${visible}`;
+  return orderPage(ctx.db, sql, params, req.query, `org-orders:${orgId}`);
 };
 
 export const listMyTickets: Handler = async (req, _reply, ctx) => {

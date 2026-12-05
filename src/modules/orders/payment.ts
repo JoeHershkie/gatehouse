@@ -1,4 +1,5 @@
 import { Type } from "typebox";
+import { orgAccess, seesEvent } from "../../shared/access.ts";
 import { one, withTx, type Client, type Queryable } from "../../shared/db.ts";
 import { ApiError, forbidden, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
@@ -22,15 +23,19 @@ export interface OrderAccess {
 }
 
 export async function orderAccess(db: Queryable, orderId: string, userId: string): Promise<OrderAccess | null> {
-  const row = await one<OrderRow & { member: boolean }>(
+  const row = await one<OrderRow & { member: boolean; team_id: string | null }>(
     db,
-    `SELECT o.*, (m.user_id IS NOT NULL) AS member FROM orders o
+    `SELECT o.*, (m.user_id IS NOT NULL) AS member, e.team_id FROM orders o
+       JOIN events e ON e.id = o.event_id
        LEFT JOIN memberships m ON m.org_id = o.org_id AND m.user_id = $2
       WHERE o.id = $1 AND (o.user_id = $2 OR m.user_id IS NOT NULL)`,
     [orderId, userId],
   );
   if (!row) return null;
-  return { order: row, buyer: row.user_id === userId };
+  const { member, team_id, ...order } = row;
+  if (order.user_id === userId) return { order, buyer: true };
+  if (!member || !seesEvent(await orgAccess(db, order.org_id, userId), team_id)) return null;
+  return { order, buyer: false };
 }
 
 async function requireBuyer(db: Queryable, orderId: string, user: AuthUser): Promise<void> {

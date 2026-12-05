@@ -59,6 +59,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0350](0350-webhooks-delivery-and-ssrf.md) | Webhook delivery from a leased outbox, pinned to the checked address | initial spec | `tests/db/webhooks/webhooks.test.ts` |
 | [0351](0351-webhooks-unresolvable-hosts.md) | Unresolvable webhook hosts: accepted at registration unless the name marks them internal | organiser answer 12:11 | `tests/unit/webhooks/names.test.ts` |
 | [0352](0352-webhooks-lead-scoped-routes.md) | Webhook routes under Addendum A: owners manage every webhook, leads only their own | Addendum A (teams) | `tests/db/webhooks/webhooks.test.ts` |
+| [0353](0353-webhooks-special-use-ranges.md) | Webhook targets: special-use address ranges are blocked, and host names are canonicalised before the name rules | Security review (Gemini audit 15:57 item 10) | `tests/unit/webhooks/address.test.ts` |
 
 ## gates
 

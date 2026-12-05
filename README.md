@@ -64,7 +64,9 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 
 - Default deny: a route without a declared auth policy fails to register, and public routes are one allowlist (`src/shared/public-routes.ts`).
 - Cross-tenant access is always 404: a missing org and a non-member get the same answer (`src/shared/access.ts`).
+- Passwords are stored only as salted scrypt hashes; more than 10 failed logins for one email in 60 seconds are refused with 429, and a wrong password and an unknown email get the same answer ([ADR 0100](docs/adr/0100-identity-passwords-and-lockout.md)).
 - Bearer tokens are stored only as a SHA-256 hash, expire after 24 hours and can be revoked (`src/shared/auth.ts`).
+- CSV exports are safe to open in a spreadsheet (formula cells are neutralised), and cover uploads are accepted only when their bytes are a PNG or JPEG.
 - Logs redact the `Authorization` header and any `password`, `card_number`, `token` or `secret` field (`src/app.ts`).
 - No credential is committed: the database password is generated on first boot into a Docker volume.
 
@@ -73,7 +75,7 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 | Axis | Evidence in this repo |
 |---|---|
 | Hidden test suite | `tests/conformance/`, traced clause by clause in [docs/TRACEABILITY.md](docs/TRACEABILITY.md) |
-| Security | [Security](#security) above, the gate scans in `gates/`, decisions in [DECISIONS.md](DECISIONS.md) |
+| Security | [docs/SECURITY.md](docs/SECURITY.md) (threat model, each control with its test), the gate scans in `gates/`, decisions in [DECISIONS.md](DECISIONS.md) |
 | Correctness under load | `ticket_types_no_oversell` and the other constraints in `db/migrations/001_schema.sql`, [ADR 0002](docs/adr/0002-lead-inventory-counters.md) |
 | Architecture and docs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/adr/](docs/adr/README.md), this file |
 

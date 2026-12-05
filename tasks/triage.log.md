@@ -193,3 +193,8 @@ Highest first. Tick the box and add the commit when done.
 | money.done, orders.done (Twist 2) | C-039/C-040 Addendum B 401 tests fail on every app: `bodyFor` gives `GET .../promo-codes` a body | dispute: docs/spec-disputes/triage.md (testwriter) |
 | orders.done (Twist 2) | Orders twist 2 done (799d1cf, b9fb811) | done; latency to be measured by the gates lane |
 | money.done T5 | Cancel releases promo claims, no waitlist promotion (95ac94e) | done |
+| main (c829b2d) | Testwriter follow-ups from the full gate (GET with a body, `data` list, v1 summary) | done by the lead; promos and triage disputes on the same tests |
+| promos.done, seats.done | Promos and seats done | done |
+| events.needs N12 (local) | ambiguities.md line 138: only a `team_id` that changes the team is a move; T1 and T2 done | lead |
+| testwritersec.needs N3 (local) | Room question: a 404 for an id in the body against a 403 or 400 on the same request | lead, then Joey if worth asking |
+| testwritersec.needs N4 (local) | Matrix assumptions A5 to A7 | taken by docs |

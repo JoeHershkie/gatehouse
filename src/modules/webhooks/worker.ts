@@ -22,6 +22,7 @@ export interface WorkerOptions extends DeliveryOptions {
 
 interface ClaimedDelivery {
   id: string;
+  seq: number;
   webhook_id: string;
   attempts: number;
   payload: unknown;
@@ -35,7 +36,7 @@ export function deliveryOptions(ctx: AppContext): DeliveryOptions {
     retryBaseSeconds: ctx.config.webhookRetryBaseSeconds,
     resolve: systemResolver,
     timeoutMs: DELIVERY_TIMEOUT_MS,
-    leaseSeconds: 30,
+    leaseSeconds: 20,
   };
 }
 
@@ -47,15 +48,19 @@ export function claimDue(db: Pool, limit: number, leaseSeconds: number): Promise
   return many<ClaimedDelivery>(
     db,
     `WITH due AS (
-       SELECT id FROM webhook_deliveries
+       SELECT id, webhook_id, seq FROM webhook_deliveries d
         WHERE state = 'pending' AND next_attempt_at <= now() AND (locked_until IS NULL OR locked_until <= now())
+          AND NOT EXISTS (
+            SELECT 1 FROM webhook_deliveries busy
+             WHERE busy.webhook_id = d.webhook_id AND busy.state = 'pending' AND busy.locked_until > now())
         ORDER BY next_attempt_at, seq
         LIMIT $1
-        FOR NO KEY UPDATE SKIP LOCKED)
-     UPDATE webhook_deliveries d SET locked_until = now() + make_interval(secs => $2)
-       FROM due, webhooks w
-      WHERE d.id = due.id AND w.id = d.webhook_id
-     RETURNING d.id, d.webhook_id, d.attempts, d.payload, w.url, w.secret`,
+        FOR NO KEY UPDATE SKIP LOCKED),
+     ranked AS (SELECT id, row_number() OVER (PARTITION BY webhook_id ORDER BY seq) AS place FROM due)
+     UPDATE webhook_deliveries d SET locked_until = now() + make_interval(secs => $2 * ranked.place)
+       FROM ranked, webhooks w
+      WHERE d.id = ranked.id AND w.id = d.webhook_id
+     RETURNING d.id, d.seq, d.webhook_id, d.attempts, d.payload, w.url, w.secret`,
     [limit, leaseSeconds],
   );
 }
@@ -92,9 +97,23 @@ export async function attemptDelivery(db: Pool, claimed: ClaimedDelivery, opts: 
   });
 }
 
+export function byWebhookInOrder(claimed: ClaimedDelivery[]): ClaimedDelivery[][] {
+  const groups = new Map<string, ClaimedDelivery[]>();
+  for (const c of [...claimed].sort((a, b) => a.seq - b.seq)) {
+    const group = groups.get(c.webhook_id);
+    if (group) group.push(c);
+    else groups.set(c.webhook_id, [c]);
+  }
+  return [...groups.values()];
+}
+
+async function attemptInSequence(db: Pool, group: ClaimedDelivery[], opts: DeliveryOptions): Promise<void> {
+  for (const c of group) await attemptDelivery(db, c, opts);
+}
+
 export async function deliverDue(db: Pool, opts: DeliveryOptions, limit = 100): Promise<number> {
   const claimed = await claimDue(db, limit, opts.leaseSeconds);
-  await Promise.all(claimed.map((c) => attemptDelivery(db, c, opts)));
+  await Promise.all(byWebhookInOrder(claimed).map((group) => attemptInSequence(db, group, opts)));
   return claimed.length;
 }
 
@@ -106,7 +125,8 @@ function report(err: unknown): void {
 export function startDeliveryWorker(db: Pool, opts: WorkerOptions): Worker {
   let stopped = false;
   let wake: (() => void) | null = null;
-  const inFlight = new Set<Promise<void>>();
+  const inFlight = new Map<Promise<void>, number>();
+  const busy = () => [...inFlight.values()].reduce((a, b) => a + b, 0);
 
   const pause = (ms: number) =>
     new Promise<void>((resolve) => {
@@ -121,7 +141,7 @@ export function startDeliveryWorker(db: Pool, opts: WorkerOptions): Worker {
 
   const loop = async () => {
     while (!stopped) {
-      const free = opts.concurrency - inFlight.size;
+      const free = opts.concurrency - busy();
       let claimed: ClaimedDelivery[] = [];
       if (free > 0) {
         try {
@@ -130,16 +150,16 @@ export function startDeliveryWorker(db: Pool, opts: WorkerOptions): Worker {
           report(err);
         }
       }
-      for (const c of claimed) {
-        const job: Promise<void> = attemptDelivery(db, c, opts)
+      for (const group of byWebhookInOrder(claimed)) {
+        const job: Promise<void> = attemptInSequence(db, group, opts)
           .catch(report)
           .finally(() => {
             inFlight.delete(job);
             wake?.();
           });
-        inFlight.add(job);
+        inFlight.set(job, group.length);
       }
-      if (!stopped && (claimed.length < free || inFlight.size >= opts.concurrency)) await pause(opts.pollMs);
+      if (!stopped && (claimed.length < free || busy() >= opts.concurrency)) await pause(opts.pollMs);
     }
   };
 
@@ -149,7 +169,7 @@ export function startDeliveryWorker(db: Pool, opts: WorkerOptions): Worker {
       stopped = true;
       wake?.();
       await running;
-      await Promise.allSettled([...inFlight]);
+      await Promise.allSettled([...inFlight.keys()]);
     },
   };
 }

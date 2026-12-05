@@ -7,7 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../../src/app.ts";
 import { webhookRoutes } from "../../../src/modules/webhooks/routes.ts";
 import { systemResolver } from "../../../src/modules/webhooks/target.ts";
-import { deliverDue, startDeliveryWorker, type DeliveryOptions } from "../../../src/modules/webhooks/worker.ts";
+import { claimDue, deliverDue, startDeliveryWorker, type DeliveryOptions } from "../../../src/modules/webhooks/worker.ts";
 import { issueToken } from "../../../src/shared/auth.ts";
 import { addMember, buildOrg, buildUser } from "../../../src/shared/builders.ts";
 import { loadConfig } from "../../../src/shared/config.ts";
@@ -18,6 +18,7 @@ import { setCursorKey } from "../../../src/shared/pagination.ts";
 import { testPool } from "../helpers.ts";
 
 interface Received {
+  at: number;
   path: string;
   headers: http.IncomingHttpHeaders;
   body: string;
@@ -35,9 +36,10 @@ const receiver = http.createServer((req, res) => {
   req.setEncoding("utf8");
   req.on("data", (c: string) => (body += c));
   req.on("end", () => {
-    received.push({ path: req.url ?? "", headers: req.headers, body });
+    received.push({ at: Date.now(), path: req.url ?? "", headers: req.headers, body });
     if (req.url?.startsWith("/fail")) return res.writeHead(500).end();
     if (req.url?.startsWith("/redirect")) return res.writeHead(307, { location: "/ok" }).end();
+    if (req.url?.startsWith("/slowish")) return setTimeout(() => res.writeHead(200).end(), 150);
     if (req.url?.startsWith("/slow")) return setTimeout(() => res.writeHead(200).end(), 1000);
     res.writeHead(200).end("ok");
   });
@@ -370,4 +372,42 @@ test("the deliveries list is paginated", async () => {
   assert.equal(p2.next_cursor, null);
   assert.equal((await app.inject({ method: "GET", url: `${url}?limit=0`, headers: auth(s.owner) })).statusCode, 400);
   assert.equal((await app.inject({ method: "GET", url: `${url}?cursor=bogus`, headers: auth(s.owner) })).statusCode, 400);
+});
+
+test("events committed together reach one webhook one at a time, in the order they were enqueued", async () => {
+  const s = await setup();
+  await createHook(s.org.id, s.owner, "/slowish", ["order.refunded", "event.cancelled"]);
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    for (let n = 0; n < 3; n++) await enqueueWebhookEvent(client, s.org.id, "order.refunded", { order: { n } });
+    await enqueueWebhookEvent(client, s.org.id, "event.cancelled", { event: {} });
+    await client.query("COMMIT");
+  } finally {
+    client.release();
+  }
+  assert.equal(await deliverDue(db, opts()), 4);
+  const bodies = received.map((r) => JSON.parse(r.body) as { type: string; data: { order?: { n: number } } });
+  assert.deepEqual(
+    bodies.map((b) => `${b.type}${b.data.order ? `:${b.data.order.n}` : ""}`),
+    ["order.refunded:0", "order.refunded:1", "order.refunded:2", "event.cancelled"],
+  );
+  for (let i = 1; i < received.length; i++) assert.ok((received[i]?.at ?? 0) - (received[i - 1]?.at ?? 0) >= 140);
+});
+
+test("a webhook with a send in flight is not claimed again, and later sends in a batch get longer leases", async () => {
+  const s = await setup();
+  const hook = await createHook(s.org.id, s.owner, "/ok");
+  for (let n = 0; n < 3; n++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n } });
+  const first = await claimDue(db, 2, 20);
+  assert.equal(first.length, 2);
+  await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: 3 } });
+  assert.deepEqual(await claimDue(db, 10, 20), []);
+  const leases = await many<{ secs: number }>(
+    db,
+    `SELECT round(EXTRACT(EPOCH FROM locked_until - now()))::int AS secs FROM webhook_deliveries
+      WHERE webhook_id = $1 AND locked_until IS NOT NULL ORDER BY seq`,
+    [hook.webhook.id],
+  );
+  assert.deepEqual(leases.map((l) => l.secs), [20, 40]);
 });

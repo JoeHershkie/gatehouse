@@ -430,21 +430,39 @@ test("events committed together reach one webhook one at a time, in the order th
   for (let i = 1; i < received.length; i++) assert.ok((received[i]?.at ?? 0) - (received[i - 1]?.at ?? 0) >= 140);
 });
 
-test("a webhook with a send in flight is not claimed again, and later sends in a batch get longer leases", async () => {
+test("a claim takes only the oldest due delivery of a webhook, and a webhook with a send in flight is not claimed again", async () => {
   const s = await setup();
   const hook = await createHook(s.org.id, s.owner, "/ok");
   for (let n = 0; n < 3; n++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n } }, null);
   const first = await claimDue(db, 2, 20);
-  assert.equal(first.length, 2);
+  assert.equal(first.length, 1);
+  assert.deepEqual(first[0]?.payload, (await one<{ payload: unknown }>(db, "SELECT payload FROM webhook_deliveries WHERE webhook_id = $1 ORDER BY seq LIMIT 1", [hook.webhook.id]))?.payload);
   await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n: 3 } }, null);
   assert.deepEqual(await claimDue(db, 10, 20), []);
+  assert.deepEqual(await claimDue(db, 10, 20, { webhookId: hook.webhook.id, seq: 0 }), []);
   const leases = await many<{ secs: number }>(
     db,
     `SELECT round(EXTRACT(EPOCH FROM locked_until - now()))::int AS secs FROM webhook_deliveries
       WHERE webhook_id = $1 AND locked_until IS NOT NULL ORDER BY seq`,
     [hook.webhook.id],
   );
-  assert.deepEqual(leases.map((l) => l.secs), [20, 40]);
+  assert.deepEqual(leases.map((l) => l.secs), [20]);
+});
+
+test("a webhook's backlog never holds back another webhook's due delivery", async () => {
+  const s = await setup();
+  await createHook(s.org.id, s.owner, "/slowish-busy", ["order.paid"]);
+  for (let n = 0; n < 12; n++) await enqueueWebhookEvent(db, s.org.id, "order.paid", { order: { n } }, null);
+  await createHook(s.org.id, s.owner, "/ok-quiet", ["event.cancelled"]);
+  await enqueueWebhookEvent(db, s.org.id, "event.cancelled", { event: {} }, null);
+  const worker = startDeliveryWorker(db, { ...opts(), concurrency: 2, pollMs: 20 });
+  try {
+    for (let i = 0; i < 100 && !received.some((r) => r.path === "/ok-quiet"); i++) await new Promise((r) => setTimeout(r, 20));
+  } finally {
+    await worker.stop();
+  }
+  const quiet = received.findIndex((r) => r.path === "/ok-quiet");
+  assert.ok(quiet >= 0 && quiet <= 2, `the quiet webhook was reached after ${quiet} sends of the busy one`);
 });
 
 async function teamSetup() {

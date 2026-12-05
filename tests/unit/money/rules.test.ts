@@ -33,9 +33,9 @@ test("the request hash ignores ticket order and repeats but not the order or the
   assert.deepEqual(uniqueIds(["b", "a", "b"]), ["b", "a"]);
 });
 
-test("only paid, partially refunded and refunded orders get ticket checks; others are invalid_order_state", () => {
-  for (const s of ["paid", "partially_refunded", "refunded"] as const) assert.doesNotThrow(() => assertOrderRefundable(s));
-  for (const s of ["pending", "cancelled", "expired"] as const) assert.throws(() => assertOrderRefundable(s), code("invalid_order_state"));
+test("only paid and partially refunded orders get ticket checks; others are invalid_order_state", () => {
+  for (const s of ["paid", "partially_refunded"] as const) assert.doesNotThrow(() => assertOrderRefundable(s));
+  for (const s of ["pending", "cancelled", "expired", "refunded"] as const) assert.throws(() => assertOrderRefundable(s), code("invalid_order_state"));
 });
 
 test("an empty list or a ticket outside the order is 400, before any state check", () => {

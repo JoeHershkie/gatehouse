@@ -70,6 +70,9 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   const order = await one<OrderRow>(client, `SELECT ${ORDER_COLUMNS} FROM orders WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE`, [r.orderId, orgId]);
   if (!order) throw notFound();
   await requireOrderRefundRight(client, r.access, r.orderId);
+  const hash = refundRequestHash(r.orderId, r.ticketIds);
+  const answered = await storedResponse(client, userId, r.key, hash);
+  if (answered) return answered;
   assertOrderRefundable(order.status);
 
   const found = await many<TicketLockRow>(
@@ -80,7 +83,7 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   );
   const tickets = selectTickets(r.ticketIds, found);
 
-  const replay = await claimKey(client, userId, r.key, refundRequestHash(r.orderId, r.ticketIds));
+  const replay = await claimKey(client, userId, r.key, hash);
   if (replay) return replay;
 
   const plan = planRefund(tickets);
@@ -120,9 +123,21 @@ async function refundInTx(client: Client, r: RefundRequest): Promise<StoredRespo
   const response: StoredResponse = { status: 201, body: { refund: serializeRefund(refund, plan.ticketIds), order: orderJson } };
   await client.query(
     "UPDATE idempotency_keys SET response_status = $4, response_body = $5::jsonb WHERE user_id = $1 AND scope = 'refund' AND key = $2 AND request_hash = $3",
-    [userId, r.key, refundRequestHash(r.orderId, r.ticketIds), response.status, JSON.stringify(response.body)],
+    [userId, r.key, hash, response.status, JSON.stringify(response.body)],
   );
   return response;
+}
+
+/** What this key answered for this same request, read after the order lock so a replay is answered even
+ * once the order is no longer refundable (a key that refunded the last ticket replays 201, not 409). */
+async function storedResponse(client: Client, userId: string, key: string, hash: string): Promise<StoredResponse | null> {
+  const prior = await one<{ response_status: number; response_body: unknown }>(
+    client,
+    `SELECT response_status, response_body FROM idempotency_keys
+      WHERE user_id = $1 AND scope = 'refund' AND key = $2 AND request_hash = $3 AND response_status <> 0`,
+    [userId, key, hash],
+  );
+  return prior ? { status: prior.response_status, body: prior.response_body } : null;
 }
 
 /**

@@ -5,7 +5,7 @@
 3. **Shared Idempotency-Key validation (contract).** Orders and refunds both need "1 to 255 printable ASCII characters, else 400". Mine is `idempotencyKey()` in `src/modules/money/rules.ts`; a shared one in `src/shared/` would keep the two routes identical.
 4. **Ambiguity readings to record (docs/spec/ambiguities.md, lead or intake only).** Literal-test-author readings I built to:
    - Refund of a `pending`, `cancelled` or `expired` order is 409 `invalid_order_state` whatever `ticket_ids` holds (even an empty list or ids of other orders), because such orders have no tickets and a test of C-378 must send some ids. This puts that 409 ahead of the C-385 400.
-   - Refund naming tickets of a fully `refunded` order is 409 `already_refunded` (C-386), not `invalid_order_state`: every ticket is void.
+   - Refund of a fully `refunded` order is 409 `invalid_order_state` (C-378), whatever `ticket_ids` names; a replayed key still returns its stored 201 (T3, ADR 0252, replaces the earlier `already_refunded` reading).
    - Repeated ids in `ticket_ids` are counted once; `ticket_ids` in the response is the de-duplicated list in request order. An empty list on a refundable order is 400.
    - Several failing tickets: 400 for any ticket outside the order wins; otherwise the first failing ticket in request order decides between `already_refunded` and `ticket_checked_in`.
    - Cancelling an event moves a pending order whose hold already lapsed to `expired`, others to `cancelled`.

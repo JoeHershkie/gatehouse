@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { ApiError, invalid } from "../../shared/errors.ts";
 import type { OrderStatus, TicketStatus } from "../../shared/types.ts";
 
-/** Statuses a refund request is evaluated against ticket by ticket. A `refunded` order has only void
- * tickets, so a request naming them gets 409 already_refunded rather than invalid_order_state. */
-const TICKET_CHECKED_STATUSES: ReadonlySet<OrderStatus> = new Set(["paid", "partially_refunded", "refunded"]);
+/** C-378: only these orders can be refunded; every other status, `refunded` included, is 409
+ * invalid_order_state whatever the body names (ADR 0252). */
+const REFUNDABLE_STATUSES: ReadonlySet<OrderStatus> = new Set(["paid", "partially_refunded"]);
 
 export interface RefundCandidate {
   id: string;
@@ -40,9 +40,9 @@ export function refundRequestHash(orderId: string, ticketIds: readonly string[])
   return createHash("sha256").update(canonical).digest("hex");
 }
 
-/** 409 invalid_order_state for an order that never had refundable tickets (pending, cancelled, expired). */
+/** 409 invalid_order_state for an order that is not paid or partially refunded. */
 export function assertOrderRefundable(status: OrderStatus): void {
-  if (!TICKET_CHECKED_STATUSES.has(status)) throw new ApiError("invalid_order_state", `An order that is ${status} cannot be refunded`);
+  if (!REFUNDABLE_STATUSES.has(status)) throw new ApiError("invalid_order_state", `An order that is ${status} cannot be refunded`);
 }
 
 /** 400 when the list is empty or names a ticket that is not in this order. `found` holds the order's

@@ -158,7 +158,24 @@ test("state: a pending order is invalid_order_state; void is already_refunded; c
   assert.equal((await refund(w, single.id, single.ticketIds)).statusCode, 201);
   const twice = await refund(w, single.id, single.ticketIds);
   assert.equal(twice.statusCode, 409);
-  assert.equal(errorCode(twice), "already_refunded");
+  assert.equal(errorCode(twice), "invalid_order_state");
+});
+
+test("C-378: a refunded order is invalid_order_state whatever the body names, after schema and key checks", async () => {
+  const w = await buildWorld(db);
+  const order = await buildPaidOrder(db, w, 2);
+  const other = await buildPaidOrder(db, w, 1);
+  assert.equal((await refund(w, order.id, order.ticketIds)).statusCode, 201);
+
+  for (const ids of [order.ticketIds, [order.ticketIds[0]], [], other.ticketIds, ["not-a-ticket"]]) {
+    const res = await refund(w, order.id, ids);
+    assert.equal(res.statusCode, 409, JSON.stringify(ids));
+    assert.equal(errorCode(res), "invalid_order_state");
+  }
+  assert.equal((await refund(w, order.id, "not-a-list")).statusCode, 400);
+  assert.equal((await refund(w, order.id, order.ticketIds, { key: null })).statusCode, 400);
+  const entries = await many(db, "SELECT 1 FROM ledger_entries WHERE type = 'refund' AND order_id = ANY($1::text[])", [[order.id, other.id]]);
+  assert.equal(entries.length, 1);
 });
 
 test("idempotency: a replay returns the first response, a different body conflicts, a failure leaves the key unused", async () => {
@@ -185,6 +202,15 @@ test("idempotency: a replay returns the first response, a different body conflic
   const retried = await refund(w, order.id, [t3], { key: failingKey });
   assert.equal(retried.statusCode, 201);
   assert.equal(retried.json<RefundResponse>().order.status, "refunded");
+
+  const afterFull = await refund(w, order.id, [t1, t2], { key });
+  assert.equal(afterFull.statusCode, 201);
+  assert.deepEqual(afterFull.json(), first.json());
+  const lastReplay = await refund(w, order.id, [t3], { key: failingKey });
+  assert.equal(lastReplay.statusCode, 201);
+  assert.deepEqual(lastReplay.json(), retried.json());
+  const otherBody = await refund(w, order.id, [t1], { key });
+  assert.equal(otherBody.statusCode, 409);
 });
 
 test("idempotency keys are per user: another owner may reuse the same key", async () => {

@@ -17,3 +17,10 @@ Postgres refuses `\u0000` in text parameters (SQLSTATE 22021), and the error han
 
 ## N4. ADR index (docs/adr/README.md)
 Please add `0150-events-local-time-resolution.md` to the events table: "Wall-clock event times resolved by probing the zone's offsets; edits lock the event row".
+
+## N5. 413 on an oversize JSON body sometimes resets the connection (src/app.ts)
+Conformance `C-047 C-082 a JSON body over 1 MB is 413 payload_too_large on every JSON body route` fails with `fetch failed: ECONNRESET` / `UND_ERR_SOCKET`. Reproduced on several routes (1 in 3 posts of a 2.2 MB body to `/api/orgs/x/events` with a valid token): Fastify answers 413 from the body parser and closes the socket while the client is still uploading. It is not route-specific; the handler never runs. Likely fix in `src/app.ts`: let the parser drain the rest of the request (or answer 413 from Content-Length before reading and keep the connection open), so the client reads the 413.
+
+## N6. Conformance failures seen from the events worktree that belong to other lanes (for routing)
+- `C-557 huge strings are 400 or stored, never 5xx`: check-in with a long `code` returns 400 where the test expects 404 (lane door).
+- `C-143 ... staff get 403 forbidden on every owner-only route`: `DELETE /api/orgs/{orgId}/webhooks/{id}` returns 404 to staff (lane webhooks, not yet on main when run).

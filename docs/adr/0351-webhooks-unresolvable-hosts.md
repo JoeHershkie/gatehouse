@@ -10,7 +10,8 @@ The spec rejects "URLs whose host resolves to any loopback, private, link-local 
 - `checkTarget` returns one of three results: a checked address, `unresolved`, or `blocked`. Registration refuses only `blocked` (400 `validation_error`). Delivery refuses both: an `unresolved` or `blocked` attempt is a failed attempt with `status_code` null, retried on the normal schedule, and nothing is contacted.
 - A host that resolves is judged only by its addresses.
 - A host that does not resolve is `blocked` when its name marks it internal (`src/modules/webhooks/names.ts`): `localhost` and `*.localhost`, the cloud metadata names, the private-use suffixes (`.internal`, `.local`, `.home.arpa`, `.lan`, `.intranet`, `.corp`), well-known loopback wildcard domains, and any name that embeds a blocked address in the forms wildcard-DNS services read (dotted `10.0.0.1.nip.io`, dashed `127-0-0-1.sslip.io`, 8-digit hex `7f000001.nip.io`, IPv6 with dashes `--1.sslip.io`). Otherwise it is `unresolved`.
-- A hostname in `WEBHOOK_ALLOWED_HOSTS` skips the name rule as it skips the address block.
+- An unresolvable name that contains an allowed hostname without being it (`host.docker.internal.evil.invalid`, `xhost.docker.internal`) is `blocked`: a lookalike of an exempted internal host is a known way round an allowlist, and refusing it keeps the exact-match rule visible without depending on DNS. A lookalike that resolves is judged by its addresses.
+- A hostname in `WEBHOOK_ALLOWED_HOSTS` skips the name rules as it skips the address block.
 - The DNS-rebinding guarantee is unchanged: a delivery connects only to the address that attempt resolved and checked.
 
 ## Alternatives rejected

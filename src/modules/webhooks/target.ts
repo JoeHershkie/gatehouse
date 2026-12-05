@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { blockReason } from "./address.ts";
-import { namesInternalTarget } from "./names.ts";
+import { imitatesAllowedHost, namesInternalTarget } from "./names.ts";
 
 export const MAX_URL_LENGTH = 2048;
 const LOOKUP_TIMEOUT_MS = 3000;
@@ -52,7 +52,8 @@ export const systemResolver: Resolver = async (host) => {
 export async function checkTarget(url: URL, allowedHosts: ReadonlySet<string>, resolve: Resolver): Promise<TargetCheck> {
   const host = hostOf(url);
   const allowed = allowedHosts.has(host.toLowerCase());
-  const unresolved: TargetCheck = !allowed && namesInternalTarget(host) ? { ok: false, reason: "blocked" } : { ok: false, reason: "unresolved" };
+  const suspectName = !allowed && (namesInternalTarget(host) || imitatesAllowedHost(host, allowedHosts));
+  const unresolved: TargetCheck = suspectName ? { ok: false, reason: "blocked" } : { ok: false, reason: "unresolved" };
   let addresses: ResolvedAddress[];
   try {
     addresses = await resolve(host);

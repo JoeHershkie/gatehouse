@@ -114,3 +114,13 @@ test("an allowed hostname skips the address block, matched exactly and ignoring 
   assert.equal((await check("http://sub.receiver.test/hook", allowed)).ok, false);
   assert.equal((await check("http://internal.test/hook", allowed)).ok, false);
 });
+
+test("an unresolvable lookalike of an allowed host is blocked; a resolving one is judged by its addresses", async () => {
+  const allowed = new Set(["host.docker.internal", "receiver.test"]);
+  for (const near of ["xhost.docker.internal", "host.docker.internal.evil.invalid", "host.docker.internalx", "evil-host.docker.internal.invalid", "receiver.test.evil.invalid", "RECEIVER.TEST.x.invalid"]) {
+    assert.deepEqual(await check(`http://${near}:9/hook`, allowed), { ok: false, reason: "blocked" }, near);
+  }
+  assert.deepEqual(await check("http://unrelated.invalid/hook", allowed), { ok: false, reason: "unresolved" });
+  const resolvesPublic: Resolver = () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]);
+  assert.equal((await checkTarget(new URL("http://receiver.test.example.com/"), allowed, resolvesPublic)).ok, true);
+});

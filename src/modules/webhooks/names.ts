@@ -44,3 +44,8 @@ export function namesInternalTarget(host: string): boolean {
   if (INTERNAL_SUFFIXES.some((s) => name.endsWith(s))) return true;
   return embeddedAddresses(name.split(".")).some(blockedLiteral);
 }
+
+export function imitatesAllowedHost(host: string, allowedHosts: ReadonlySet<string>): boolean {
+  const name = host.toLowerCase().replace(/\.$/, "");
+  return [...allowedHosts].some((allowed) => allowed !== "" && allowed !== name && name.includes(allowed));
+}

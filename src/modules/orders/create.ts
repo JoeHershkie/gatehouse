@@ -16,6 +16,8 @@ import { lockTicketTypes } from "./inventory.ts";
 import { mergeLines, orderRequestHash, parseIdempotencyKey, PROMO_CODE_SHAPE, type Line } from "./rules.ts";
 import { issueTickets, orderJson, ticketsJson } from "./store.ts";
 
+const MAX_ORDER_LINES = 10_000;
+
 export const CreateOrderBody = Type.Object({
   items: Type.Array(
     Type.Object({
@@ -23,7 +25,7 @@ export const CreateOrderBody = Type.Object({
       quantity: Type.Optional(Type.Integer({ minimum: 1 })),
       seats: Type.Optional(Type.Array(Type.String({ pattern: "^[A-Za-z0-9-]{1,10}$" }), { minItems: 1, maxItems: MAX_SEATS_PER_TYPE })),
     }),
-    { minItems: 1, maxItems: 100 },
+    { minItems: 1, maxItems: MAX_ORDER_LINES },
   ),
   promo_code: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 });

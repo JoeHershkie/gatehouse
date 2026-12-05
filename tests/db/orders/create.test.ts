@@ -91,6 +91,24 @@ test("lines of one type are summed against max_per_order", async () => {
   assert.deepEqual(ok.json<OrderBody>().order.items, [{ ticket_type_id: s.tt.id, quantity: 3, unit_price_cents: 2500, seats: null }]);
 });
 
+test("an order split into 150 one-unit lines of one type is one order of 150", async () => {
+  const s = await shop(h.db, { quantity: 1000, maxPerOrder: 1000, priceCents: 100 });
+  const b = await actor(h.db);
+  const res = await buy(h.app, b, s.event.id, Array.from({ length: 150 }, () => ({ ticket_type_id: s.tt.id, quantity: 1 })));
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(res.json<OrderBody>().order.items, [{ ticket_type_id: s.tt.id, quantity: 150, unit_price_cents: 100, seats: null }]);
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 150, issued: 0 });
+});
+
+test("more than 10,000 lines is 400 validation_error", async () => {
+  const s = await shop(h.db, { quantity: 1000, maxPerOrder: 1000, priceCents: 100 });
+  const b = await actor(h.db);
+  const res = await buy(h.app, b, s.event.id, Array.from({ length: 10_001 }, () => ({ ticket_type_id: s.tt.id, quantity: 1 })));
+  assert.equal(res.statusCode, 400);
+  assert.equal(errorCode(res), "validation_error");
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 0, issued: 0 });
+});
+
 test("malformed bodies are 400 validation_error", async () => {
   const s = await shop(h.db);
   const b = await actor(h.db);

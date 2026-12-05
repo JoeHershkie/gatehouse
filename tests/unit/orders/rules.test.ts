@@ -87,3 +87,15 @@ test("a pending order past expires_at reads as expired", () => {
   assert.equal(effectiveStatus({ status: "paid", expires_at: at }, at.getTime() + 1), "paid");
   assert.equal(effectiveStatus({ status: "paid", expires_at: null }, at.getTime()), "paid");
 });
+
+test("10,000 lines merge and hash in linear time", () => {
+  const started = performance.now();
+  const plain = mergeLines(Array.from({ length: 10_000 }, (_, i) => ({ ticket_type_id: `t${i % 50}`, quantity: 1 })));
+  const seated = mergeLines(Array.from({ length: 10_000 }, (_, i) => ({ ticket_type_id: "s", seats: [`L${i}`] })));
+  orderRequestHash("e", plain, null);
+  orderRequestHash("e", seated, "CODE");
+  assert.equal(plain.length, 50);
+  assert.equal(plain.reduce((n, l) => n + l.quantity, 0), 10_000);
+  assert.equal(seated[0]?.quantity, 10_000);
+  assert.ok(performance.now() - started < 1000);
+});

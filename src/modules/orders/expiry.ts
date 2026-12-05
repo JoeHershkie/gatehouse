@@ -1,6 +1,6 @@
-import { many, one, withTx, type Pool, type Queryable } from "../../shared/db.ts";
+import { many, one, withTx, type Client, type Pool, type Queryable } from "../../shared/db.ts";
 import type { Worker } from "../../shared/route.ts";
-import { releaseHolds } from "./inventory.ts";
+import { lockTicketTypes, releaseHolds } from "./inventory.ts";
 
 export const SWEEP_INTERVAL_MS = 1000;
 const SWEEP_BATCH = 200;
@@ -29,6 +29,18 @@ export async function lockDueOrders(db: Queryable, ticketTypeIds: readonly strin
     [ticketTypeIds],
   );
   return rows.map((r) => r.id);
+}
+
+export async function reclaimDueHolds(c: Client, ticketTypeIds: readonly string[], holdSeconds: number): Promise<void> {
+  const due = await lockDueOrders(c, ticketTypeIds);
+  if (due.length === 0) return;
+  const dueTypes = await many<{ ticket_type_id: string }>(
+    c,
+    "SELECT DISTINCT ticket_type_id FROM order_items WHERE order_id = ANY($1::text[])",
+    [due],
+  );
+  await lockTicketTypes(c, [...ticketTypeIds, ...dueTypes.map((r) => r.ticket_type_id)]);
+  await expireLockedOrders(c, due, holdSeconds);
 }
 
 export async function expireOrderIfDue(pool: Pool, orderId: string, holdSeconds: number): Promise<void> {

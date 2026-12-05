@@ -8,8 +8,7 @@ import { pathId } from "./params.ts";
 import type { OrderItemRow, OrderRow, TicketRow, TicketTypeRow } from "../../shared/serialize.ts";
 import type { AuthUser } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
-import { expireLockedOrders, lockDueOrders } from "./expiry.ts";
-import { lockTicketTypes } from "./inventory.ts";
+import { reclaimDueHolds } from "./expiry.ts";
 import { mergeLines, orderRequestHash, parseIdempotencyKey, type Line } from "./rules.ts";
 import { issueTickets, orderJson, ticketsJson } from "./store.ts";
 
@@ -132,18 +131,6 @@ async function hasDueHolds(c: Queryable, ticketTypeIds: readonly string[]): Prom
     [ticketTypeIds],
   );
   return row !== undefined;
-}
-
-async function reclaimDueHolds(c: Client, ticketTypeIds: readonly string[], holdSeconds: number): Promise<void> {
-  const due = await lockDueOrders(c, ticketTypeIds);
-  if (due.length === 0) return;
-  const dueTypes = await many<{ ticket_type_id: string }>(
-    c,
-    "SELECT DISTINCT ticket_type_id FROM order_items WHERE order_id = ANY($1::text[])",
-    [due],
-  );
-  await lockTicketTypes(c, [...ticketTypeIds, ...dueTypes.map((r) => r.ticket_type_id)]);
-  await expireLockedOrders(c, due, holdSeconds);
 }
 
 async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): Promise<Prepared> {

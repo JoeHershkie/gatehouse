@@ -2,6 +2,8 @@
 """Docs gate. Reports each place a doc makes a claim the repo does not back:
 a dead relative link, a path in backticks that does not exist, an ADR missing
 from the index, a required doc or section missing, or leftover TODO markers.
+Outside audit reports in docs/audit/ are quoted as written (they name paths in
+the auditor's own clone) and are not checked.
 By default it only warns, so lanes can land while the docs grow.
 DOCS_STRICT=1 makes every finding fail (make freeze sets it).
 Run before commit: python3 scripts/docs_check.py"""
@@ -19,7 +21,7 @@ REQUIRED = {
     "docs/adr/README.md": [],
 }
 errors = []
-docs = [Path("README.md")] + sorted(Path("docs").rglob("*.md"))
+docs = [Path("README.md")] + sorted(d for d in Path("docs").rglob("*.md") if d.parts[:2] != ("docs", "audit"))
 for name, sections in REQUIRED.items():
     p = Path(name)
     if not p.is_file():

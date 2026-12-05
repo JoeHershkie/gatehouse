@@ -11,3 +11,9 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | [0001](0001-lead-stack.md) | TypeScript on Node 24, Fastify 5, Postgres 18, plain SQL | initial spec | `tests/db/schema.test.ts` |
 | [0002](0002-lead-inventory-counters.md) | Inventory as locked counters with a CHECK constraint | initial spec | `ticket_types_no_oversell` |
 | [0003](0003-lead-default-deny-and-precedence.md) | Default-deny routing, validation after access checks | initial spec | `tests/db/app.test.ts` |
+
+## door
+
+| # | Decision | Trigger | Held by |
+|---|---|---|---|
+| [0300](0300-door-checkin-csv-covers.md) | Check-in as one conditional update; CSV import all-or-nothing on stock; covers sniffed and stored in Postgres | initial spec | `tests/db/door/door.test.ts` |

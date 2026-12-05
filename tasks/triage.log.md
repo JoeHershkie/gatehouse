@@ -217,3 +217,4 @@ Highest first. Tick the box and add the commit when done.
 | main (957eb48) | Door T3: upload-limit test counts a reset after an early 413 as its own outcome | done |
 | gates.done (Twist 2) | Race scripts for transfers, promos, seats, ledger; full suite at 893688e: 1,290 tests, 3 fail (the disputed Addendum B test bugs), latency passes alone | done; info |
 | money.done (807cee2) | Full suite, no money failures; C-396/C-778 dispute settled | done |
+| main (c6e0f6f, 71c4358) | Pierre confirmed D1 to D8 at 4:02 PM as built | info: no task |

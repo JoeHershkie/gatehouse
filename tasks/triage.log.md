@@ -142,3 +142,4 @@ Highest first. Tick the box and add the commit when done.
 | testwriter.needs (run on 8047fc0) | ambiguities.md contradiction on unresolvable hosts | lead |
 | testwriter.needs (run on 8047fc0) | B7 cancelled event cannot leave its team | info: ambiguities.md already reads a `team_id`-only PATCH as a move allowed on a cancelled event, and the events lane does it; no conformance test holds it, so testwriter Follow-up T2 |
 | testwriter.needs (run on 8047fc0) | Other twist readings | taken by docs |
+| lead (13:54) | C-378: reread against the refund order of checks | task: money T3 (refunded order code; body 400s before invalid_order_state) |

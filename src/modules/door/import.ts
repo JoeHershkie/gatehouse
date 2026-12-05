@@ -20,13 +20,19 @@ interface Placement {
   ticketTypeId: string;
 }
 
-function place(rows: ImportRow[], typeIdByName: Map<string, string>): { placed: Placement[]; errors: ImportRowError[] } {
+interface ImportableType {
+  id: string;
+  seated: boolean;
+}
+
+function place(rows: ImportRow[], typeByName: Map<string, ImportableType>): { placed: Placement[]; errors: ImportRowError[] } {
   const placed: Placement[] = [];
   const errors: ImportRowError[] = [];
   for (const row of rows) {
-    const ticketTypeId = typeIdByName.get(row.ticketType);
-    if (ticketTypeId) placed.push({ row, ticketTypeId });
-    else errors.push({ row: row.row, reason: "ticket_type is not a ticket type of this event" });
+    const type = typeByName.get(row.ticketType);
+    if (!type) errors.push({ row: row.row, reason: "ticket_type is not a ticket type of this event" });
+    else if (type.seated) errors.push({ row: row.row, reason: "ticket_type is a seated ticket type, which cannot be imported" });
+    else placed.push({ row, ticketTypeId: type.id });
   }
   return { placed, errors };
 }
@@ -83,10 +89,12 @@ export const importRoute: RouteDef = {
     const { orgId = "", eventId = "" } = pathParams(req);
     const event = await staffEvent(ctx.db, orgId, eventId, caller(req).id);
     const parsed = parseImport(await readUpload(req, IMPORT_MAX_BYTES));
-    const types = await many<{ id: string; name: string }>(ctx.db, "SELECT id, name FROM ticket_types WHERE event_id = $1 ORDER BY seq", [event.id]);
-    const typeIdByName = new Map<string, string>();
-    for (const t of types) if (!typeIdByName.has(t.name)) typeIdByName.set(t.name, t.id);
-    const { placed, errors } = place(parsed.rows, typeIdByName);
+    const types = await many<ImportableType & { name: string }>(ctx.db, "SELECT id, name, seated FROM ticket_types WHERE event_id = $1 ORDER BY seq", [
+      event.id,
+    ]);
+    const typeByName = new Map<string, ImportableType>();
+    for (const t of types) if (!typeByName.has(t.name)) typeByName.set(t.name, { id: t.id, seated: t.seated });
+    const { placed, errors } = place(parsed.rows, typeByName);
     if (event.status === "cancelled") throw new ApiError("event_cancelled", "The event is cancelled");
     if (placed.length > 0) await withTx(ctx.db, (tx) => issueCompTickets(tx, event, placed));
     const allErrors = [...parsed.errors, ...errors].sort((a, b) => a.row - b.row);

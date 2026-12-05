@@ -271,9 +271,9 @@ test("export lists every ticket in every status as formula-safe text/csv without
   assert.equal(res.statusCode, 200);
   assert.match(String(res.headers["content-type"]), /^text\/csv/);
   const lines = res.body.trim().split("\n");
-  assert.equal(lines[0], '"ticket_id","email","name","ticket_type","status","checked_in_at"');
-  assert.equal(lines[1], `"${a.id}","a@x.test","'=HYPERLINK(""http://evil"")","GA","valid",""`);
-  assert.equal(lines[2], `"${b.id}","b@x.test","Bee","GA","void",""`);
+  assert.equal(lines[0], '"ticket_id","email","name","ticket_type","seat","status","checked_in_at"');
+  assert.equal(lines[1], `"${a.id}","a@x.test","'=HYPERLINK(""http://evil"")","GA","","valid",""`);
+  assert.equal(lines[2], `"${b.id}","b@x.test","Bee","GA","","void",""`);
   assert.equal(res.body.includes(a.code), false);
   const outsider = await app.inject({ method: "GET", url: `/api/orgs/${s.org.id}/events/${s.event.id}/attendees.csv`, headers: auth(s.outsiderToken) });
   assert.equal(outsider.statusCode, 404);

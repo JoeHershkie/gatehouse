@@ -41,7 +41,8 @@ export const attendeesRoute: RouteDef = {
     const page = parsePage(req.query, scope);
     const rows = await many<TicketRow & { seq: number }>(
       ctx.db,
-      `SELECT id, seq, order_id, ticket_type_id, event_id, holder_email, holder_name, code, status, price_cents, checked_in_at, created_at
+      `SELECT id, seq, order_id, ticket_type_id, event_id, holder_email, holder_name, code, status, seat, price_cents, price_paid_cents,
+              fee_cents, tax_cents, refunded_cents, transfer_count, checked_in_at, created_at
          FROM tickets
         WHERE event_id = $1 AND org_id = $2 AND seq > $3
           AND ($4 = '' OR holder_name ILIKE $5 ESCAPE '\\' OR holder_email ILIKE $5 ESCAPE '\\')

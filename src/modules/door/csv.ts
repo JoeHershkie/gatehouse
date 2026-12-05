@@ -5,7 +5,7 @@ import { ApiError, invalid } from "../../shared/errors.ts";
 export const IMPORT_MAX_BYTES = 1_048_576;
 export const IMPORT_MAX_ROWS = 1_000;
 export const IMPORT_COLUMNS = ["email", "name", "ticket_type"] as const;
-export const EXPORT_COLUMNS = ["ticket_id", "email", "name", "ticket_type", "status", "checked_in_at"] as const;
+export const EXPORT_COLUMNS = ["ticket_id", "email", "name", "ticket_type", "seat", "status", "checked_in_at"] as const;
 
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 200;

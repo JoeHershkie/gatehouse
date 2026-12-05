@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { FastifyInstance } from "fastify";
 import { one, type Queryable } from "../../../src/shared/db.ts";
 import { testPool } from "../helpers.ts";
-import { bearer, buildPaidOrder, buildWorld, counters, startApp, type PaidOrder, type World } from "./fixtures.ts";
+import { bearer, buyAndPay, buildWorld, counters, startApp, type PaidOrder, type World } from "./fixtures.ts";
 
 const db = testPool();
 let app: FastifyInstance;
@@ -63,11 +63,11 @@ const pick = <T>(xs: readonly T[], i: number): T => {
 test("concurrent payments and refunds on one org keep the ledger balanced", async () => {
   const w = await buildWorld(db, { priceCents: 1234, quantity: 1000 });
   const existing: PaidOrder[] = [];
-  for (let i = 0; i < 20; i++) existing.push(await buildPaidOrder(db, w, 3));
+  for (let i = 0; i < 20; i++) existing.push(await buyAndPay(app, w, 3));
 
   const work: Promise<unknown>[] = [];
   for (let i = 0; i < 40; i++) {
-    work.push(buildPaidOrder(db, w, 1 + (i % 4)));
+    work.push(buyAndPay(app, w, 1 + (i % 4)));
     const order = pick(existing, i);
     const ticket = pick(order.ticketIds, i);
     work.push(refund(w, order.id, [ticket]));
@@ -83,19 +83,23 @@ test("concurrent payments and refunds on one org keep the ledger balanced", asyn
   assert.ok(summary.refunded_cents > 0 && summary.gross_cents > summary.refunded_cents);
 });
 
-test("an event cancelled while refunds and payments race still balances", async () => {
+test("an event cancelled while refunds and payments race still balances, with every paid ticket refunded", async () => {
   const w = await buildWorld(db, { priceCents: 999, quantity: 1000 });
   const existing: PaidOrder[] = [];
-  for (let i = 0; i < 15; i++) existing.push(await buildPaidOrder(db, w, 2));
+  for (let i = 0; i < 15; i++) existing.push(await buyAndPay(app, w, 2));
 
   const work: Promise<unknown>[] = [];
   for (let i = 0; i < 15; i++) {
     const order = pick(existing, i);
     work.push(refund(w, order.id, [pick(order.ticketIds, i)]));
-    work.push(buildPaidOrder(db, w, 1));
+    work.push(buyAndPay(app, w, 1).catch(() => null));
     if (i === 7) work.push(app.inject({ method: "POST", url: `/api/orgs/${w.org.id}/events/${w.event.id}/cancel`, headers: bearer(w.ownerToken) }));
   }
   await Promise.all(work);
   const summary = await assertBalanced(w, db);
   assert.ok(summary.refunded_cents > 0);
+  assert.equal(summary.net_cents, 0, "nothing paid on a cancelled event is kept");
+  const live = await one<{ n: number }>(db, "SELECT count(*)::int AS n FROM orders WHERE event_id = $1 AND status IN ('pending', 'paid', 'partially_refunded')", [w.event.id]);
+  assert.equal(live?.n, 0);
+  assert.deepEqual(await counters(db, w.tt.id), { reserved: 0, issued: 0 });
 });

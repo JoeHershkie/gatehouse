@@ -19,6 +19,7 @@ export interface World {
   ownerToken: string;
   staffToken: string;
   buyer: UserRow;
+  buyerToken: string;
   outsiderToken: string;
   org: OrgRow;
   event: EventRow;
@@ -40,6 +41,7 @@ export async function buildWorld(db: Pool, o: { priceCents?: number; quantity?: 
     ownerToken: await issueToken(db, owner.id),
     staffToken: await issueToken(db, staff.id),
     buyer,
+    buyerToken: await issueToken(db, buyer.id),
     outsiderToken: await issueToken(db, outsider.id),
     org,
     event,
@@ -116,6 +118,27 @@ export async function counters(db: Queryable, ttId: string): Promise<{ reserved:
 
 export async function outbox(db: Queryable, orgId: string): Promise<{ type: string; payload: { data: Record<string, unknown> } }[]> {
   return many(db, "SELECT type, payload FROM webhook_deliveries WHERE org_id = $1 ORDER BY seq", [orgId]);
+}
+
+let purchaseSeq = 0;
+
+/** Buy and pay through the orders lane's routes, as an attendee would. */
+export async function buyAndPay(app: FastifyInstance, w: World, quantity: number, token = w.buyerToken): Promise<PaidOrder> {
+  const created = await app.inject({
+    method: "POST",
+    url: `/api/events/${w.event.id}/orders`,
+    headers: { ...bearer(token), "idempotency-key": `buy-${Date.now()}-${++purchaseSeq}` },
+    payload: { items: [{ ticket_type_id: w.tt.id, quantity }] },
+  });
+  if (created.statusCode !== 201) throw new Error(`order creation failed: ${created.statusCode} ${created.body}`);
+  const order = created.json<{ order: { id: string; status: string; total_cents: number } }>().order;
+  if (order.status === "paid") {
+    const read = await app.inject({ method: "GET", url: `/api/orders/${order.id}`, headers: bearer(token) });
+    return { id: order.id, ticketIds: read.json<{ tickets: { id: string }[] }>().tickets.map((t) => t.id), totalCents: order.total_cents };
+  }
+  const paid = await app.inject({ method: "POST", url: `/api/orders/${order.id}/pay`, headers: bearer(token), payload: { card_number: "4242424242424242" } });
+  if (paid.statusCode !== 200) throw new Error(`payment failed: ${paid.statusCode} ${paid.body}`);
+  return { id: order.id, ticketIds: paid.json<{ tickets: { id: string }[] }>().tickets.map((t) => t.id), totalCents: order.total_cents };
 }
 
 export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });

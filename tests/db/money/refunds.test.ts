@@ -1,9 +1,11 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { FastifyInstance } from "fastify";
-import { many } from "../../../src/shared/db.ts";
+import { many, one } from "../../../src/shared/db.ts";
+import { issueToken } from "../../../src/shared/auth.ts";
+import { buildUser } from "../../../src/shared/builders.ts";
 import { testPool } from "../helpers.ts";
-import { bearer, buildPaidOrder, buildPendingOrder, buildWorld, counters, outbox, startApp, subscribeAll, type World } from "./fixtures.ts";
+import { bearer, buyAndPay, buildPaidOrder, buildPendingOrder, buildWorld, counters, outbox, startApp, subscribeAll, type World } from "./fixtures.ts";
 
 const db = testPool();
 let app: FastifyInstance;
@@ -223,4 +225,22 @@ test("a free order can be refunded: a refund entry of 0 is written", async () =>
   assert.equal(res.json<RefundResponse>().refund.amount_cents, 0);
   const entries = await many<{ type: string; amount_cents: number }>(db, "SELECT type, amount_cents FROM ledger_entries WHERE order_id = $1", [order.id]);
   assert.deepEqual(entries, [{ type: "refund", amount_cents: 0 }]);
+});
+
+test("a refunded unit of a sold-out type goes to the first person on the waitlist, not back on sale", async () => {
+  const w = await buildWorld(db, { priceCents: 4000, quantity: 2 });
+  await subscribeAll(db, w.org.id);
+  const order = await buyAndPay(app, w, 2);
+  const waiter = await buildUser(db);
+  const waiterToken = await issueToken(db, waiter.id);
+  const join = await app.inject({ method: "POST", url: `/api/events/${w.event.id}/ticket-types/${w.tt.id}/waitlist`, headers: bearer(waiterToken) });
+  assert.equal(join.statusCode, 201);
+
+  const res = await refund(w, order.id, [order.ticketIds[0]]);
+  assert.equal(res.statusCode, 201);
+  const promoted = await one<{ status: string; total_cents: number }>(db, "SELECT status, total_cents FROM orders WHERE user_id = $1", [waiter.id]);
+  assert.deepEqual(promoted, { status: "pending", total_cents: 4000 });
+  assert.deepEqual(await counters(db, w.tt.id), { reserved: 1, issued: 1 });
+  const types = (await outbox(db, w.org.id)).map((e) => e.type);
+  assert.ok(types.includes("order.refunded") && types.includes("waitlist.promoted"));
 });

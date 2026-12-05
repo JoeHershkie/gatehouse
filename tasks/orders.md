@@ -14,3 +14,6 @@
   - Access: buyer, or owner/staff of the event's org, can read an order; pay/cancel is buyer only (org member gets 403, anyone else 404).
   - Order creation, order detail and the org order list are on the p95 path.
 - ADR: 0200-0249
+
+## Follow-up T2 (from triage, orders.needs reading 3)
+- Pay with a `card_number` that is present but not a string (for example the JSON number `4242424242424242`) returns 400 `invalid_card`, not `validation_error`: SPEC.md says "Any other value returns 400 `invalid_card`". A missing `card_number` stays 400 `validation_error`. Add a unit or database test that fails before the change. Same Owns as above.

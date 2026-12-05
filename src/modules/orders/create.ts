@@ -3,7 +3,8 @@ import { many, one, withTx, type Client } from "../../shared/db.ts";
 import { ApiError, invalid, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
-import { caller, pathParams, type Handler } from "../../shared/route.ts";
+import { caller, type Handler } from "../../shared/route.ts";
+import { pathId } from "./params.ts";
 import type { OrderItemRow, OrderRow, TicketRow, TicketTypeRow } from "../../shared/serialize.ts";
 import type { AuthUser } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
@@ -43,7 +44,7 @@ interface CreateInput {
 
 export const createOrder: Handler = async (req, reply, ctx) => {
   const user = caller(req);
-  const { eventId = "" } = pathParams(req);
+  const eventId = pathId(req, "eventId");
   const event = await one<PublishedEvent>(ctx.db, "SELECT id, org_id FROM events WHERE id = $1 AND status = 'published'", [eventId]);
   if (!event) throw notFound();
   const key = parseIdempotencyKey(req.headers["idempotency-key"]);

@@ -11,3 +11,6 @@
 Order creation and waitlist join take the event row `FOR SHARE` first, then ticket type rows in id order. Pay, cancel and expiry lock the order row, then the ticket type rows in id order. Event cancel should lock the event row, then orders, then ticket types, to avoid deadlocks (Postgres would detect them and `withTx` retries, so this is about latency, not correctness).
 
 ## No contract changes needed so far.
+
+## NUL bytes in path ids (same as events N2)
+Orders routes guard their own path ids (`src/modules/orders/params.ts` `pathId`: empty or containing `\u0000` is 404). If `pathParams` in `src/shared/route.ts` gets the shared fix, the orders lane drops its local guard.

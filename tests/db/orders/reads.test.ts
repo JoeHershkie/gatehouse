@@ -85,3 +85,24 @@ test("GET /api/me/tickets lists tickets held by the caller's email, case-insensi
   assert.equal(body.items.length, 2);
   assert.ok(body.items.every((t) => t.code && t.event_id === s.event.id));
 });
+
+test("an id with a NUL byte names nothing: 404, not 400", async () => {
+  const a = await actor(h.db);
+  const s = await shop(h.db);
+  const urls: ["GET" | "POST" | "DELETE", string][] = [
+    ["GET", "/api/orders/a%00b"],
+    ["POST", "/api/orders/a%00b/cancel"],
+    ["GET", "/api/orgs/a%00b/orders"],
+    ["GET", `/api/events/${s.event.id}/ticket-types/a%00b/waitlist/me`],
+    ["POST", `/api/events/a%00b/ticket-types/${s.tt.id}/waitlist`],
+    ["DELETE", `/api/events/${s.event.id}/ticket-types/a%00b/waitlist`],
+  ];
+  for (const [method, url] of urls) {
+    const res = await call(h.app, a, method, url);
+    assert.equal(res.statusCode, 404, `${method} ${url}`);
+  }
+  const pay = await call(h.app, a, "POST", "/api/orders/a%00b/pay", { card_number: "4242424242424242" });
+  assert.equal(pay.statusCode, 404);
+  const order = await call(h.app, a, "POST", "/api/events/a%00b/orders", { items: [] }, { "idempotency-key": "k" });
+  assert.equal(order.statusCode, 404);
+});

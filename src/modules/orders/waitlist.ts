@@ -1,11 +1,11 @@
 import { one, withTx, type Queryable } from "../../shared/db.ts";
 import { ApiError, notFound } from "../../shared/errors.ts";
-import { caller, pathParams, type Handler } from "../../shared/route.ts";
+import { caller, type Handler } from "../../shared/route.ts";
+import { pathId } from "./params.ts";
 import { lockTicketTypes } from "./inventory.ts";
 
 function params(req: Parameters<Handler>[0]): { eventId: string; ttId: string } {
-  const { eventId = "", ttId = "" } = pathParams(req);
-  return { eventId, ttId };
+  return { eventId: pathId(req, "eventId"), ttId: pathId(req, "ttId") };
 }
 
 async function position(db: Queryable, ttId: string, userId: string): Promise<number | null> {

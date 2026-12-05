@@ -3,7 +3,8 @@ import { one, withTx, type Client, type Queryable } from "../../shared/db.ts";
 import { ApiError, forbidden, notFound } from "../../shared/errors.ts";
 import { newId } from "../../shared/ids.ts";
 import { enqueueWebhookEvent } from "../../shared/outbox.ts";
-import { caller, pathParams, type Handler } from "../../shared/route.ts";
+import { caller, type Handler } from "../../shared/route.ts";
+import { pathId } from "./params.ts";
 import type { OrderRow, TicketRow } from "../../shared/serialize.ts";
 import type { AuthUser } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
@@ -60,7 +61,7 @@ function invalidState(status: string): ApiError {
 
 export const payOrder: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
-  const { orderId = "" } = pathParams(req);
+  const orderId = pathId(req, "orderId");
   await requireBuyer(ctx.db, orderId, user);
   const body = parse(PayBody, req.body);
   const outcome = classifyCard(body.card_number);
@@ -120,7 +121,7 @@ async function payTx(c: Client, orderId: string, user: AuthUser, outcome: CardOu
 
 export const cancelOrder: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
-  const { orderId = "" } = pathParams(req);
+  const orderId = pathId(req, "orderId");
   await requireBuyer(ctx.db, orderId, user);
   const holdSeconds = ctx.config.orderHoldSeconds;
   const result = await withTx(ctx.db, async (c) => {

@@ -2,7 +2,8 @@ import { requireMember } from "../../shared/access.ts";
 import { many, type Queryable } from "../../shared/db.ts";
 import { notFound } from "../../shared/errors.ts";
 import { parsePage, toPage, type Page } from "../../shared/pagination.ts";
-import { caller, pathParams, type Handler } from "../../shared/route.ts";
+import { caller, type Handler } from "../../shared/route.ts";
+import { pathId } from "./params.ts";
 import { serializeTicket, type OrderRow, type TicketRow } from "../../shared/serialize.ts";
 import { expireOrderIfDue } from "./expiry.ts";
 import { orderAccess } from "./payment.ts";
@@ -11,7 +12,7 @@ import { loadItems, loadOrderTickets, orderJson, ticketsJson, type OrderJson } f
 
 export const getOrder: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
-  const { orderId = "" } = pathParams(req);
+  const orderId = pathId(req, "orderId");
   let access = await orderAccess(ctx.db, orderId, user.id);
   if (!access) throw notFound();
   if (effectiveStatus(access.order, Date.now()) !== access.order.status) {
@@ -50,7 +51,7 @@ export const listMyOrders: Handler = async (req, _reply, ctx) => {
 
 export const listOrgOrders: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
-  const { orgId = "" } = pathParams(req);
+  const orgId = pathId(req, "orgId");
   await requireMember(ctx.db, orgId, user.id);
   return orderPage(ctx.db, "org_id", orgId, req.query, `org-orders:${orgId}`);
 };

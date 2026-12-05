@@ -25,7 +25,7 @@ How this repo was built: a general-purpose agent harness, written before the eve
 | `scripts/` | `lane.sh`, `fanout.sh` (start sessions), `land.sh`, `owns_check.py` (landing), `trace_check.py`, `quote_check.py`, `docs_check.py` (ledger and docs checks), `render-transcripts.sh`, prompts in `scripts/prompts/` |
 | `gates/` | `gate.sh`: Semgrep, Gitleaks, Trivy, clean-clone boot, conformance, Schemathesis fuzz (`fuzz_triage.py`), k6 load and race scripts, OWASP ZAP |
 | `antigravity/` | The Gemini room: `GEMINI.md` (its rules), `skills/holdout/` and `skills/audit/`, `room.sh` (syncs the room, boots the app for it, lands its results), `sweep.py` (its transcripts) |
-| `tests/conformance/` (and tests/holdout from the freeze) | Black-box suites written from the spec |
+| `tests/conformance/`, `tests/holdout/` (copied in at the freeze) | Black-box suites written from the spec |
 | `transcripts/` | Every session's transcript, captured by hooks, secrets redacted |
 
 ## How to operate it

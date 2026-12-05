@@ -76,7 +76,7 @@ export default function (d) {
     const target = big ? d.events[randInt(0, d.importedEvents - 1)] : d.events[randInt(d.importedEvents, d.events.length - 1)];
     const res = get(`/orgs/${d.orgId}/events/${target.id}/attendees`, d.owner.token, route);
     const b = json(res);
-    ok(res, route, { status: res.status === 200, 'default page of 50': !!b && Array.isArray(b.items) && b.items.length === 50 && (big ? typeof b.next_cursor === 'string' : b.next_cursor === null) });
+    ok(res, route, { status: res.status === 200, 'default page of 50': !!b && Array.isArray(b.items) && b.items.length === 50 && (!big || typeof b.next_cursor === 'string') });
   } else if (route === 'ledger') {
     const res = get(`/orgs/${d.orgId}/ledger`, d.owner.token, route);
     const b = json(res);

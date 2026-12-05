@@ -1,5 +1,15 @@
 # webhooks lane: done
 
+## Follow-up T4 (loopback aliases)
+Landed on main: e8594ad. `localhost.localdomain`, any `*.localdomain` / `*.localdomain6`, `localhost6`, `ip6-localhost` and `ip6-loopback` (any case, trailing dot) are now 400 at registration even when they do not resolve in the container. Names that only contain an alias as a label of a public domain (`ip6-localhost.example.com`) are unaffected. Unit tests in tests/unit/webhooks/names.test.ts failed before the fix. ADR 0351 lists the aliases.
+
+Checked on this worktree's stack built from e8594ad (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- curl: the six alias forms are 400 `validation_error`, `no-such-host-gatehouse.invalid` and `example.com` stay 201, `ftp://` 400, anonymous 401; no `whsec_` and no error lines in the app log.
+- Webhook conformance files (webhooks, webhook-urls, webhook-delivery, team-webhooks, orgs-members, security/routes, security/secrets, expiry/webhook-retries, load/webhooks, event-cancel, refunds, waitlist): 233 pass, 0 fail, none skipped.
+- Full suite: 944 tests, 0 failures, 14 skipped (order-expiry hold and restart env gates). `CONFORMANCE_RESTART=1` restart.test.ts: 2/2 pass (C-524, C-017).
+
+Stubs: none.
+
 ## Twist 1 (Addendum A, teams)
 Landed on main: d59fb97. The webhook routes decide through `orgAccess` and `requireOwnerOrLead`. Owners manage every webhook and create org-wide ones (`lead_user_id` null, also when the owner leads teams). A staff lead creates webhooks that belong to them, and lists, deletes and reads deliveries of their own only; another user's webhook is 404 to them. Anyone who leads no team (team member, staff in no team, former lead) gets 403, after a 404 for an unknown webhook id. Ownership is a SQL condition in every query. Lead list cursors are bound to the lead's own list. ADR 0352. Fan-out stays in `src/shared/outbox.ts`; the worker is unchanged. This lane no longer calls `requireMember` or `requireOwner`.
 

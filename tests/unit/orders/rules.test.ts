@@ -29,17 +29,47 @@ test("lines merge per ticket type and sort, so split or reordered bodies hash th
     { ticket_type_id: "b", quantity: 2 },
   ]);
   assert.deepEqual(a, [
-    { ticket_type_id: "a", quantity: 2 },
-    { ticket_type_id: "b", quantity: 3 },
+    { ticket_type_id: "a", quantity: 2, seats: null },
+    { ticket_type_id: "b", quantity: 3, seats: null },
   ]);
   const b = mergeLines([
     { ticket_type_id: "a", quantity: 1 },
     { ticket_type_id: "b", quantity: 3 },
     { ticket_type_id: "a", quantity: 1 },
   ]);
-  assert.equal(orderRequestHash("e1", a), orderRequestHash("e1", b));
-  assert.notEqual(orderRequestHash("e1", a), orderRequestHash("e2", a));
-  assert.notEqual(orderRequestHash("e1", a), orderRequestHash("e1", mergeLines([{ ticket_type_id: "a", quantity: 5 }])));
+  assert.equal(orderRequestHash("e1", a, null), orderRequestHash("e1", b, null));
+  assert.notEqual(orderRequestHash("e1", a, null), orderRequestHash("e2", a, null));
+  assert.notEqual(orderRequestHash("e1", a, null), orderRequestHash("e1", mergeLines([{ ticket_type_id: "a", quantity: 5 }]), null));
+});
+
+test("seated lines merge per type, keep the labels in the order sent, and count them as the quantity", () => {
+  const merged = mergeLines([
+    { ticket_type_id: "s", seats: ["B2", "a1"] },
+    { ticket_type_id: "s", seats: ["C3"] },
+  ]);
+  assert.deepEqual(merged, [{ ticket_type_id: "s", quantity: 3, seats: ["B2", "a1", "C3"] }]);
+});
+
+test("a line needs exactly one of quantity or seats, one type never mixes them, and a seat appears once ignoring case", () => {
+  const bad: Parameters<typeof mergeLines>[0][] = [
+    [{ ticket_type_id: "s" }],
+    [{ ticket_type_id: "s", quantity: 1, seats: ["A1"] }],
+    [{ ticket_type_id: "s", seats: ["A1"] }, { ticket_type_id: "s", quantity: 1 }],
+    [{ ticket_type_id: "s", seats: ["A1", "a1"] }],
+    [{ ticket_type_id: "s", seats: ["A1"] }, { ticket_type_id: "s", seats: ["A1"] }],
+  ];
+  for (const lines of bad) assert.equal(code(() => mergeLines(lines)), "validation_error", JSON.stringify(lines));
+});
+
+test("the request hash ignores seat order and case and the promo code's case, and sees an added or different code", () => {
+  const seats = (labels: string[]) => mergeLines([{ ticket_type_id: "s", seats: labels }]);
+  assert.equal(orderRequestHash("e", seats(["A1", "B2"]), null), orderRequestHash("e", seats(["b2", "a1"]), null));
+  assert.notEqual(orderRequestHash("e", seats(["A1"]), null), orderRequestHash("e", seats(["A2"]), null));
+  const plain = mergeLines([{ ticket_type_id: "t", quantity: 1 }]);
+  assert.equal(orderRequestHash("e", plain, "summer"), orderRequestHash("e", plain, "SUMMER"));
+  assert.notEqual(orderRequestHash("e", plain, null), orderRequestHash("e", plain, "SUMMER"));
+  assert.notEqual(orderRequestHash("e", plain, "SUMMER"), orderRequestHash("e", plain, "WINTER"));
+  assert.notEqual(orderRequestHash("e", plain, null), orderRequestHash("e", mergeLines([{ ticket_type_id: "t", seats: ["A1"] }]), null));
 });
 
 test("cards: one approves, one declines, every other value is invalid_card", () => {

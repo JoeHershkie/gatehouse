@@ -19,20 +19,31 @@ export async function expireLockedOrders(db: Queryable, orderIds: readonly strin
   );
 }
 
-export async function lockDueOrders(db: Queryable, ticketTypeIds: readonly string[]): Promise<string[]> {
+export interface DuePromo {
+  eventId: string;
+  code: string;
+}
+
+export async function lockDueOrders(db: Queryable, ticketTypeIds: readonly string[], promo: DuePromo | null = null): Promise<string[]> {
   const rows = await many<{ id: string }>(
     db,
     `SELECT o.id FROM orders o
       WHERE o.status = 'pending' AND o.expires_at <= now()
-        AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.ticket_type_id = ANY($1::text[]))
+        AND (EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.ticket_type_id = ANY($1::text[]))
+             OR (o.event_id = $2 AND o.promo_code = upper($3)))
       FOR NO KEY UPDATE OF o SKIP LOCKED`,
-    [ticketTypeIds],
+    [ticketTypeIds, promo?.eventId ?? null, promo?.code ?? null],
   );
   return rows.map((r) => r.id);
 }
 
-export async function reclaimDueHolds(c: Client, ticketTypeIds: readonly string[], holdSeconds: number): Promise<void> {
-  const due = await lockDueOrders(c, ticketTypeIds);
+export async function reclaimDueHolds(
+  c: Client,
+  ticketTypeIds: readonly string[],
+  holdSeconds: number,
+  promo: DuePromo | null = null,
+): Promise<void> {
+  const due = await lockDueOrders(c, ticketTypeIds, promo);
   if (due.length === 0) return;
   const dueTypes = await many<{ ticket_type_id: string }>(
     c,

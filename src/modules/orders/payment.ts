@@ -121,7 +121,7 @@ async function payTx(c: Client, orderId: string, user: AuthUser, outcome: CardOu
   ]);
   const json = orderJson(order, items);
   await enqueueWebhookEvent(c, order.org_id, "order.paid", { order: json }, order.event_id);
-  return { kind: "paid", body: { order: json, tickets: ticketsJson(tickets, true) } };
+  return { kind: "paid", body: { order: json, tickets: ticketsJson(tickets, user.email) } };
 }
 
 export const cancelOrder: Handler = async (req, _reply, ctx) => {

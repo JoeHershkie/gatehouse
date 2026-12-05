@@ -1,10 +1,11 @@
 import { many, one, type Queryable } from "../../shared/db.ts";
 import { newId, newTicketCode } from "../../shared/ids.ts";
+import type {
+  serializeTicketNoCode} from "../../shared/serialize.ts";
 import {
   ORDER_ITEM_COLUMNS,
   serializeOrder,
-  serializeTicket,
-  serializeTicketNoCode,
+  serializeTicketFor,
   type OrderItemRow,
   type OrderRow,
   type TicketRow,
@@ -53,8 +54,21 @@ export async function loadOrderTickets(db: Queryable, orderId: string): Promise<
   return many<TicketRow>(db, "SELECT * FROM tickets WHERE order_id = $1 ORDER BY seq", [orderId]);
 }
 
-export function ticketsJson(tickets: readonly TicketRow[], withCode: boolean): ReturnType<typeof serializeTicketNoCode>[] {
-  return tickets.map((t) => (withCode ? serializeTicket(t) : serializeTicketNoCode(t)));
+export async function loadTicketsByOrder(db: Queryable, orderIds: readonly string[]): Promise<Map<string, TicketRow[]>> {
+  const byOrder = new Map<string, TicketRow[]>();
+  if (orderIds.length === 0) return byOrder;
+  const rows = await many<TicketRow>(db, "SELECT * FROM tickets WHERE order_id = ANY($1::text[]) ORDER BY seq", [orderIds]);
+  for (const t of rows) {
+    if (t.order_id === null) continue;
+    const list = byOrder.get(t.order_id) ?? [];
+    list.push(t);
+    byOrder.set(t.order_id, list);
+  }
+  return byOrder;
+}
+
+export function ticketsJson(tickets: readonly TicketRow[], callerEmail: string): ReturnType<typeof serializeTicketNoCode>[] {
+  return tickets.map((t) => serializeTicketFor(callerEmail, t));
 }
 
 export interface TicketIssue {

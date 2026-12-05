@@ -16,11 +16,6 @@ export async function requireMember(db: Queryable, orgId: string, userId: string
   return role;
 }
 
-/** 403 forbidden unless the member is an owner. Call after requireMember. */
-export function requireOwner(role: Role): void {
-  if (role !== "owner") throw forbidden();
-}
-
 /**
  * What one org member may see and do under Addendum A, built once per request by orgAccess. Every
  * org-scoped route decides through the functions below, never by reading memberships or

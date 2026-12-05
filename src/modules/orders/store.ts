@@ -1,4 +1,4 @@
-import { many, one, type Queryable } from "../../shared/db.ts";
+import { many, type Queryable } from "../../shared/db.ts";
 import { newId, newTicketCode } from "../../shared/ids.ts";
 import type {
   serializeTicketNoCode} from "../../shared/serialize.ts";
@@ -41,13 +41,6 @@ export async function loadItems(db: Queryable, orderIds: readonly string[]): Pro
 
 export function orderJson(o: OrderRow, items: OrderItemRow[], nowMs = Date.now()): OrderJson {
   return serializeOrder({ ...o, status: effectiveStatus(o, nowMs) }, items);
-}
-
-export async function loadOrderJson(db: Queryable, orderId: string): Promise<OrderJson> {
-  const order = await one<OrderRow>(db, "SELECT * FROM orders WHERE id = $1", [orderId]);
-  if (!order) throw new Error(`order ${orderId} vanished`);
-  const items = await loadItems(db, [orderId]);
-  return orderJson(order, items.get(orderId) ?? []);
 }
 
 export async function loadOrderTickets(db: Queryable, orderId: string): Promise<TicketRow[]> {

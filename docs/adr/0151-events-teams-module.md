@@ -8,7 +8,7 @@ Addendum A adds seven team routes and an event `team_id`. Its rules depend on th
 
 ## Decision
 Modules touched by this lane:
-- New `src/modules/teams/`, found by `loadModules` through `index.ts` exporting `module`. `routes.ts` holds the seven routes. `tree.ts` holds the depth and cycle rules as pure functions over `orgTeams`. `store.ts` holds the SQL. `limits.ts` holds the lead limits (see the gaps below).
+- New `src/modules/teams/`, found by `loadModules` through `index.ts` exporting `module`. `routes.ts` holds the seven routes. `tree.ts` holds the depth and cycle rules as pure functions over `orgTeams`. `store.ts` holds the SQL. The lead limits (`mayAddToTeam`, `mayRemoveFromTeam`) and `lockedOrgAccess` now live in `src/shared/access.ts` (moved in eab2365); this module first held the lead limits (see the gaps below).
 - `src/modules/events/`: `team_id` on create and PATCH. The routes move off `requireMember` and onto `orgAccess`, `requireVisibleEvent` and `visibleEventsSql`, the last one inside the org list query. `team_id` is added to `EVENT_COLUMNS` in `store.ts`. It is missing today, so `serializeEvent` always returns null for it.
 
 Request shape for every write that changes the tree, team memberships or an event's team:
@@ -36,12 +36,12 @@ Database errors become API errors, mapped in this lane, never 500. These cases c
 - An id in a body that contains NUL is 404 before any query (events.needs.md N2).
 
 ## Gaps found in the boundary
-- G1. `access.ts` has no lead add or remove limits. Deciding them means reading another user's `team_memberships`, which is a permission read, so they belong in `src/shared/access.ts` (lead-owned), for example `mayAddTeamMember(a, target, teamId, teams)` and `mayRemoveTeamMember(a, target, teamId)`. Until then, `src/modules/teams/limits.ts` builds them only on exported primitives:
+- G1. `access.ts` has no lead add or remove limits. Deciding them means reading another user's `team_memberships`, which is a permission read, so they belong in `src/shared/access.ts` (lead-owned), for example `mayAddTeamMember(a, target, teamId, teams)` and `mayRemoveTeamMember(a, target, teamId)`. Until then, `src/shared/access.ts` (`mayAddToTeam`, `mayRemoveFromTeam`; first held in a teams-module file, moved by the lead in eab2365) builds them only on exported primitives:
   - `orgAccess(tx, orgId, targetUserId)` gives the target's teams, and its 404 is exactly the body-id 404 for a user who is not a member.
   - Add, for a caller who is not an owner: the target must already be in some team in the subtrees (`subtreeIds`) of those caller lead teams whose subtree contains the path team. Otherwise 403. A target in no team is the "first team" 403. `already_member` is checked after that.
   - Remove: a target not in the team is 404. Then, for a caller who is not an owner, a target with exactly one team in the org is 403, the caller included.
   
-  This is filed in `tasks/events.needs.md`. `limits.ts` is deleted when the lead lands the shared functions.
+  This was filed in `tasks/events.needs.md` and is resolved: the lead landed the shared functions in eab2365 and removed the module's copy.
 - G2. There is no access read under the lock. The org row lock statement and the second `orgAccess` read are copied by each writer: identity has its own copy, and teams and events each get one. One shared `lockedOrgAccess(tx, orgId, userId)` in `access.ts` would make the stale read impossible. Until then, the lane keeps a local function built on `orgAccess`.
 - G3. `orgAccess` reads `team_memberships` and `teams` in two statements. On the pool, the two reads can fall on either side of a concurrent move. Read routes accept this ("access is decided per request from committed rows"). Writes avoid it with the second read under the lock.
 - G4. Spec gap, for the lead to add to ambiguities.md: B7 decides that "only moving the events off (owner PATCH) empties the team", but v1 answers any PATCH on a cancelled event with 409 `event_cancelled`, which would leave a team holding a cancelled event undeletable. Decision: a PATCH whose only field is `team_id` is a team move, not an edit, and is allowed on a cancelled event (with the same move rules). Any other field on a cancelled event is still 409 `event_cancelled`, so the v1 clause holds for every edit it describes.

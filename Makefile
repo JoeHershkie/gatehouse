@@ -1,12 +1,23 @@
-# Fast gate used by scripts/land.sh: lint, type check, unit tests, then database tests against a throwaway
-# migrated Postgres (scripts/with-db.sh). Slow suites (conformance, load, scans) run with gates/gate.sh all.
-STACK_VERIFY ?= npm run -s verify:fast && WITH_DB_MIGRATE="npm run -s migrate" scripts/with-db.sh npm run -s test:db
+# Fast gate used by scripts/land.sh: ledger and docs checks, lint, type check, unit tests, database tests
+# against a throwaway migrated Postgres (scripts/with-db.sh) and the static scans, all run at once: every
+# land waits for the one before it, so the gate's wall time is the landing queue's speed. Every check still
+# runs and any failure fails the land. Slow suites (conformance, load, fuzz, ZAP) run with gates/gate.sh all.
+STACK_VERIFY ?= lint typecheck unit dbtest
 # A worktree's ports and base URLs from scripts/wt-env.sh, so make targets keep them in a new shell.
 -include .wt-env
 
-.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast
-verify: trace docs compose-env
-	$(STACK_VERIFY)
+.PHONY: verify trace traceability docs gates freeze compose-env dev logs down conformance conformance-fast lint typecheck unit dbtest static
+verify:
+	@$(MAKE) --no-print-directory -j 8 trace docs compose-env $(STACK_VERIFY) static
+lint:
+	npm run -s lint
+typecheck:
+	npm run -s typecheck
+unit:
+	npm run -s test:unit
+dbtest:
+	WITH_DB_MIGRATE="npm run -s migrate" scripts/with-db.sh npm run -s test:db
+static:
 	gates/gate.sh fast
 trace:
 	@if [ ! -f docs/spec/SPEC.md ]; then echo "WARNING: no spec yet (docs/spec/SPEC.md missing): ledger checks skipped"; else \

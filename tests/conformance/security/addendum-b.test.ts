@@ -57,6 +57,7 @@ function protectedTargets(f: Fixture, ids: { orgId: string; eventId: string; pro
 }
 
 function bodyFor(t: Target): unknown {
+  if (t.method === "GET" || t.method === "HEAD") return undefined;
   if (t.path.endsWith("/promo-codes")) return { code: `X-${key().slice(2, 10)}`, discount_type: "amount", discount_value: 100 };
   if (t.path.includes("/promo-codes/")) return { active: false };
   if (t.path.endsWith("/transfer")) return { to_email: `x-${key().slice(2, 10)}@example.com` };
@@ -147,8 +148,12 @@ describe("Addendum B input", () => {
       const ordered = await api("POST", `/api/events/${f.w.event.id}/orders`, { token: f.w.buyer.token, idem: key(), body: { items: [{ ticket_type_id: f.w.tt.id, quantity: 1 }], promo_code: s } });
       expectError(ordered, 400, "invalid_promo_code");
     }
-    const list = await api<{ data: { code: string }[] }>("GET", promos, { token: f.w.owner.token });
-    if (list.status === 200) assert.ok(list.body.data.every((p) => /^[A-Z0-9-]{4,32}$/.test(p.code)), `${list.req}: an injection string became a promo code`);
+    const list = await api<{ items?: { code: string }[] }>("GET", `${promos}?limit=100`, { token: f.w.owner.token });
+    assert.equal(list.status, 200, `${list.req}: the owner lists the event's promo codes, got ${list.status} ${list.text.slice(0, 300)}`);
+    const items = list.body.items;
+    assert.ok(Array.isArray(items), `${list.req}: a paginated list is {items, next_cursor}, got ${list.text.slice(0, 300)}`);
+    assert.equal(items.length, f.promoId === GHOST ? 0 : 1, `${list.req}: only the fixture's promo code exists, got ${list.text.slice(0, 300)}`);
+    assert.ok(items.every((p) => /^[A-Z0-9-]{4,32}$/.test(p.code)), `${list.req}: an injection string became a promo code: ${list.text.slice(0, 300)}`);
     await stillHealthy(f.w.owner.token);
   });
 

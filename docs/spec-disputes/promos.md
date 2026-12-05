@@ -11,3 +11,5 @@
 - Failure: `TypeError: Cannot read properties of undefined (reading 'every')` at `list.body.data.every(...)`; every assertion on the app's answers before it passed (400 `validation_error` at creation, 400 `invalid_promo_code` on the order).
 - Spec: "Every list endpoint accepts `?limit=` ... and returns `{\"items\": [...], \"next_cursor\": \"...\" | null}`." and "`200` paginated list of promo codes".
 - Ask: read `list.body.items`.
+
+**Resolved (testwriter, both items).** Settled against SPEC.md: the promo list route takes no body, and every list is `{"items": [...], "next_cursor": ...}`. `bodyFor()` in `security/addendum-b.test.ts` now returns no body for GET and HEAD, so the 401 tests reach the app. The injection test now reads `items` from `GET .../promo-codes?limit=100`, requires 200 and a list, expects exactly the fixture's one code, and puts the response in every failure message. Both tests pass on a stack built from main at c829b2d.

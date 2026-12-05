@@ -24,3 +24,21 @@ Conformance `C-047 C-082 a JSON body over 1 MB is 413 payload_too_large on every
 ## N6. Conformance failures seen from the events worktree that belong to other lanes (for routing)
 - `C-557 huge strings are 400 or stored, never 5xx`: check-in with a long `code` returns 400 where the test expects 404 (lane door).
 - `C-143 ... staff get 403 forbidden on every owner-only route`: `DELETE /api/orgs/{orgId}/webhooks/{id}` returns 404 to staff (lane webhooks, not yet on main when run).
+
+## N7. Twist 1 plan (docs/plan/PLAN.md is not on this lane's Owns line; lead, please copy it there)
+Regenerated after Addendum A. Every new clause is failing until the teams routes exist, because the suite builds its trees through them. Slices are vertical (route, policy call, store, database test), ordered by clauses turned green.
+
+1. **Teams module: tree and membership routes** (`src/modules/teams/`). The seven team routes, depth and cycle checks, subtree depth rewrite on move, delete rules, lead management limits, all under the org row lock. Turns green directly: C-572 to C-586, C-596, C-621 to C-637, C-658 to C-667. It unblocks every clause the suite sets up through teams (all the ones below).
+2. **Events on the policy, with `team_id`** (`src/modules/events/`). `orgAccess` and `requireVisibleEvent` on every org event route, the list filter in the query, `team_id` on create and update with the create and move rules. Turns green: C-587 to C-595, C-597 to C-601, C-607 to C-609, C-615, C-618, C-638 to C-647, C-668, C-669.
+3. **Other lanes' call sites** (their tasks' "Update (lead, 13:17)"), green once slice 1 is on main: door C-611 to C-614, C-670; orders C-610, C-616, C-619, C-620, C-673, C-675, C-676; money C-602, C-605, C-606, C-617, C-648 to C-650, C-671, C-677 to C-679; webhooks C-604, C-651 to C-657, C-672, C-680 to C-683; identity C-633 (cascade is in the schema), C-674.
+
+## N8. Twist 1: shared policy gaps (ADR 0151 G1, G2) for src/shared/access.ts
+- G1: the lead limits of "Managing teams" (target already in a team of the lead's subtree; first team; last team) are not in the policy. The lane holds them in `src/modules/teams/limits.ts` (`mayAddToTeam`, `mayRemoveFromTeam`), built only on `orgAccess` of the target and `subtreeIds`. Request: move them into `src/shared/access.ts`; the lane then deletes its copy.
+- G2: every writer of the team tree, team memberships or an event's team needs "lock the org row, then read access again". Identity, teams and events each hold a copy. Request: `lockedOrgAccess(tx, orgId, userId)` in `src/shared/access.ts`.
+- G6: ADR 0005 and contract.md say RESTRICT on `events.team_id`; the migration declares no action (same behaviour, not deferrable). Docs only.
+
+## N9. Twist 1 readings the lane chose (for docs/spec/ambiguities.md; ask in the room if score-relevant)
+- **Moving a cancelled event off its team.** B7 says only an owner PATCH empties a team, but v1 answers a PATCH on a cancelled event with 409 `event_cancelled`. Chosen: a PATCH whose only field is `team_id` is a move and is allowed on a cancelled event (same move rules). Any other field, or an empty body, on a cancelled event is still 409. A literal test of "PATCH a cancelled event is 409" that sends `title` still passes.
+- **"A team of that subtree" for a lead with several lead teams.** Chosen: the subtree of the caller's lead team that contains the target team, so a lead of Music and of Sports cannot pull a Sports member into Music by leading both. A literal author testing one lead team sees no difference.
+- **PATCH team with no `name` and no `parent_team_id`** (`{}`) is 400 `validation_error` ("either, or both").
+- **Team names** are 1 to 200 characters, whitespace allowed (only the length is stated).

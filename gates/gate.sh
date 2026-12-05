@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-command gates. Usage: gates/gate.sh [selftest|fast|static|image|boot|suites|graders|fuzz|zap|load|load-local|all]
 #   fast   = static scans on the working tree (run after every change)
-#   selftest = checks the gitleaks step itself on two throwaway repos
+#   selftest = checks the gitleaks step itself on throwaway repos (also the first step of `all`)
 #   image  = build the app image from the working tree; Trivy scans it (HIGH, CRITICAL), it must not run as root,
 #            every built compose service is read-only with no capabilities, and the app is not the db superuser
 #   all    = static + clean-clone boot + conformance + fuzz + zap + load, all against the
@@ -88,7 +88,7 @@ g_gitleaks() {
 # Self-test of g_gitleaks: a throwaway repo whose HEAD history is clean and whose side branch holds a token must pass;
 # the same token in HEAD's history must fail. The token is generated here, so nothing token-shaped is committed.
 g_selftest() {
-  local t tok; t="$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")" || { record selftest-gitleaks 1; return 1; }
+  local saved=("${RESULTS[@]}") savedf="$FAILED" t tok; t="$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")" || { record selftest-gitleaks 1; return 1; }
   tok="ghp_$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 36)"
   ( cd "$t" && git init -q -b main . && git config user.email gate@example.com && git config user.name gate \
     && echo clean > README && git add README && git commit -qm clean \
@@ -102,7 +102,7 @@ g_selftest() {
   local e empty=0; e="$(mktemp -d "${TMPDIR:-/tmp}/gate-selftest.XXXXXX")" && ( cd "$e" && git init -q -b main . ) \
     && { g_gitleaks "$e" selftest-gitleaks-no-commits >/dev/null; empty=$?; }
   rm -rf "$e"
-  RESULTS=(); FAILED=0
+  RESULTS=("${saved[@]}"); FAILED="$savedf"
   { note "selftest-gitleaks"
     echo "token only on a side branch: gitleaks exit $side (want 0)"
     echo "token in HEAD's history: gitleaks exit $head (want non-zero)"
@@ -350,7 +350,7 @@ case "${1:-all}" in
           [ -n "$u" ] || { echo "usage: $0 load-local <base-url> (or export BASE_URL)"; exit 2; }
           HOSTURL="$u"; CURL="$(printf '%s' "$u" | sed -E 's#://(localhost|127\.0\.0\.1)#://host.docker.internal#')"
           g_load; summary ;;
-  all)    g_static "$ROOT"
+  all)    g_selftest; g_static "$ROOT"
           if g_boot; then g_image "$CLONE"; g_suites; g_fuzz; g_load; [ "${GATE_ZAP:-1}" = 1 ] && g_zap; g_graders; fi
           g_down; summary ;;
   *) echo "usage: $0 [pull|selftest|fast|image|boot|suites|graders|fuzz|zap|load|load-local [base-url]|all]"; exit 2 ;;

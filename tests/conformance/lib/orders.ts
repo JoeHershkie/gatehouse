@@ -5,6 +5,7 @@ import { ticketType } from "./fixtures.ts";
 import type { LedgerEntry, Order, OrderBody, World } from "./fixtures.ts";
 
 export const HOLD_SECONDS = Number(process.env.ORDER_HOLD_SECONDS ?? 600);
+export const SHORT_HOLD_SKIP: string | false = HOLD_SECONDS < 60 ? `ORDER_HOLD_SECONDS is ${HOLD_SECONDS}s; this race needs pending orders to outlive it, so it runs against the default hold` : false;
 
 export function postOrder(token: string, eventId: string, body: unknown, idem: string | null): Promise<Res<OrderBody>> {
   const headers: Record<string, string> = idem === null ? {} : { "idempotency-key": idem };

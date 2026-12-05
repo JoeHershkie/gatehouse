@@ -4,7 +4,7 @@ import { expectError, listAll } from "../lib/http.ts";
 import type { Res } from "../lib/http.ts";
 import { createTicketType, key, order, orderReq, payReq, register, world } from "../lib/fixtures.ts";
 import type { Account, Order, OrderBody } from "../lib/fixtures.ts";
-import { cancelReq, entriesFor, getOrder, myOrders, no5xx, remaining } from "../lib/orders.ts";
+import { SHORT_HOLD_SKIP, cancelReq, entriesFor, getOrder, myOrders, no5xx, remaining } from "../lib/orders.ts";
 
 async function buyers(n: number): Promise<Account[]> {
   const out: Account[] = [];
@@ -13,7 +13,7 @@ async function buyers(n: number): Promise<Account[]> {
 }
 
 describe("orders under concurrency", () => {
-  test("C-286 C-314 C-315 50 concurrent buyers of a 10-unit ticket type never oversell", async () => {
+  test("C-286 C-314 C-315 50 concurrent buyers of a 10-unit ticket type never oversell", { skip: SHORT_HOLD_SKIP }, async () => {
     const w = await world({ tt: { quantity: 10, price_cents: 500 } });
     const people = await buyers(50);
     const results = await Promise.all(people.map((p) => orderReq(p.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }])));

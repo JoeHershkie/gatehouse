@@ -4,6 +4,7 @@ import { eventually, expectOk } from "../lib/http.ts";
 import type { Res } from "../lib/http.ts";
 import { order, orderReq, register, ticketType, world } from "../lib/fixtures.ts";
 import { cancelOrder, join, myPosition, ordersFor, soldOutWorld } from "../lib/money.ts";
+import { SHORT_HOLD_SKIP } from "../lib/orders.ts";
 
 function no5xx(all: Pick<Res<unknown>, "status" | "req" | "text">[]): void {
   for (const r of all) assert.ok(r.status < 500, `${r.req}: ${r.status} ${r.text.slice(0, 200)}`);
@@ -11,7 +12,7 @@ function no5xx(all: Pick<Res<unknown>, "status" | "req" | "text">[]): void {
 
 describe("waitlist under concurrency", () => {
   test("C-407 C-408 concurrent joins get unique consecutive positions from 1", async () => {
-    const w = await soldOutWorld(1, 0);
+    const w = await soldOutWorld(1, 0, { pay: true });
     const users = await Promise.all(Array.from({ length: 20 }, () => register()));
     const all = await Promise.all(users.map((u) => join(u.token, w.event.id, w.tt.id)));
     no5xx(all);
@@ -23,7 +24,7 @@ describe("waitlist under concurrency", () => {
   });
 
   test("C-406 the same user joining concurrently is on the list once", async () => {
-    const w = await soldOutWorld(1, 0);
+    const w = await soldOutWorld(1, 0, { pay: true });
     const u = await register();
     const all = await Promise.all(Array.from({ length: 8 }, () => join(u.token, w.event.id, w.tt.id)));
     no5xx(all);
@@ -33,7 +34,7 @@ describe("waitlist under concurrency", () => {
     assert.equal(expectOk(await join(late.token, w.event.id, w.tt.id), 201).position, 2);
   });
 
-  test("C-420 C-417 concurrent cancellations promote each waiter at most once and never oversell", async () => {
+  test("C-420 C-417 concurrent cancellations promote each waiter at most once and never oversell", { skip: SHORT_HOLD_SKIP }, async () => {
     const w = await world({ tt: { quantity: 6 } });
     const holders = await Promise.all(Array.from({ length: 6 }, () => register()));
     const orders = await Promise.all(holders.map((h) => order(h.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 1 }])));

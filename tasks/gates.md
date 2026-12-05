@@ -27,3 +27,6 @@
 
 ## Triage answer to gates.needs 2 and 3 (12:40)
 - `gates/auth.sh.example` and `gates/README.md` are now on the Owns line: generate the example's password at run time, and add the `graders-boot`, `conformance-graders` and `conformance-restart` rows and the `graders` command to the README table.
+
+## Follow-up T3 (lead, 12:47): gitleaks scans only what ships
+- `gitleaks git /src` walks every ref in the git dir, and worktrees share one, so another lane's branch or stash can fail anyone's land (identity hit an unreproducible "leaks found: 2"). Scan the full history of the commit under test and nothing else: `--log-opts=HEAD` (keep `--redact`, add `-v` so a finding's file and line, redacted, are in the log). Keep the "0 commits scanned" guard. Test it: a throwaway repo whose HEAD history is clean and a side branch that holds a secret passes; the same secret on HEAD's history fails. Same Owns.

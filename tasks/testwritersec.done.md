@@ -2,7 +2,7 @@
 
 First suite land 0242ffd (v1 routes). Twist 1 and Twist 2 extension landed at c118225 and after (see the git log of `tests/conformance/tenancy/`). `uncovered_at_most` stays 0 (trace_check: 852 of 852 active clauses tested).
 
-Run on a stack built from c118225 with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 267 pass, 1 fails (an app finding, below), about 100 s with `--test-concurrency=2`.
+Run on a stack built from a8904ad with `WEBHOOK_ALLOWED_HOSTS=host.docker.internal`: 268 tests, 268 pass, about 3 minutes with `--test-concurrency=2` on the shared Mac. (On c118225, one failed: the app finding below, fixed on main by 8311ec9.)
 
 ## What it proves
 
@@ -17,8 +17,9 @@ Every authenticated route in SPEC.md and both addenda (50, one table in `routes.
 - precedence.test.ts, precedence-addenda.test.ts: 401, 404, 403, 400, 409 on every route family, including staff in a team on an uncovered event (404 before everything) and transfers (404, then 400, then 409).
 - escalation.test.ts, isolation.test.ts: as before (v1 role changes, list isolation, idempotency keys per user).
 
-## Failing on main (app findings, in tasks/testwritersec.needs.md N6)
-- C-052 C-632: staff who may not manage a team get 403, not 404, removing a user who is not in the team.
+## App findings
+- C-052 C-632 (needs N6): staff who may not manage a team got 403, not 404, removing a user who is not in the team. Fixed on main by 8311ec9; the test passes from a8904ad.
+- Nothing is failing in tenancy/ on a8904ad.
 
 ## Stubs and limits
 - No stubs. Assumptions A1 to A7 and the open question N3 (precedence of ids in the body) are in tasks/testwritersec.needs.md.

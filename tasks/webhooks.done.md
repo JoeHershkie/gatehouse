@@ -1,5 +1,18 @@
 # webhooks lane: done
 
+## Follow-up T5 (every trailing dot, special-use ranges)
+Landed on main: 3fd3c54 (with 1184ac5).
+- Host names: the name rules now strip every trailing dot (`localhost..` is internal). A URL whose host has an empty label (`localhost..`, `localhost.../x`, `a..b`, `.localhost`) does not parse and is 400 `validation_error`. One trailing dot (`example.com.`) is still accepted.
+- Blocked at registration and at every delivery attempt: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 198.18.0.0/15 (now labelled benchmarking), 2001:db8::/32, 3fff::/20, 2001:2::/48. 100.64.0.0/10 and 240.0.0.0/4 were already blocked and now have unit tests. Embedded forms (`::ffff:203.0.113.10`, 6to4, `203.0.113.10.nip.io`, `2001-db8--1.sslip.io`) are blocked as well.
+- ADR 0353 records the change; the matching sentence in ADR 0350 points to it. The unit tests (address, names, target) failed before each fix.
+
+Checked on this worktree's stack built from 3fd3c54 (`WEBHOOK_ALLOWED_HOSTS=host.docker.internal WEBHOOK_RETRY_BASE_SECONDS=1`):
+- curl: the four empty-label URLs and the nine special-use literals and names are 400 `validation_error`; `example.com.`, `example.com`, `8.8.8.8` and `no-such-host-gatehouse.invalid` stay 201; anonymous 401. No `whsec_` and no error lines in the app log.
+- The 24 conformance files that mention webhooks: 432 tests, 430 pass, 0 fail, 2 skipped (the restart tests, which need their own run). `CONFORMANCE_RESTART=1` restart.test.ts: 2/2 pass (C-524, C-017).
+- Full suite: 1290 tests, 8 failures, 20 skipped. None of the failures is on a Webhooks clause. The five p95 latency checks (C-535, C-536) measured 534 to 716 ms; they ran at `--test-concurrency=8` on a Mac shared with other lanes' stacks. C-039 and C-040 (Addendum B 401 routes) fail inside the test's own fetch (GET with a body; dispute already filed). C-556/C-693 (promo-code injection) fails with `Cannot read properties of undefined (reading 'every')` at addendum-b.test.ts:151.
+
+Stubs: none. Open requests: tasks/webhooks.needs.md items 8 (ADR index row for 0353) and 9 (DECISIONS.md "Which addresses are blocked" row is now out of date).
+
 ## Follow-up T4 (loopback aliases)
 Landed on main: e8594ad. `localhost.localdomain`, any `*.localdomain` / `*.localdomain6`, `localhost6`, `ip6-localhost` and `ip6-loopback` (any case, trailing dot) are now 400 at registration even when they do not resolve in the container. Names that only contain an alias as a label of a public domain (`ip6-localhost.example.com`) are unaffected. Unit tests in tests/unit/webhooks/names.test.ts failed before the fix. ADR 0351 lists the aliases.
 

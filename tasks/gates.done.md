@@ -16,7 +16,7 @@ Landed on main: 0fa9957, d86b4db (scripts), 46fe0c7 (auth.sh fix), 3e4a952 (ADR 
   ticket type lock and the no-oversell CHECK removed (held over quantity in 12 of 12 rounds);
   refund without the order and ticket locks (5xx);
   member change without the org lock (zero owners left).
-- `latency.js` now fails on main: order creation p95 2.24 s when all 50 clients buy one ticket type. This is an app issue for lane orders, filed in `tasks/gates.needs.md` (the conformance test for C-536 and C-546 fails the same way).
+- `latency.js` first failed on main (order creation p95 2.24 s with all 50 clients on one ticket type), filed in `tasks/gates.needs.md`. After the orders fix 7b95e09, `gates/gate.sh load-local` on main 5e3fccc passes all seven scripts: `order_create` p95 273 ms, every read route well under it.
 
 ## Stubbed or not done
 - No webhook load script: the acceptance list does not ask for one, and the conformance webhook concurrency test already needs a receiver named in `WEBHOOK_ALLOWED_HOSTS`.

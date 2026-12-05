@@ -12,11 +12,11 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function startHarness(): Promise<Harness> {
+export async function startHarness(wrap: (db: Pool) => Pool = (db) => db): Promise<Harness> {
   const db = testPool();
   const key = await one<{ value: string }>(db, "SELECT value FROM app_config WHERE key = 'cursor_key'");
   setCursorKey(key?.value ?? "");
-  const app = await buildApp({ db, config: { ...loadConfig(), logLevel: "silent" } }, await loadModules());
+  const app = await buildApp({ db: wrap(db), config: { ...loadConfig(), logLevel: "silent" } }, await loadModules());
   return {
     db,
     app,

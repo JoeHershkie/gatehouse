@@ -59,6 +59,19 @@ async function assertBalanced(w: World, q: Queryable): Promise<Summary> {
   assert.equal(summary.tax_cents, truth.tax, "tax charged and not paid back");
   assert.equal(truth.mismatched, 0, "each refund's amount is its tickets' refunded_cents");
   assert.equal(truth.wrong_ticket, 0, "every void paid ticket was refunded once");
+  const entries = await one<{ bad_payment: number; unpaid_order: number; bad_refund: number }>(
+    q,
+    `SELECT
+       (SELECT count(*)::int FROM orders o WHERE o.org_id = $1 AND o.paid_at IS NOT NULL AND o.total_cents > 0
+           AND (SELECT count(*) FROM ledger_entries l WHERE l.order_id = o.id AND l.type = 'payment') <> 1) AS unpaid_order,
+       (SELECT count(*)::int FROM ledger_entries l JOIN orders o ON o.id = l.order_id
+         WHERE l.org_id = $1 AND l.type = 'payment' AND (o.paid_at IS NULL OR l.amount_cents <> o.total_cents)) AS bad_payment,
+       (SELECT count(*)::int FROM orders o WHERE o.org_id = $1
+           AND (SELECT coalesce(array_agg(l.amount_cents ORDER BY l.amount_cents), '{}') FROM ledger_entries l WHERE l.order_id = o.id AND l.type = 'refund')
+            <> (SELECT coalesce(array_agg(r.amount_cents ORDER BY r.amount_cents), '{}') FROM refunds r WHERE r.order_id = o.id)) AS bad_refund`,
+    [w.org.id],
+  );
+  assert.deepEqual(entries, { bad_payment: 0, unpaid_order: 0, bad_refund: 0 }, "one payment entry per paid order at its total; one refund entry per refund at its amount");
   const live = await one<{ n: number }>(q, "SELECT count(*)::int AS n FROM tickets WHERE ticket_type_id = $1 AND status <> 'void'", [w.tt.id]);
   assert.equal((await counters(q, w.tt.id)).issued, live?.n, "issued counts the tickets that are not void");
   return summary;
@@ -111,7 +124,13 @@ test("an event cancelled while refunds and payments race still balances, with ev
   const summary = await assertBalanced(w, db);
   assert.ok(summary.refunded_cents > 0);
   assert.equal(summary.tax_cents, 0, "every ticket is void, so all tax was paid back");
-  assert.ok(summary.fees_cents > 0, "fees of tickets refunded before the cancel stay charged (D1)");
+  const kept = await one<{ fees: number }>(
+    db,
+    `SELECT coalesce(sum(t.fee_cents), 0)::bigint AS fees FROM tickets t JOIN refund_tickets rt ON rt.ticket_id = t.id
+       JOIN refunds r ON r.id = rt.refund_id WHERE t.org_id = $1 AND r.reason = 'refund'`,
+    [w.org.id],
+  );
+  assert.equal(summary.fees_cents, kept?.fees, "fees of tickets refunded before the cancel stay charged (D1)");
   assert.equal(summary.net_cents, summary.fees_cents, "only those fees are kept on a cancelled event");
   const live = await one<{ n: number }>(db, "SELECT count(*)::int AS n FROM orders WHERE event_id = $1 AND status IN ('pending', 'paid', 'partially_refunded')", [w.event.id]);
   assert.equal(live?.n, 0);

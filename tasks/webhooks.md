@@ -15,3 +15,6 @@
 
 ## Follow-up T1 (lead, 12:08)
 - Registration must accept a URL whose host does not resolve (201), per docs/spec/ambiguities.md; a host that resolves to any blocked address is still 400, and `WEBHOOK_ALLOWED_HOSTS` still exempts. Every delivery attempt resolves again and blocks as before: an unresolvable host is a failed attempt with `status_code` null, never a connection. Add a database or unit test for each half, and keep the DNS-rebinding guarantee (connect only to the address you checked). Same Owns.
+
+## Follow-up T2 (lead, 12:13)
+- C-143: staff calling an owner-only webhook route (create, list, delete, deliveries) get 403 `forbidden` even when the webhook id does not exist; check membership (404), then role (403), then the webhook's existence (404). See docs/spec/ambiguities.md, "Owner-only routes on a sub-resource".

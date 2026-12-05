@@ -81,32 +81,32 @@ Clauses C-572 to C-683. C-668 to C-683 replace v1 permission clauses (`supersede
 
 ## Ask in the room (most score-relevant first)
 
-**B1. May a lead read deliveries of their own webhook?** The addendum's Leads section gives leads "create, list and delete"; rule 5 says "manage webhooks"; `GET /webhooks/{id}/deliveries` is not named.
+**B1. May a lead read deliveries of their own webhook?** Organiser confirmed the chosen reading (13:33). The addendum's Leads section gives leads "create, list and delete"; rule 5 says "manage webhooks"; `GET /webhooks/{id}/deliveries` is not named.
 Readings: (a) a lead reads deliveries of their own webhooks (another's is 404); (b) deliveries stay owner-only, so a lead gets 403.
 Chosen: (a). A lead "only sees ... their own webhooks", and an owned webhook's attempts are part of it. Clause C-683 (replaces C-497).
 
-**B2. Creating an event in a team the caller would not cover.** "On create, staff in teams can set `team_id` to no team or to any team whose events they would cover." The status for any other team of the org is not stated.
+**B2. Creating an event in a team the caller would not cover.** Organiser confirmed the chosen reading (13:33). "On create, staff in teams can set `team_id` to no team or to any team whose events they would cover." The status for any other team of the org is not stated.
 Readings: (a) 403 `forbidden`, since every org member can list the org's teams, so the team is visible; (b) 404.
 Chosen: (a). A team of another org, or an id that names no team, is 404 (C-638). Clause C-641.
 
-**B3. A former lead (or plain staff) on the webhook routes.** "A lead whose team membership is removed keeps their webhooks." Can they still list or delete them?
+**B3. A former lead (or plain staff) on the webhook routes.** Organiser confirmed the chosen reading (13:33). "A lead whose team membership is removed keeps their webhooks." Can they still list or delete them?
 Readings: (a) webhook rights come only from leading at least one team now, so a user who leads no team gets 403 on create, list, delete and deliveries; their webhooks stay, the owner sees and deletes them; (b) anyone who owns a webhook can list and delete it.
 Chosen: (a). "A lead can create, list and delete webhooks"; someone who leads nothing is not a lead. Clauses C-651, C-656, C-657.
 
-**B4. PATCH with the event's current `team_id`.** Does sending the same value count as "changing" the team?
+**B4. PATCH with the event's current `team_id`.** Organiser confirmed the chosen reading (13:33). Does sending the same value count as "changing" the team?
 Readings: (a) no: a PATCH whose `team_id` equals the current one needs only edit rights; (b) yes: owner or double lead only.
 Chosen: (a). "Changing an existing event's `team_id`" means the value changes. A client that resends a whole event must not get 403. Clause C-643.
 
-**B5. Ledger and refund scope follow the event's current team.** A lead's ledger "only contains entries for events they lead". Entries are not moved when an event changes team.
+**B5. Ledger and refund scope follow the event's current team.** Organiser confirmed the chosen reading (13:33). A lead's ledger "only contains entries for events they lead". Entries are not moved when an event changes team.
 Chosen: entries of orders whose event the caller leads at request time; moving the event moves its entries into the new lead's ledger. `summary` (gross, refunded, net) is computed over exactly those entries, on every page; a lead who leads no event gets an empty list and zeros. The v1 ledger invariants (C-397 to C-401) describe the owner's whole-org summary and still hold there. Clauses C-649, C-650, C-679.
 
-**B6. Lead webhook fan-out is decided when the event fires.** "It only receives events for events the lead leads when the event fires."
+**B6. Lead webhook fan-out is decided when the event fires.** Organiser confirmed the chosen reading (13:33). "It only receives events for events the lead leads when the event fires."
 Chosen: when the triggering action commits (the outbox row is written in the same transaction), the lead's webhook gets a delivery if and only if its owner leads the event at that moment. Retries of an enqueued delivery go out even if the lead loses the team later. An event that has no team never reaches a lead's webhook. Clause C-652.
 
-**B7. Deleting a team whose events are all cancelled.** "Deleting a team with child teams or events returns 409 `team_not_empty`."
+**B7. Deleting a team whose events are all cancelled.** Organiser confirmed the chosen reading (13:33). "Deleting a team with child teams or events returns 409 `team_not_empty`."
 Chosen: any event with that `team_id`, in any status, blocks the delete (409). Only moving the events off (owner PATCH) empties the team. Clause C-663.
 
-**B8. Both `team_cycle` and `team_too_deep` apply.** Moving a team under its own descendant also makes the tree deeper.
+**B8. Both `team_cycle` and `team_too_deep` apply.** Organiser confirmed the chosen reading (13:33). Moving a team under its own descendant also makes the tree deeper.
 Chosen: `team_cycle` wins, since a cycle has no depth. Both are 400, after 404 (team or parent in another org) and 403 (not owner). Clauses C-659, C-661.
 
 ## Decided without asking

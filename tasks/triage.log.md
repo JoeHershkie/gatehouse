@@ -126,3 +126,4 @@ Highest first. Tick the box and add the commit when done.
 | testwriter.needs (6fc8c59) | Order creation p95 935 ms with several stacks on the laptop | info: the gates lane measured 273 ms on main with nothing else running; load numbers come only from the quiet gate run |
 | identity.needs 9 (worktree) | C-039 404 before 401 for a 300-char id | lead, already listed (Gemini item 4, cloud item 2) |
 | events.needs N7 (worktree, 13:20) | Twist 1 plan text to copy into docs/plan/PLAN.md | lead (slicing and PLAN.md are the lead's) |
+| webhooks.needs 7 | ADR 0352 index row | done by triage |

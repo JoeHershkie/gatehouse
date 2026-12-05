@@ -214,3 +214,6 @@ Highest first. Tick the box and add the commit when done.
 | Gemini audit 15:57, item 9 | `/openapi.json` served outside `/api` | refused: the API document is a deliverable; it holds no secrets |
 | Gemini audit 15:57, item 10 | `localhost..` and RFC 5737 ranges at registration | task: webhooks T5 |
 | Gemini audit 15:57, item 11 | Unbounded login password reaches scrypt | task: identity T7 |
+| main (957eb48) | Door T3: upload-limit test counts a reset after an early 413 as its own outcome | done |
+| gates.done (Twist 2) | Race scripts for transfers, promos, seats, ledger; full suite at 893688e: 1,290 tests, 3 fail (the disputed Addendum B test bugs), latency passes alone | done; info |
+| money.done (807cee2) | Full suite, no money failures; C-396/C-778 dispute settled | done |

@@ -74,6 +74,28 @@ describe("tenancy: a hidden or foreign id deep in a path answers exactly as an u
     assert.ok(EVENT_SCOPED.length >= 15, `every event-scoped route is swept (${EVENT_SCOPED.length})`);
   });
 
+  test("C-050 C-049 C-052 C-044 the org's own staff, in no team and in a team, naming another org's ids under their own org's path get the same 404 as for ids that name nothing on every nested route, never 403, and nothing changes", async () => {
+    const w = await world();
+    const none = { ...phantom(w.a), org: w.a.org };
+    const failures: string[] = [];
+    await unchanged(
+      [w.a, w.b],
+      async () => {
+        for (const r of ROUTES.filter((x) => x.nested)) {
+          for (const p of [w.a.staff, w.a.staff2]) {
+            try {
+              same(`${r.key} as ${p === w.a.staff ? "staff in no team" : "staff in a team"} with org B's ids`, await call(r, p.token, w.a, w.b, w), await call(r, p.token, w.a, none, w));
+            } catch (e) {
+              failures.push(e instanceof Error ? e.message.split("\n")[0] ?? "" : String(e));
+            }
+          }
+        }
+      },
+      "refused requests",
+    );
+    assert.deepEqual(failures, [], failures.join("\n"));
+  });
+
   test("C-232 C-690 C-049 C-050 C-044 under the caller's own org and event, another org's ticket type or promo code is 404 like one that names nothing, for the owner, and nothing changes", async () => {
     const w = await world();
     await unchanged(

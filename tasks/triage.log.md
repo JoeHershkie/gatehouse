@@ -15,7 +15,7 @@ Highest first. Tick the box and add the commit when done.
 - [ ] URGENT **testwritersec.needs N1** (`scripts/owns_check.py`): it hardcodes the lane names `testwriter` and `intake`, so it refuses testwritersec its own Owns line (`tests/conformance/tenancy/`, `docs/spec/clauses.json`) and every land exits 5. Use the substring rule land.sh already uses.
 - [x] (superseded by money T2) Launch the money lane again for **money.md Follow-up T1** (staff 403 before the order or event lookup on refunds and cancel). The identity lane takes identity.md Follow-up T2 (the same rule for members) on its current run if it rereads its task file, otherwise relaunch it.
 - [x] Launch the identity lane again for **identity.md Follow-up T1** now: its last-owner race test is timing-dependent and fails `make verify` at random (seen in a land gate at 11:50), which blocks every lane's land.
-- [ ] Launch the gates lane again for **gates.md Follow-up T1** once its current run ends: conformance a second time under the graders' variables. Without it every webhook delivery, expiry and waitlist promotion test skips in the gate.
+- [x] (4c23e7f) Launch the gates lane again for **gates.md Follow-up T1** once its current run ends: conformance a second time under the graders' variables. Without it every webhook delivery, expiry and waitlist promotion test skips in the gate.
 - [x] (done: b254610, no leak found) Launch a new lane **logsafety** (`tasks/logsafety.md`, ADR 0500-0509): a db test that no password, token, card number or webhook secret reaches the logs. Docs cites it in SECURITY.md.
 - [x] (frameworkErrors in src/app.ts) **events.needs N1** (`src/app.ts`): Fastify's own 414 body for an over-long path parameter (`FST_ERR_MAX_PARAM_LENGTH`) breaks the error format on every route, and the fuzz pass will find it. Suggested: `frameworkErrors` (or a larger `maxParamLength`) answering 404 `not_found`.
 - [ ] **events.needs N2** (`src/shared/route.ts`, `src/shared/access.ts`): a NUL byte in a path id is 400 in every lane (Postgres 22021). Suggested: `pathParams` throws `notFound()` for a value containing `\u0000`; then tell the events lane to drop its local `pathId` guard.
@@ -64,7 +64,7 @@ Highest first. Tick the box and add the commit when done.
 | door.needs 4; money, webhooks reports | C-555 PATCH event with a non-object body 200 | info: events 891e91c makes an empty or non-object PATCH body 400; triage checks the next gate |
 | orders.needs | NUL ids guarded locally | info: drops when lead does events N2 |
 | orders.needs | Deviation: CHECK as the oversell mechanism, `synchronous_commit = off` | lead (confirm or refuse; triage recommends confirm) |
-| gates.needs 1 | Order creation p95 2.2 s on one contended type | pending: measured before orders 7b95e09 (one-message reserve and commit). The gates lane remeasures on main; if still over 500 ms, an orders follow-up |
+| gates.needs 1 | Order creation p95 2.2 s on one contended type | resolved by orders 7b95e09: p95 273 ms, p99 475 ms, all 50 clients on one type, at 5e3fccc |
 | testwriter.needs 4 | One-line failure reporter in package.json | lead, low |
 | testwriter.needs 5 | Gate fixture passwords | task: gates.md Follow-up T2 |
 | testwriter.needs 6 | HARNESS.md names docs/audit and tests/holdout before they exist | info: both appear when the holdout lands (docs/audit/holdout.md) and at the freeze copy |
@@ -89,3 +89,5 @@ Highest first. Tick the box and add the commit when done.
 | lead-security.needs 2, 3 | identity T3, gates T2 | already tasks |
 | lead-security.needs 4 | SECURITY.md and README lines | taken by docs |
 | lead-security.needs 5 | gate.sh image step | info |
+| gates (4a9059c, 4c23e7f) | T1 graders boot and T2 auth.sh password | done; auth.sh.example and README.md now on the gates Owns line |
+| money.needs 5 | Resolved | done (8d4e61e) |

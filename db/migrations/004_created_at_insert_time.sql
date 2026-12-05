@@ -1,0 +1,16 @@
+ALTER TABLE users              ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE orgs               ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE memberships        ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE events             ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE ticket_types       ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE orders             ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE tickets            ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE waitlist_entries   ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE refunds            ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE ledger_entries     ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE webhooks           ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE webhook_deliveries ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE teams              ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE team_memberships   ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE promo_codes        ALTER COLUMN created_at SET DEFAULT clock_timestamp();
+ALTER TABLE webhook_attempts   ALTER COLUMN created_at SET DEFAULT clock_timestamp();

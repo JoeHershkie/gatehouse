@@ -146,31 +146,31 @@ Clauses C-684 to C-874. Six replace older clauses (`supersedes` on each, `aspect
 
 ## Ask in the room (most score-relevant first)
 
-**D1. Event cancel after a partial refund: are the fees kept on earlier refunds returned too?** "Cancelling an event refunds everything paid, fees included: `price_paid_cents + fee_cents + tax_cents` for each ticket."
+**D1. Event cancel after a partial refund: are the fees kept on earlier refunds returned too?** Answered by Pierre (organizer), 4:02 PM: "doesn't pay back the fees, only refunded once": confirms (a). "Cancelling an event refunds everything paid, fees included: `price_paid_cents + fee_cents + tax_cents` for each ticket."
 Readings: (a) "for each ticket" means each ticket still valid when the event is cancelled; tickets refunded earlier keep `refunded_cents = price_paid + tax`, and their fee stays charged; (b) the cancel also pays back the fees kept on earlier refunds, so the buyer ends with everything paid returned.
 Chosen: (a). Each void ticket's `refunded_cents` is what was paid back for it, and a ticket is refunded once. `fees_cents` in the summary then keeps those fees. Clauses C-774, C-775, C-781.
 
-**D2. Shape of the `ticket.transferred` webhook `data`.** "Its `data` holds the ticket without its code, plus `from_email` and `to_email`."
+**D2. Shape of the `ticket.transferred` webhook `data`.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. "Its `data` holds the ticket without its code, plus `from_email` and `to_email`."
 Readings: (a) `{"ticket": {...no code}, "from_email": "...", "to_email": "..."}`, like every other event (`data` holds the objects the API returns, such as `{"order": {...}}`); (b) the ticket's fields flat in `data` with `from_email` and `to_email` beside them.
 Chosen: (a), matching the v1 rule for `data`. Clauses C-851 to C-853.
 
-**D3. Seat map of an unseated ticket type.** `GET /api/events/{eventId}/ticket-types/{ttId}/seats` on a type created with `quantity`.
+**D3. Seat map of an unseated ticket type.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. `GET /api/events/{eventId}/ticket-types/{ttId}/seats` on a type created with `quantity`.
 Readings: (a) 404 `not_found` (there is no seat map); (b) 200 with an empty list; (c) 400.
 Chosen: (a). Also 404: an event that is not published (draft or cancelled, as the public event detail), a ticket type of another event, an unknown id. Clauses C-796 to C-799.
 
-**D4. `refunded_cents` on tickets that are not void.** "Each void ticket records `refunded_cents`."
+**D4. `refunded_cents` on tickets that are not void.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. "Each void ticket records `refunded_cents`."
 Readings: (a) every ticket carries `refunded_cents`, 0 until it is voided; (b) null until void; (c) only void tickets have the field.
 Chosen: (a): an integer field on every ticket, so sums never meet a null. Clause C-775.
 
-**D5. Which 409 wins when several apply.** Order creation: 400 `invalid_promo_code` comes before every 409 (precedence 400 before 409). Among 409s on order creation: `event_cancelled`, `sales_closed`, then `promo_code_already_used`, then `promo_code_exhausted`, then `seat_unavailable` and `sold_out`. Transfers: 404 (not the holder) then 400 (`to_email`) then `ticket_void`, `ticket_checked_in`, `transfer_closed`, `transfer_limit_reached`.
+**D5. Which 409 wins when several apply.** Answered by Pierre (organizer), 4:02 PM: "400s like invalid_promo_code come before any 409. Then sales_closed, promo_code_already_used, promo_code_exhausted, then seat_unavailable or sold_out": confirms the order built. Order creation: 400 `invalid_promo_code` comes before every 409 (precedence 400 before 409). Among 409s on order creation: `event_cancelled`, `sales_closed`, then `promo_code_already_used`, then `promo_code_exhausted`, then `seat_unavailable` and `sold_out`. Transfers: 404 (not the holder) then 400 (`to_email`) then `ticket_void`, `ticket_checked_in`, `transfer_closed`, `transfer_limit_reached`.
 Chosen as written: the user-specific promo error before the shared one, the ticket's own state before the event's, the count last.
 
-**D6. Who may read `GET /api/tickets/{ticketId}`.** "The ticket's current holder ... Anyone else gets 404 on both routes."
+**D6. Who may read `GET /api/tickets/{ticketId}`.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. "The ticket's current holder ... Anyone else gets 404 on both routes."
 Chosen: literally the holder only. An org owner or staff member who is not the holder gets 404 there too; they see tickets (and codes, through check-in) on the org routes. Clauses C-830, C-831, C-833 to C-835.
 
-**D7. When a promo code's time window and `active` are checked.** Chosen: at order creation only. Paying a pending order after the code's `ends_at`, or after it is set inactive, still succeeds at the price stored on the order ("never change afterwards"). Clauses C-709, C-722 to C-724, C-752.
+**D7. When a promo code's time window and `active` are checked.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. Chosen: at order creation only. Paying a pending order after the code's `ends_at`, or after it is set inactive, still succeeds at the price stored on the order ("never change afterwards"). Clauses C-709, C-722 to C-724, C-752.
 
-**D8. Fee and tax on a free (price 0) waitlist promotion and on comp tickets.** Chosen: a waitlist promotion is priced like a one-ticket order with no promo code, from the type's price and fee and the event's tax rate at promotion time; it is `paid` at once only when that total is 0 (C-764, C-765). CSV comp tickets store 0 for price, fee, tax and `refunded_cents`, and an event cancel voids them with `refunded_cents: 0`.
+**D8. Fee and tax on a free (price 0) waitlist promotion and on comp tickets.** Answered by Pierre (organizer), 4:02 PM: confirmed the chosen reading. Chosen: a waitlist promotion is priced like a one-ticket order with no promo code, from the type's price and fee and the event's tax rate at promotion time; it is `paid` at once only when that total is 0 (C-764, C-765). CSV comp tickets store 0 for price, fee, tax and `refunded_cents`, and an event cancel voids them with `refunded_cents: 0`.
 
 ## Decided without asking
 

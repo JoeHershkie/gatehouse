@@ -45,7 +45,7 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **Waitlist promotion respects `remaining`:** a released unit is first offered to the waitlist; it only goes back on sale when the list is empty.
 - **Webhook `events`** must be a non-empty list of the five known types, otherwise 400. A host that does not resolve is 400 at registration.
 - **Webhook delivery retries** run from a durable outbox table, so delivery survives an app restart and each trigger is enqueued once in the same transaction as the change.
-- **CSV export formula safety:** any cell starting with `=`, `+`, `-`, `@`, tab or carriage return is prefixed with `'`, and every cell is quoted.
+- **CSV export formula safety:** any cell starting with tab, carriage return or line feed, or whose first character after leading spaces and control characters is `=`, `+`, `-`, `@` or a full-width form of one, is prefixed with `'`, and every cell is quoted.
 - **CSV import validation:** a row is invalid when the email is not a valid address, the name is empty, or `ticket_type` does not exactly match a ticket type name of this event (case-sensitive). Missing or wrong header row: 400 `validation_error`.
 - **Ordering inside sales window:** the window is `sales_start <= now < min(sales_end, starts_at)`.
 - **Unknown fields** in request bodies are ignored; wrong types are 400.

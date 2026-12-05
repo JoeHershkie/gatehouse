@@ -19,7 +19,13 @@ test("export cells that start a formula are prefixed with an apostrophe", () => 
     assert.equal(exportCell(`${lead}HYPERLINK("http://x")`), `"'${lead}HYPERLINK(""http://x"")"`);
   }
   assert.equal(exportCell("a=1"), '"a=1"');
-  assert.equal(exportCell(" =1"), '" =1"');
+  assert.equal(exportCell(" Ada"), '" Ada"');
+});
+
+test("a formula behind leading whitespace or a line feed, or written with full-width signs, is neutralised too", () => {
+  for (const value of ["\n=cmd|' /C calc'!A0", " =HYPERLINK(\"http://x\")", "\t =1", "\u00a0=1", "\u3000+1", "\uff1d1+1", "\uff20SUM(A1)"]) {
+    assert.ok(exportCell(value).startsWith(`"'`), JSON.stringify(value));
+  }
 });
 
 test("the export has the spec's header and round-trips through a CSV parser", () => {

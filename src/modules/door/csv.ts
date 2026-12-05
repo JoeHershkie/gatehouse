@@ -10,11 +10,19 @@ export const EXPORT_COLUMNS = ["ticket_id", "email", "name", "ticket_type", "sta
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 200;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FORMULA_TRIGGERS = new Set(["=", "+", "-", "@", "\t", "\r"]);
+const FORMULA_SIGNS = new Set(["=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20"]);
+
+const blank = (c: string) => c.charCodeAt(0) <= 0x20 || /\s/u.test(c);
+
+function startsAFormula(value: string): boolean {
+  const first = value.charAt(0);
+  if (first === "\t" || first === "\r" || first === "\n") return true;
+  const sign = [...value].find((c) => !blank(c));
+  return sign !== undefined && FORMULA_SIGNS.has(sign);
+}
 
 export function exportCell(value: string): string {
-  const first = value.charAt(0);
-  const safe = FORMULA_TRIGGERS.has(first) ? `'${value}` : value;
+  const safe = startsAFormula(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 

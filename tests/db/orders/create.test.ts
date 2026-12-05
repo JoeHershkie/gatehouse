@@ -167,6 +167,23 @@ test("the same key and body replays the stored response, however lines are split
   assert.equal(otherUser.statusCode, 201);
 });
 
+test("a reused key with a body that is itself invalid is 400, not 409 idempotency_conflict", async () => {
+  const s = await shop(h.db, { maxPerOrder: 3 });
+  const other = await shop(h.db);
+  const b = await actor(h.db);
+  assert.equal((await buy(h.app, b, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 1 }], "reuse")).statusCode, 201);
+  const tooMany = await buy(h.app, b, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 4 }], "reuse");
+  assert.equal(tooMany.statusCode, 400);
+  assert.equal(errorCode(tooMany), "max_per_order_exceeded");
+  const foreign = await buy(h.app, b, s.event.id, [{ ticket_type_id: other.tt.id, quantity: 1 }], "reuse");
+  assert.equal(foreign.statusCode, 400);
+  assert.equal(errorCode(foreign), "validation_error");
+  const valid = await buy(h.app, b, s.event.id, [{ ticket_type_id: s.tt.id, quantity: 2 }], "reuse");
+  assert.equal(valid.statusCode, 409);
+  assert.equal(errorCode(valid), "idempotency_conflict");
+  assert.deepEqual(await counters(h.db, s.tt.id), { reserved: 1, issued: 0 });
+});
+
 test("a failed request does not use up its key", async () => {
   const s = await shop(h.db, { quantity: 1 });
   const b = await actor(h.db);

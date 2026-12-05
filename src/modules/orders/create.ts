@@ -99,7 +99,7 @@ async function runCreate(pool: Pool, input: CreateInput, reclaim: boolean): Prom
   }
 }
 
-async function claimKey(c: Client, userId: string, key: string, hash: string): Promise<StoredResponse | null> {
+async function claimKey(c: Client, userId: string, key: string, hash: string): Promise<StoredResponse | "conflict" | null> {
   for (;;) {
     const claimed = await c.query(
       `INSERT INTO idempotency_keys (user_id, scope, key, request_hash, response_status, response_body)
@@ -113,7 +113,7 @@ async function claimKey(c: Client, userId: string, key: string, hash: string): P
       [userId, key],
     );
     if (!prior) continue;
-    if (prior.request_hash !== hash) throw new ApiError("idempotency_conflict", "Idempotency-Key was used with a different request");
+    if (prior.request_hash !== hash) return "conflict";
     return { status: prior.response_status, body: prior.response_body };
   }
 }
@@ -133,25 +133,21 @@ async function hasDueHolds(c: Queryable, ticketTypeIds: readonly string[]): Prom
   return row !== undefined;
 }
 
-async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): Promise<Prepared> {
-  const { user, event, key, hash, lines } = input;
-  await c.query("SET LOCAL synchronous_commit TO off");
-  const replay = await claimKey(c, user.id, key, hash);
-  if (replay) return { response: replay, take: null };
+type OrderableType = TicketTypeRow & { closed: boolean };
 
-  const stillOpen = await one<{ id: string }>(c, "SELECT id FROM events WHERE id = $1 AND status = 'published' FOR SHARE", [event.id]);
-  if (!stillOpen) throw notFound();
-
-  const ids = lines.map((l) => l.ticket_type_id);
-  const types = await many<TicketTypeRow & { closed: boolean }>(
+async function loadTypes(c: Client, eventId: string, lines: readonly Line[]): Promise<OrderableType[]> {
+  return many<OrderableType>(
     c,
     `SELECT tt.*, ${SALES_CLOSED_SQL} AS closed FROM ticket_types tt JOIN events e ON e.id = tt.event_id
       WHERE tt.id = ANY($1::text[]) AND tt.event_id = $2 ORDER BY tt.id`,
-    [ids, event.id],
+    [lines.map((l) => l.ticket_type_id), eventId],
   );
-  const byId = new Map(types.map((t) => [t.id, t]));
+}
+
+function checkLines(types: readonly OrderableType[], lines: readonly Line[]): Map<string, number> {
+  const known = new Set(types.map((t) => t.id));
   for (const l of lines) {
-    if (!byId.has(l.ticket_type_id)) throw invalid(`Ticket type ${l.ticket_type_id} does not belong to this event`);
+    if (!known.has(l.ticket_type_id)) throw invalid(`Ticket type ${l.ticket_type_id} does not belong to this event`);
   }
   const wanted = new Map(lines.map((l) => [l.ticket_type_id, l.quantity]));
   for (const t of types) {
@@ -159,6 +155,25 @@ async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): P
       throw new ApiError("max_per_order_exceeded", `At most ${t.max_per_order} tickets of this type per order`);
     }
   }
+  return wanted;
+}
+
+async function createOrderTx(c: Client, input: CreateInput, reclaim: boolean): Promise<Prepared> {
+  const { user, event, key, hash, lines } = input;
+  await c.query("SET LOCAL synchronous_commit TO off");
+  const replay = await claimKey(c, user.id, key, hash);
+  if (replay === "conflict") {
+    checkLines(await loadTypes(c, event.id, lines), lines);
+    throw new ApiError("idempotency_conflict", "Idempotency-Key was used with a different request");
+  }
+  if (replay) return { response: replay, take: null };
+
+  const stillOpen = await one<{ id: string }>(c, "SELECT id FROM events WHERE id = $1 AND status = 'published' FOR SHARE", [event.id]);
+  if (!stillOpen) throw notFound();
+
+  const ids = lines.map((l) => l.ticket_type_id);
+  const types = await loadTypes(c, event.id, lines);
+  const wanted = checkLines(types, lines);
   if (types.some((t) => t.closed)) throw new ApiError("sales_closed", "Ticket sales are closed");
   if (reclaim) await reclaimDueHolds(c, ids, input.holdSeconds);
 

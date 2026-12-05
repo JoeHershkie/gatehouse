@@ -70,7 +70,9 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 - Bearer tokens are stored only as a SHA-256 hash, expire after 24 hours and can be revoked (`src/shared/auth.ts`).
 - CSV exports are safe to open in a spreadsheet (formula cells are neutralised), and cover uploads are accepted only when their bytes are a PNG or JPEG.
 - Logs redact the `Authorization` header and any `password`, `card_number`, `token` or `secret` field (`src/app.ts`).
-- No credential is committed: the database password is generated on first boot into a Docker volume.
+- No credential is committed: the database passwords are generated on first boot into Docker volumes.
+- Least privilege at runtime: the app connects as `gatehouse_app`, which is not a superuser, does not own the tables and may only read and append to the ledger; the `app` and `migrate` containers run as a non-root user on a read-only filesystem with every capability dropped, from an image without npm ([ADR 0004](docs/adr/0004-lead-least-privilege-runtime.md)).
+- Every response carries `nosniff`, `Cross-Origin-Resource-Policy`, `Cache-Control: no-store` and a restrictive CSP; requests time out after 60 seconds.
 
 ## Scoring evidence
 

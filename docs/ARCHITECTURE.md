@@ -22,7 +22,7 @@ C4Container
     Container(app, "app", "Node 24, Fastify 5", "HTTP API on 8080, expiry sweeper, webhook outbox worker")
     ContainerDb(db, "db", "Postgres 18", "All state, append-only ledger, webhook outbox")
     Container(migrate, "migrate", "Node 24, one-shot", "Applies db/migrations/*.sql, then exits")
-    Container(secrets, "secrets", "one-shot", "Generates the database password into a volume on first boot")
+    Container(secrets, "secrets", "one-shot", "Generates the database passwords into volumes on first boot")
   }
   System_Ext(recv, "Webhook receiver")
   Rel(client, app, "HTTP")
@@ -31,7 +31,7 @@ C4Container
   Rel(app, recv, "HTTPS POST")
 ```
 
-`docker-compose.yml` orders the start: `secrets` writes a random database password once into a named volume (nothing secret is committed and nothing needs exporting), `db` becomes healthy, `migrate` applies the schema and exits, then `app` starts and serves `GET /api/health`. Every service has a healthcheck. The app runs as the non-root `node` user.
+`docker-compose.yml` orders the start: `secrets` writes two random passwords once into named volumes (one for the database superuser, which only `migrate` sees, and one for the app's role), so nothing secret is committed and nothing needs exporting; `db` becomes healthy; `migrate` applies the schema, creates the `gatehouse_app` role and grants it only what the app needs (the ledger is select and insert only), then exits; `app` starts as that role and serves `GET /api/health`. Every service has a healthcheck. `app` and `migrate` run as the non-root `node` user on a read-only filesystem with every capability dropped, from a runtime image without npm ([ADR 0004](adr/0004-lead-least-privilege-runtime.md)).
 
 ## Components
 

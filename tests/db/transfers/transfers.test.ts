@@ -258,14 +258,15 @@ test("a transfer enqueues ticket.transferred with the ticket without its code, f
   assert.equal(count?.n, 1);
 });
 
-test("the holder's name moves with the ticket: a registered recipient's name, or empty for an email with no account", async () => {
+test("a transfer clears the holder's name and never reveals whether the recipient has an account", async () => {
   const w = await world();
   const { tickets } = await buy(w);
   const id = tickets[0]?.id ?? "";
   const named = await buildUser(db, { email: `Named-${tag()}@Example.test`, name: `Ada Recipient ${tag()}` });
   const moved = await transfer(w.buyer.token, id, { to_email: named.email.toLowerCase() });
   assert.equal(moved.statusCode, 200, moved.body);
-  assert.equal(moved.json<{ ticket: Ticket }>().ticket.holder_name, named.name);
+  assert.equal(moved.json<{ ticket: Ticket }>().ticket.holder_name, "");
+  assert.ok(!moved.body.includes(named.name));
   const attendees = async (q: string) =>
     (
       await app.inject({
@@ -274,11 +275,7 @@ test("the holder's name moves with the ticket: a registered recipient's name, or
         headers: bearer(w.owner.token),
       })
     ).json<{ items: Ticket[] }>().items;
-  const byName = await attendees(named.name);
-  assert.deepEqual(
-    byName.map((t) => [t.id, t.holder_name]),
-    [[id, named.name]],
-  );
+  assert.deepEqual(await attendees(named.name), []);
 
   const namedToken = await issueToken(db, named.id);
   const nobody = `nobody-${tag()}@example.test`;

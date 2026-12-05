@@ -27,7 +27,7 @@ function transferIfAllowed(tx: Client, id: string, callerEmail: string, toEmail:
   return one<Transferred>(
     tx,
     `UPDATE tickets t SET holder_email = $3, code = $4, transfer_count = t.transfer_count + 1,
-            holder_name = coalesce((SELECT u.name FROM users u WHERE u.email_lower = lower($3)), '')
+            holder_name = ''
        FROM events e
       WHERE t.id = $1 AND lower(t.holder_email) = lower($2) AND t.status = 'valid' AND t.transfer_count < $5
         AND e.id = t.event_id AND e.status = 'published' AND e.starts_at > now()

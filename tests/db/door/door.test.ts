@@ -318,3 +318,39 @@ test("covers: PNG and JPEG by content, others 400, over 5 MB 413, replaced, publ
   const none = await buildEvent(db, s.org.id);
   assert.equal((await app.inject({ method: "GET", url: `/api/events/${none.id}/cover` })).statusCode, 404);
 });
+
+test("import: a row with a NUL byte in a cell is reported and skipped, the other rows are imported", async () => {
+  const s = await scene();
+  const body = multipart(Buffer.from("email,name,ticket_type\na@x.test,Ada,GA\nb@x.test,B\u0000b,GA\nc@x.test,Cy,G\u0000A\nd@x.test,Dee,GA\n"));
+  const res = await app.inject({
+    method: "POST",
+    url: `/api/orgs/${s.org.id}/events/${s.event.id}/attendees/import`,
+    headers: { ...auth(s.staffToken), "content-type": body.contentType },
+    payload: body.payload,
+  });
+  assert.equal(res.statusCode, 200, res.body);
+  const out = res.json<{ imported: number; errors: { row: number; reason: string }[] }>();
+  assert.equal(out.imported, 2);
+  assert.deepEqual(
+    out.errors.map((e) => e.row),
+    [2, 3],
+  );
+  const names = await db.query<{ holder_name: string }>("SELECT holder_name FROM tickets WHERE event_id = $1 ORDER BY seq", [s.event.id]);
+  assert.deepEqual(
+    names.rows.map((r) => r.holder_name),
+    ["Ada", "Dee"],
+  );
+});
+
+test("check-in: a code with a NUL byte is 404 not_found", async () => {
+  const s = await scene();
+  const t = await buildCompTicket(db, s.tt, s.org.id);
+  const res = await app.inject({
+    method: "POST",
+    url: `/api/orgs/${s.org.id}/events/${s.event.id}/check-in`,
+    headers: auth(s.staffToken),
+    payload: { code: `${t.code}\u0000` },
+  });
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.json<ErrorBody>().error.code, "not_found");
+});

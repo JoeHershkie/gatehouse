@@ -72,3 +72,12 @@ test("import allows exactly the row and byte limits and refuses more with 413", 
   assert.throws(() => parseImport(csv(rows(IMPORT_MAX_ROWS + 1))), code(413, "payload_too_large"));
   assert.throws(() => parseImport(Buffer.alloc(IMPORT_MAX_BYTES + 1, 0x61)), code(413, "payload_too_large"));
 });
+
+test("import reports a row with a NUL character in any cell and keeps the others", () => {
+  const parsed = parseImport(csv("email,name,ticket_type,note\na@x.test,Ada,GA,\nb@x.test,Bo,GA,x\u0000y\nc@x.test,C\u0000,GA,\n"));
+  assert.deepEqual(parsed.rows, [{ row: 1, email: "a@x.test", name: "Ada", ticketType: "GA" }]);
+  assert.deepEqual(
+    parsed.errors.map((e) => e.row),
+    [2, 3],
+  );
+});

@@ -98,6 +98,10 @@ export function parseImport(bytes: Buffer): ParsedImport {
       errors.push({ row, reason: `expected ${header.length} columns, found ${cells.length}` });
       return;
     }
+    if (cells.some((c) => c.includes("\u0000"))) {
+      errors.push({ row, reason: "a cell contains a NUL character" });
+      return;
+    }
     const email = (cells[at.email] ?? "").trim();
     const name = (cells[at.name] ?? "").trim();
     const ticketType = (cells[at.ticket_type] ?? "").trim();

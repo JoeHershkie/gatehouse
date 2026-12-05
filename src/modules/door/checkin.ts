@@ -12,7 +12,7 @@ const CheckInBody = Type.Object({ code: Type.String({ minLength: 1 }) });
 const MAX_CODE_LENGTH = 512;
 
 async function admit(tx: Client, orgId: string, eventId: string, code: string): Promise<TicketRow> {
-  if (code.length > MAX_CODE_LENGTH) throw notFound("No ticket with this code for this event");
+  if (code.length > MAX_CODE_LENGTH || code.includes("\u0000")) throw notFound("No ticket with this code for this event");
   const admitted = await one<TicketRow>(
     tx,
     `UPDATE tickets SET status = 'checked_in', checked_in_at = now()

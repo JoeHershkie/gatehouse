@@ -26,7 +26,8 @@ function heldTicket(db: Queryable, id: string, callerEmail: string): Promise<Hel
 function transferIfAllowed(tx: Client, id: string, callerEmail: string, toEmail: string): Promise<Transferred | undefined> {
   return one<Transferred>(
     tx,
-    `UPDATE tickets t SET holder_email = $3, code = $4, transfer_count = t.transfer_count + 1
+    `UPDATE tickets t SET holder_email = $3, code = $4, transfer_count = t.transfer_count + 1,
+            holder_name = coalesce((SELECT u.name FROM users u WHERE u.email_lower = lower($3)), '')
        FROM events e
       WHERE t.id = $1 AND lower(t.holder_email) = lower($2) AND t.status = 'valid' AND t.transfer_count < $5
         AND e.id = t.event_id AND e.status = 'published' AND e.starts_at > now()

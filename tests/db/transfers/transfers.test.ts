@@ -258,6 +258,41 @@ test("a transfer enqueues ticket.transferred with the ticket without its code, f
   assert.equal(count?.n, 1);
 });
 
+test("the holder's name moves with the ticket: a registered recipient's name, or empty for an email with no account", async () => {
+  const w = await world();
+  const { tickets } = await buy(w);
+  const id = tickets[0]?.id ?? "";
+  const named = await buildUser(db, { email: `Named-${tag()}@Example.test`, name: `Ada Recipient ${tag()}` });
+  const moved = await transfer(w.buyer.token, id, { to_email: named.email.toLowerCase() });
+  assert.equal(moved.statusCode, 200, moved.body);
+  assert.equal(moved.json<{ ticket: Ticket }>().ticket.holder_name, named.name);
+  const attendees = async (q: string) =>
+    (
+      await app.inject({
+        method: "GET",
+        url: `/api/orgs/${w.org.id}/events/${w.event.id}/attendees?q=${encodeURIComponent(q)}`,
+        headers: bearer(w.owner.token),
+      })
+    ).json<{ items: Ticket[] }>().items;
+  const byName = await attendees(named.name);
+  assert.deepEqual(
+    byName.map((t) => [t.id, t.holder_name]),
+    [[id, named.name]],
+  );
+
+  const namedToken = await issueToken(db, named.id);
+  const nobody = `nobody-${tag()}@example.test`;
+  const again = await transfer(namedToken, id, { to_email: nobody });
+  assert.equal(again.statusCode, 200, again.body);
+  assert.equal(again.json<{ ticket: Ticket }>().ticket.holder_name, "");
+  assert.deepEqual(await attendees(named.name), []);
+  const byEmail = await attendees(nobody);
+  assert.deepEqual(
+    byEmail.map((t) => [t.id, t.holder_name, t.holder_email]),
+    [[id, "", nobody]],
+  );
+});
+
 test("a refunded transferred ticket is void for its new holder", async () => {
   const w = await world();
   const { orderId, tickets } = await buy(w);

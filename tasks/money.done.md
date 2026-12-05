@@ -64,3 +64,7 @@ Landed on main: `b3e5ab5` (refunds, ledger, event cancellation), `76b06e2` (ADR 
   - Promo injection strings: C-556, C-693.
   - `tenancy/isolation.test.ts` "C-368 C-679 the ledger and its summary count only the org's own money": the last test that still compares the v1 three-field summary. It stays in `docs/spec-disputes/money.md`.
 - The latency suite passed on every route when run alone (ledger included). In the full run it failed under machine load, as every timed route did.
+
+## Recheck at main `a9818da`
+- Every conformance file that mentions refunds, the ledger or cancel (44 files, 232 tests) ran against this lane's stack. The only failures were the disputed `tenancy/isolation.test.ts` C-368 C-679 (v1 three-field summary; the values are right, the two Addendum B fields are extra) and `load/latency.test.ts`, whose seed hit its 115 s timeout with four files running at load average 32. Run alone, the latency file passes on every route, C-545 (ledger) included; seeding took 213 s.
+- Open audit items about money (Gemini 13:15 item 7; 14:15 items 2 and 6) are covered by T3 and T4. `docs/audit/holdout.md` still lists C-378, but that run used `1363dba`, before T3 (`97047c7`).

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
 import { join } from "node:path";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
@@ -32,6 +33,30 @@ export async function loadModules(): Promise<AppModule[]> {
 
 function stripProto(key: string, value: unknown): unknown {
   return key === "__proto__" || key === "constructor" ? undefined : value;
+}
+
+const DRAIN_LIMIT = 64 * 1_048_576;
+
+/** Read and discard the rest of a refused upload before answering, so the client, still sending, reads the
+ * 413 instead of a connection reset. Bounded by size and time. */
+function drain(raw: IncomingMessage): Promise<void> {
+  if (raw.readableEnded || raw.destroyed) return Promise.resolve();
+  return new Promise((resolve) => {
+    let seen = 0;
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, 10_000);
+    raw.on("data", (chunk: Buffer) => {
+      seen += chunk.length;
+      if (seen > DRAIN_LIMIT) done();
+    });
+    raw.once("end", done);
+    raw.once("error", done);
+    raw.once("close", done);
+    raw.resume();
+  });
 }
 
 /** No row can have an id containing NUL (Postgres refuses it in text), so such a path is a 404. */
@@ -111,9 +136,10 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
     },
   });
 
-  app.setErrorHandler((err: FastifyError, req, reply) => {
+  app.setErrorHandler(async (err: FastifyError, req, reply) => {
+    const status = err instanceof ApiError ? err.status : typeof err.statusCode === "number" ? err.statusCode : 500;
+    if (status === 413) await drain(req.raw);
     if (err instanceof ApiError) return reply.code(err.status).send(errorBody(err.code, err.message));
-    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
     if (status === 413) return reply.code(413).send(errorBody("payload_too_large", "Request too large"));
     if (status === 404) return reply.code(404).send(errorBody("not_found", "Not found"));
     if (status === 429) return reply.code(429).send(errorBody("rate_limited", "Too many requests"));

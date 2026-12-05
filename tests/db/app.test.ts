@@ -79,3 +79,28 @@ test("a NUL byte in a path id is a 404, and is dropped from query values", async
   assert.deepEqual({ ...(seen as object) }, { org: "xy" });
   await probe.close();
 });
+
+test("an oversize JSON body gets a 413 in the error format, not a connection reset", async () => {
+  const guarded = await buildApp({ db, config }, [
+    { routes: [{ method: "POST", url: "/api/echo", auth: "user", handler: () => Promise.resolve({}) }] },
+  ]);
+  await guarded.listen({ port: 0, host: "127.0.0.1" });
+  const address = guarded.server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  const user = await db.query<{ id: string }>(
+    "INSERT INTO users (id, email, name, password_hash) VALUES (gen_random_uuid()::text, gen_random_uuid()::text || '@example.test', 'U', 'x') RETURNING id",
+  );
+  const { issueToken } = await import("../../src/shared/auth.ts");
+  const token = await issueToken(db, user.rows[0]?.id ?? "");
+  const body = JSON.stringify({ blob: "x".repeat(3 * 1_048_576) });
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(`http://127.0.0.1:${port}/api/echo`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body,
+    });
+    assert.equal(res.status, 413);
+    assert.deepEqual(await res.json(), { error: { code: "payload_too_large", message: "Request too large" } });
+  }
+  await guarded.close();
+});

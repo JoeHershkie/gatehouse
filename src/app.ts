@@ -93,11 +93,12 @@ function rejectNulIds(params: unknown): void {
   for (const v of Object.values(params)) if (typeof v === "string" && v.includes("\u0000")) throw notFound();
 }
 
-/** NUL cannot reach Postgres in a query value either; drop it, so `?org=%00` is just an unknown slug. */
+/** Postgres refuses NUL in text, and no stored value can hold it, so a query value with NUL must match nothing:
+ * each NUL becomes U+FFFF (a noncharacter no client data carries), never dropped, which would widen a search. */
 function stripNulQuery(query: unknown): void {
   if (typeof query !== "object" || query === null) return;
   const q = query as Record<string, unknown>;
-  for (const [k, v] of Object.entries(q)) if (typeof v === "string" && v.includes("\u0000")) q[k] = v.replaceAll("\u0000", "");
+  for (const [k, v] of Object.entries(q)) if (typeof v === "string" && v.includes("\u0000")) q[k] = v.replaceAll("\u0000", "\uffff");
 }
 
 function register(app: FastifyInstance, ctx: AppContext, route: RouteDef): void {

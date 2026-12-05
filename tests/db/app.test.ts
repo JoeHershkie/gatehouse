@@ -68,7 +68,7 @@ test("an over-long path parameter is a 404 in the error format", async () => {
   assert.deepEqual(res.json(), { error: { code: "not_found", message: "Not found" } });
 });
 
-test("a NUL byte in a path id is a 404, and is dropped from query values", async () => {
+test("a NUL byte in a path id is a 404, and a query value holding NUL matches no stored text", async () => {
   let seen: unknown;
   const probe = await buildApp({ db, config }, [
     {
@@ -82,7 +82,11 @@ test("a NUL byte in a path id is a 404, and is dropped from query values", async
   assert.equal(res.statusCode, 404);
   assert.equal(res.json<{ error: { code: string } }>().error.code, "not_found");
   await probe.inject({ method: "GET", url: "/api/events?org=x%00y" });
-  assert.deepEqual({ ...(seen as object) }, { org: "xy" });
+  const org = (seen as { org: string }).org;
+  assert.ok(!org.includes("\u0000"), "Postgres refuses NUL in text");
+  assert.notEqual(org, "xy", "dropping NUL would turn a search for x NUL y into a search for xy");
+  const hit = await one<{ n: number }>(db, "SELECT count(*)::int AS n FROM (VALUES ('xy'), ('axyb'), ('x y')) v(t) WHERE t ILIKE '%' || $1 || '%'", [org]);
+  assert.equal(hit?.n, 0);
   await probe.close();
 });
 

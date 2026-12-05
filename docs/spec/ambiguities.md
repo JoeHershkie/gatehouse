@@ -59,3 +59,5 @@ Chosen: JSON bodies over 1 MB return 413 `payload_too_large`; strings longer tha
 - **C-441 Cover of a draft or cancelled event** on the public route is 404, as for the event itself.
 - **C-121 A non-member** creating or editing events gets 404 (non-member rule); a member without the right gets 403.
 - **C-447, C-448 Check-in** with a code for another event, even in the same org, is 404 as written.
+- **`order.paid` for free orders** (zero total, or a free waitlist promotion): it fires, since the order becomes `paid`. Ticket codes are never in the payload.
+- **Independent ledger review** (fresh subagent, SPEC.md and clauses.json only): no uncovered testable sentence; under-split clauses were split into C-559 to C-571 (refund idempotency, held units in `quantity_below_sold`, PATCH range check, each omitted sales bound, cancel 404, summed lines against remaining, free promotion). Tests name one id per behaviour where the ledger has near-duplicates (C-041/C-187, C-087/C-093, C-102/C-182).

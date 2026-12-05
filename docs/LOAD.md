@@ -21,19 +21,27 @@ gates/gate.sh load-local http://localhost:8080      # the same scripts against a
 | `gates/load/race-double-checkin.js` | Two scanners, one code: exactly one 200 |
 | `gates/load/race-ledger.js` | Under concurrent payments and refunds, `gross_cents` equals the paid orders and `refunded_cents` the voided tickets |
 | `gates/load/race-last-owner.js` | Two owners demoting each other always leave one owner |
+| `gates/load/race-promo.js` | A capped promo code is redeemed exactly up to `max_redemptions`, one buyer never redeems a code twice, and cancelled holds give their redemptions back |
+| `gates/load/race-seats.js` | Overlapping seat requests, in any case and order, sell each seat at most once; every loser gets 409 `seat_unavailable` |
+| `gates/load/race-transfer.js` | Transfers racing check-in, refunds and each other: exactly one outcome wins, and an old code never admits anyone |
 
 ## Results
 
-Gate run on `main` at commit b6373bd, 5 December 2026, 12:23 ET. Machine: Apple M1 Pro (10 cores, 16 GB), Docker on OrbStack with 10 CPUs and 10 GB. Other build stacks were running on the same Docker VM during this run, so these are upper bounds.
+Final gate run (`gates/gate.sh all`) on `main` at commit a6b3e0f, 5 December 2026, 6:30 PM ET, with the holdout suite in. Machine: Apple M1 Pro (10 cores, 16 GB), Docker on OrbStack with 10 CPUs and 10 GB. 50 concurrent clients.
 
 | Route | Median | p95 | p99 | Max | Target |
 |---|---|---|---|---|---|
-| Attendee list | 34.73ms | 174.21ms | 320ms | 626.44ms | p95 < 500ms |
-| Order creation | 56.36ms | 242.68ms | 482.24ms | 980.44ms | p95 < 500ms |
+| Public event list | 9.78ms | 23.23ms | 37.82ms | 282.68ms | p95 < 500ms |
+| Public event detail | 14.92ms | 31.63ms | 48.27ms | 233.13ms | p95 < 500ms |
+| Order detail | 22.78ms | 43.11ms | 62.75ms | 282.42ms | p95 < 500ms |
+| Org's order list | 44.51ms | 81.19ms | 107.78ms | 301.17ms | p95 < 500ms |
+| Attendee list | 33.24ms | 60.31ms | 85.97ms | 291.92ms | p95 < 500ms |
+| Ledger | 48ms | 92.22ms | 118.15ms | 322.63ms | p95 < 500ms |
+| Order creation | 43.52ms | 79.07ms | 117.46ms | 249.27ms | p95 < 500ms |
 
-Failed requests: 0.00% (0 of 51999).
-Throughput: 848 requests/s.
+Failed requests: 0.00% (0 of 75168).
+Throughput: 1325 requests/s.
 
-Every race script passed: `race-oversell`, `race-idempotency`, `race-double-pay`, `race-double-checkin`, `race-ledger` and `race-last-owner`.
+Every race script passed: `race-oversell`, `race-idempotency`, `race-double-pay`, `race-double-checkin`, `race-ledger`, `race-last-owner`, and for Addendum B `race-promo`, `race-seats` and `race-transfer`. The same run passed the conformance suite (also against a restarted app and from the graders' clean-clone boot), the secret, static and image scans, and OWASP ZAP; the API fuzzer is advisory and reported warnings only.
 
 What made order creation fast enough: taking inventory in the same message as `COMMIT` cut its p95 from 7,992 ms to 237 ms in isolation ([ADR 0200](adr/0200-orders-locking-idempotency-expiry.md)).

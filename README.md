@@ -79,6 +79,7 @@ make verify
 | Unit | `tests/unit/` | `npm run test:unit` |
 | Database | `tests/db/` | inside `make verify` |
 | Conformance: black-box, written from the spec without reading `src/` | `tests/conformance/` | `npm run test:conformance` against a running stack |
+| Holdout: a second black-box suite written by a different model family from the spec alone | `tests/holdout/` | inside `gates/gate.sh all` against a running stack |
 | Gates: secret scan, static analysis, image scan, clean-clone boot, API fuzzing, race and load scripts, OWASP ZAP | `gates/` | `gates/gate.sh all` |
 
 Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
@@ -102,7 +103,7 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 |---|---|
 | Hidden test suite | `tests/conformance/`, traced clause by clause in [docs/TRACEABILITY.md](docs/TRACEABILITY.md) |
 | Security | [docs/SECURITY.md](docs/SECURITY.md) (threat model, each control with its test), the gate scans in `gates/`, decisions in [DECISIONS.md](DECISIONS.md) |
-| Correctness under load | `ticket_types_no_oversell` and the other constraints in `db/migrations/001_schema.sql`, [ADR 0002](docs/adr/0002-lead-inventory-counters.md) |
+| Correctness under load | [docs/LOAD.md](docs/LOAD.md) (p95 per route under 50 clients and nine race scripts, from the final gate run), `ticket_types_no_oversell` and the other constraints in `db/migrations/`, [ADR 0002](docs/adr/0002-lead-inventory-counters.md) |
 | Architecture and docs | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/adr/](docs/adr/README.md), this file |
 
 ## Known limitations
@@ -111,4 +112,4 @@ Which clause each test covers: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 
 ## How this was built
 
-A lead agent turned the spec into a ledger of clauses (874 after both addenda, in `docs/spec/clauses.json`), a contract (schema, shared modules, compose stack) and one task file per module. Builder agents then work in parallel, each in its own git worktree, landing only through `scripts/land.sh`, which rebases, runs `make verify` and refuses files outside the builder's module. Tests come from a separate agent that never reads the app's source, and a different model family writes a second, holdout suite. Agent setup and where every harness file lives: [HARNESS.md](HARNESS.md).
+A lead agent turned the spec into a ledger of clauses (874 after both addenda, in `docs/spec/clauses.json`), a contract (schema, shared modules, compose stack) and one task file per module. Builder agents then work in parallel, each in its own git worktree, landing only through `scripts/land.sh`, which rebases, runs `make verify` and refuses files outside the builder's module. Tests come from a separate agent that never reads the app's source, and a different model family writes a second, holdout suite. Agent setup and where every harness file lives: [HARNESS.md](HARNESS.md). Every agent session's transcript, secrets redacted, is indexed in [transcripts/INDEX.md](transcripts/INDEX.md).

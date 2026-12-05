@@ -1,5 +1,5 @@
 import type { FastifyReply } from "fastify";
-import { memberRole, requireMember, requireOwner } from "../../shared/access.ts";
+import { orgAccess, requireOrgOwner, type OrgAccess } from "../../shared/access.ts";
 import { type Client, type Pool, many, one, pgCode, withTx } from "../../shared/db.ts";
 import { ApiError, forbidden, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
@@ -24,14 +24,23 @@ function arrivalTime(reply: FastifyReply): number {
   return performance.now() - reply.elapsedTime;
 }
 
+async function callerAccess(db: Pool, orgId: string, callerId: string): Promise<OrgAccess | null> {
+  try {
+    return await orgAccess(db, orgId, callerId);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "not_found") return null;
+    throw err;
+  }
+}
+
 async function authorizeChange(db: Pool, orgId: string, callerId: string, targetId: string, arrivedAt: number): Promise<void> {
-  const current = await memberRole(db, orgId, callerId);
-  const role = current !== "owner" && ownershipLosses.heldOwnerAt(orgId, callerId, arrivedAt) ? "owner" : current;
-  if (!role) throw notFound();
+  const access = await callerAccess(db, orgId, callerId);
+  const ownerOnArrival = access?.isOwner === true || ownershipLosses.heldOwnerAt(orgId, callerId, arrivedAt);
+  if (!access && !ownerOnArrival) throw notFound();
   if (!(await one<{ role: Role }>(db, "SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, targetId]))) {
     throw notFound("Not a member of this org");
   }
-  requireOwner(role);
+  if (!ownerOnArrival && access) requireOrgOwner(access);
 }
 
 async function changeMembership(db: Pool, orgId: string, callerId: string, targetId: string, newRole: Role | null): Promise<MemberRow> {
@@ -81,7 +90,7 @@ export const memberRoutes: RouteDef[] = [
     handler: async (req, _reply, ctx) => {
       const me = caller(req);
       const { orgId = "" } = pathParams(req);
-      await requireMember(ctx.db, orgId, me.id);
+      await orgAccess(ctx.db, orgId, me.id);
       const scope = `org-members:${orgId}`;
       const page = parsePage(req.query, scope);
       const rows = await many<MemberRow & { seq: number }>(
@@ -103,7 +112,7 @@ export const memberRoutes: RouteDef[] = [
     handler: async (req, reply, ctx) => {
       const me = caller(req);
       const { orgId = "" } = pathParams(req);
-      requireOwner(await requireMember(ctx.db, orgId, me.id));
+      requireOrgOwner(await orgAccess(ctx.db, orgId, me.id));
       const body = parse(AddMemberBody, req.body);
       const user = await one<UserRow>(ctx.db, "SELECT id, email, name, created_at FROM users WHERE email_lower = lower($1)", [body.email]);
       if (!user) throw notFound("No user with this email");

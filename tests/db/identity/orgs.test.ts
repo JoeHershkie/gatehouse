@@ -283,3 +283,36 @@ test("removing a user from the org removes them from every team in it and keeps 
   assert.deepEqual(await teamsOf(staff.id), [elsewhere.id]);
   assert.deepEqual(await teamsOf(owner.id), [root.id]);
 });
+
+test("a team lead who is org staff still gets 403 on every member route, lists the org as staff, and never counts as an owner", async () => {
+  const owner = await register(h.app);
+  const lead = await register(h.app);
+  const other = await register(h.app);
+  const outsider = await register(h.app);
+  const org = await createOrg(h.app, owner);
+  await addMember(h.app, org, owner, lead, "staff");
+  await addMember(h.app, org, owner, other, "staff");
+  const team = await buildTeam(h.db, org);
+  await addTeamMember(h.db, team, lead.id, "lead");
+  await addTeamMember(h.db, team, other.id, "member");
+
+  const add = await call(h.app, "POST", `/api/orgs/${org}/members`, { token: lead.token, body: { email: outsider.email, role: "staff" } });
+  const patch = await call(h.app, "PATCH", `/api/orgs/${org}/members/${other.id}`, { token: lead.token, body: { role: "owner" } });
+  const remove = await call(h.app, "DELETE", `/api/orgs/${org}/members/${other.id}`, { token: lead.token });
+  assert.deepEqual([add, patch, remove].map((r) => [r.statusCode, errorCode(r)]), [
+    [403, "forbidden"],
+    [403, "forbidden"],
+    [403, "forbidden"],
+  ]);
+  assert.equal((await call(h.app, "GET", `/api/orgs/${org}/members`, { token: lead.token })).statusCode, 200);
+
+  const orgs = await call(h.app, "GET", "/api/orgs", { token: lead.token });
+  assert.deepEqual(
+    orgs.json<{ items: { id: string; role: string }[] }>().items.map((o) => [o.id, o.role]),
+    [[org, "staff"]],
+  );
+
+  const demote = await call(h.app, "PATCH", `/api/orgs/${org}/members/${owner.id}`, { token: owner.token, body: { role: "staff" } });
+  assert.equal(demote.statusCode, 409);
+  assert.equal(errorCode(demote), "last_owner");
+});

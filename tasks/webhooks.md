@@ -32,3 +32,6 @@
 ## Follow-up T5 (triage, 16:05; Gemini audit 15:57 item 10; low): every trailing dot, and the special-use ranges
 - `names.ts` strips one trailing dot (`replace(/\.$/, "")`), so `http://localhost../` misses the internal-name check, is unresolvable, and registers with 201. Strip every trailing dot (or refuse a host with an empty label) before the name checks.
 - `address.ts` lets the documentation and other special-use IPv4 ranges through: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 (RFC 5737), 198.18.0.0/15 (benchmarking), 100.64.0.0/10 (shared address space) and 240.0.0.0/4 (reserved), if any of them is missing; their IPv6 counterpart 2001:db8::/32 too. Refuse them at registration and delivery like a private address. Unit tests for each.
+
+## Follow-up T6 (lead, 16:15): the holdout reports C-515 red at fe10598
+- Reread C-515 and the delivery clauses (C-510 to C-520) in docs/spec/SPEC.md: any non-2xx, any redirect (3xx, never followed), and no complete response within 5 seconds are each a failed attempt with the retry schedule. Check that a receiver that sends headers fast and then stalls the body, or holds the connection open, still fails at 5 s, and that a 1xx or 3xx is a failure. Test each, with the test failing first if it finds a bug. Do not look for the holdout suite.

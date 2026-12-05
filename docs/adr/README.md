@@ -26,6 +26,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0150](0150-events-local-time-resolution.md) | Wall-clock event times resolved by probing the zone's offsets; edits lock the event row | initial spec | `tests/unit/events/localtime.test.ts` |
+| [0151](0151-events-teams-module.md) | Teams module: every tree, team membership and event team write locks the org row first and re-reads access under the lock | Addendum A (teams) | `tests/db/teams/races.test.ts` |
 
 ## orders
 
@@ -38,6 +39,7 @@ One table per lane, kept by the lead. Lead records use 0001-0099; each lane uses
 | # | Decision | Trigger | Held by |
 |---|---|---|---|
 | [0250](0250-money-locking-and-check-order.md) | Refunds and event cancellation lock event, orders, tickets, then ticket types, and check in a fixed order | initial spec | `tests/db/money/balance.test.ts` |
+| [0251](0251-money-lead-scope.md) | Refunds, the ledger and event cancellation follow the event's current team | Addendum A (teams) | `tests/db/money/teams.test.ts` |
 
 ## door
 

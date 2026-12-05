@@ -162,3 +162,5 @@ Highest first. Tick the box and add the commit when done.
 | Gemini audit 14:15, ambiguities 1, 2 | Cancelled-event move; refunded-order code | events T1; done (0252) |
 | main (c976271) | ADR 0151 limits.ts line | done by the lead |
 | testwriter.needs (local) | Twist 2 readings | taken by docs |
+| events.needs N10 | Twist 2 readings (seats PATCH, null on create, label checks, tax_rate_bps on a cancelled event) | lead (ambiguities.md); taken by docs |
+| transfers.needs 2 (local) | Transfers import the email rule from identity; move to src/shared/validate.ts? | lead (low) |

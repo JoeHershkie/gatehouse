@@ -8,9 +8,11 @@ import type { TicketStatus } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
 import { staffEvent } from "./scope.ts";
 
-const CheckInBody = Type.Object({ code: Type.String({ minLength: 1, maxLength: 512 }) });
+const CheckInBody = Type.Object({ code: Type.String({ minLength: 1 }) });
+const MAX_CODE_LENGTH = 512;
 
 async function admit(tx: Client, orgId: string, eventId: string, code: string): Promise<TicketRow> {
+  if (code.length > MAX_CODE_LENGTH) throw notFound("No ticket with this code for this event");
   const admitted = await one<TicketRow>(
     tx,
     `UPDATE tickets SET status = 'checked_in', checked_in_at = now()

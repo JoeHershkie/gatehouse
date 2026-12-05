@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { FastifyInstance } from "fastify";
 import { testPool } from "../helpers.ts";
-import { bearer, buildPaidOrder, buildWorld, startApp } from "./fixtures.ts";
+import { bearer, buildPaidOrder, buildWorld, buyAndPay, startApp } from "./fixtures.ts";
 
 const db = testPool();
 let app: FastifyInstance;
@@ -89,4 +89,45 @@ test("a cursor from another org's ledger is rejected", async () => {
   assert.ok(cursor);
   const res = await app.inject({ method: "GET", url: `/api/orgs/${b.org.id}/ledger?cursor=${encodeURIComponent(cursor)}`, headers: bearer(b.ownerToken) });
   assert.equal(res.statusCode, 400);
+});
+
+test("a ledger read while payments and refunds commit answers items and summary from one moment (C-400, C-402)", async () => {
+  const w = await buildWorld(db, { priceCents: 1000, quantity: 5000, feeCents: 50, taxRateBps: 1000 });
+  const existing = [];
+  for (let i = 0; i < 30; i++) existing.push(await buyAndPay(app, w, 2));
+
+  let racing = true;
+  const mismatches: string[] = [];
+  let reads = 0;
+  const reader = async (): Promise<void> => {
+    while (racing) {
+      const res = await app.inject({ method: "GET", url: `/api/orgs/${w.org.id}/ledger?limit=1000`, headers: bearer(w.ownerToken) });
+      assert.equal(res.statusCode, 200);
+      const body = res.json<LedgerBody>();
+      reads++;
+      const sum = (type: string) => body.items.filter((e) => e.type === type).reduce((s, e) => s + e.amount_cents, 0);
+      const seen = { gross: sum("payment"), refunded: sum("refund") };
+      if (seen.gross !== body.summary.gross_cents || seen.refunded !== body.summary.refunded_cents) {
+        mismatches.push(`${JSON.stringify(seen)} vs ${JSON.stringify(body.summary)}`);
+      }
+    }
+  };
+  const readers = Array.from({ length: 4 }, reader);
+  const writes: Promise<unknown>[] = [];
+  for (const [i, o] of existing.entries()) {
+    writes.push(buyAndPay(app, w, 1));
+    writes.push(
+      app.inject({
+        method: "POST",
+        url: `/api/orgs/${w.org.id}/orders/${o.id}/refunds`,
+        headers: { ...bearer(w.ownerToken), "idempotency-key": `ledger-race-${i}` },
+        payload: { ticket_ids: [o.ticketIds[0]] },
+      }),
+    );
+  }
+  await Promise.all(writes);
+  racing = false;
+  await Promise.all(readers);
+  assert.ok(reads > 0);
+  assert.deepEqual(mismatches, [], `${mismatches.length} of ${reads} reads disagreed with their own summary`);
 });

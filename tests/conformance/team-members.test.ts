@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { api, expectError, expectOk, expectStatus } from "./lib/http.ts";
 import { addMember, createOrg, register } from "./lib/fixtures.ts";
 import type { Account } from "./lib/fixtures.ts";
+import type { Res } from "./lib/http.ts";
 import {
   addTeamMember,
   addTeamMemberReq,
@@ -352,6 +353,26 @@ describe("team members: who may manage", () => {
     expectError(await api("POST", p, { token: w.outsider.token, body: { user_id: w.outsider.user.id, role: "member" } }), 404, "not_found");
     expectError(await api("DELETE", `${p}/${w.people.memberMusic.user.id}`, { token: w.outsider.token }), 404, "not_found");
     assert.equal(await roleIn(w, w.teams.music.id, w.people.memberMusic.user.id), "member");
+  });
+
+  test("C-052 C-555 C-632 C-636 C-628 C-629 removing a team member with a malformed JSON body: every 404 and 403 comes before the 400, and nobody leaves the team", async () => {
+    const w = await teamWorld();
+    const bad = (who: Account, teamId: string, userId: string): Promise<Res<unknown>> =>
+      api("DELETE", `/api/orgs/${w.org.id}/teams/${teamId}/members/${userId}`, { token: who.token, raw: "{bad", headers: { "content-type": "application/json" } });
+    expectError(await bad(w.outsider, w.teams.music.id, w.people.memberMusic.user.id), 404, "not_found");
+    expectError(await bad(w.owner, GHOST, w.people.memberMusic.user.id), 404, "not_found");
+    expectError(await bad(w.owner, w.teams.music.id, w.people.plain.user.id), 404, "not_found");
+    expectError(await bad(w.people.leadMusic, w.teams.music.id, w.people.plain.user.id), 404, "not_found");
+    expectError(await bad(w.people.memberMusic, w.teams.music.id, w.people.leadMusic.user.id), 403, "forbidden");
+    expectError(await bad(w.people.leadSports, w.teams.music.id, w.people.memberMusic.user.id), 403, "forbidden");
+    expectError(await bad(w.people.leadMusic, w.teams.music.id, w.people.memberMusic.user.id), 403, "forbidden");
+    expectError(await bad(w.people.leadMusic, w.teams.music.id, w.people.leadMusic.user.id), 403, "forbidden");
+    await addTeamMember(w.owner.token, w.org.id, w.teams.sports.id, w.people.memberJazz.user.id, "member");
+    expectError(await bad(w.people.leadMusic, w.teams.jazz.id, w.people.memberJazz.user.id), 400, "validation_error");
+    expectError(await bad(w.owner, w.teams.music.id, w.people.memberMusic.user.id), 400, "validation_error");
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.memberMusic.user.id), "member");
+    assert.equal(await roleIn(w, w.teams.music.id, w.people.leadMusic.user.id), "lead");
+    assert.equal(await roleIn(w, w.teams.jazz.id, w.people.memberJazz.user.id), "member");
   });
 
   test("C-052 C-585 C-626 C-596 precedence for a lead: a bad body is 400 before the subtree 403, and a non-member user_id is 404 before it", async () => {

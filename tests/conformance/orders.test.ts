@@ -140,7 +140,7 @@ describe("creating an order", () => {
     assert.equal(await remaining(w), 90);
   });
 
-  test("C-318 a single line over the default max_per_order of 10 is 400 max_per_order_exceeded", async () => {
+  test("C-318 C-266 a single line over the default max_per_order of 10 is 400 max_per_order_exceeded", async () => {
     const w = await world({ tt: { quantity: 100 } });
     expectError(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 11 }]), 400, "max_per_order_exceeded");
     expectOk(await orderReq(w.buyer.token, w.event.id, [{ ticket_type_id: w.tt.id, quantity: 10 }]), 201);

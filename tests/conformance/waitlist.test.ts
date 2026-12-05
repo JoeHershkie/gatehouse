@@ -203,7 +203,7 @@ describe("waitlist promotion", () => {
     assert.equal(paid.order.total_cents, w.tt.price_cents);
   });
 
-  test("C-414 C-412 a refund promotes the first in line", async () => {
+  test("C-414 C-417 C-375 a refund promotes the first in line, who is then off the list", async () => {
     const w = await soldOutWorld(2, 2, { pay: true });
     const [a, b] = w.waiters;
     assert.ok(a && b);
@@ -215,6 +215,8 @@ describe("waitlist promotion", () => {
     assert.deepEqual(promoted.items.map((i) => i.quantity), [1]);
     assert.equal(expectOk(await myPosition(b.token, w.event.id, w.tt.id)).position, 1);
     assert.equal((await ordersFor(b.token, w.event.id)).length, 0);
+    expectError(await myPosition(a.token, w.event.id, w.tt.id), 404, "not_found");
+    expectError(await leave(a.token, w.event.id, w.tt.id), 404, "not_found");
   });
 
   test("C-418 C-501 a promotion fires waitlist.promoted with the promoted order", { skip: WEBHOOKS_SKIP }, async () => {

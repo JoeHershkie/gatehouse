@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
 import swagger from "@fastify/swagger";
 import { authenticate } from "./shared/auth.ts";
 import { pgCode } from "./shared/db.ts";
-import { ApiError, errorBody } from "./shared/errors.ts";
+import { ApiError, errorBody, notFound } from "./shared/errors.ts";
 import { PUBLIC_ROUTES } from "./shared/public-routes.ts";
 import type { AppContext, AppModule, RouteDef } from "./shared/route.ts";
 import { INVALID_JSON, UNSUPPORTED_BODY } from "./shared/validate.ts";
@@ -34,6 +34,19 @@ function stripProto(key: string, value: unknown): unknown {
   return key === "__proto__" || key === "constructor" ? undefined : value;
 }
 
+/** No row can have an id containing NUL (Postgres refuses it in text), so such a path is a 404. */
+function rejectNulIds(params: unknown): void {
+  if (typeof params !== "object" || params === null) return;
+  for (const v of Object.values(params)) if (typeof v === "string" && v.includes("\u0000")) throw notFound();
+}
+
+/** NUL cannot reach Postgres in a query value either; drop it, so `?org=%00` is just an unknown slug. */
+function stripNulQuery(query: unknown): void {
+  if (typeof query !== "object" || query === null) return;
+  const q = query as Record<string, unknown>;
+  for (const [k, v] of Object.entries(q)) if (typeof v === "string" && v.includes("\u0000")) q[k] = v.replaceAll("\u0000", "");
+}
+
 function register(app: FastifyInstance, ctx: AppContext, route: RouteDef): void {
   const id = `${route.method} ${route.url}`;
   if (route.auth === "public" && !PUBLIC_ROUTES.has(id)) throw new Error(`${id} is public but not in PUBLIC_ROUTES`);
@@ -50,6 +63,8 @@ function register(app: FastifyInstance, ctx: AppContext, route: RouteDef): void 
         req.user = user;
         req.token = token;
       }
+      rejectNulIds(req.params);
+      stripNulQuery(req.query);
     },
     handler: (req, reply) => route.handler(req, reply, ctx),
   });
@@ -65,6 +80,10 @@ export async function buildApp(ctx: AppContext, modules: AppModule[]): Promise<F
     requestIdHeader: false,
     bodyLimit: JSON_BODY_LIMIT,
     routerOptions: { maxParamLength: 300 },
+    frameworkErrors: (err: FastifyError, _req: FastifyRequest, reply: FastifyReply) => {
+      if (err.code === "FST_ERR_MAX_PARAM_LENGTH") void reply.code(404).send(errorBody("not_found", "Not found"));
+      else void reply.code(400).send(errorBody("validation_error", "Invalid request"));
+    },
   });
   app.decorateRequest("user", null);
   app.decorateRequest("token", null);

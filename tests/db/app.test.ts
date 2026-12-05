@@ -55,3 +55,27 @@ test("a public route missing from the allowlist refuses to register", async () =
     /not in PUBLIC_ROUTES/,
   );
 });
+
+test("an over-long path parameter is a 404 in the error format", async () => {
+  const res = await app.inject({ method: "GET", url: `/api/events/${"a".repeat(400)}` });
+  assert.equal(res.statusCode, 404);
+  assert.deepEqual(res.json(), { error: { code: "not_found", message: "Not found" } });
+});
+
+test("a NUL byte in a path id is a 404, and is dropped from query values", async () => {
+  let seen: unknown;
+  const probe = await buildApp({ db, config }, [
+    {
+      routes: [
+        { method: "GET", url: "/api/events/:eventId", auth: "public", handler: (req) => Promise.resolve({ params: req.params }) },
+        { method: "GET", url: "/api/events", auth: "public", handler: (req) => ((seen = req.query), Promise.resolve({})) },
+      ],
+    },
+  ]);
+  const res = await probe.inject({ method: "GET", url: "/api/events/ab%00cd" });
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.json<{ error: { code: string } }>().error.code, "not_found");
+  await probe.inject({ method: "GET", url: "/api/events?org=x%00y" });
+  assert.deepEqual({ ...(seen as object) }, { org: "xy" });
+  await probe.close();
+});

@@ -37,3 +37,6 @@ Start after the lead's contract land ("Contract: Addendum B" on main). Contract:
 - Ledger summary: add `fees_cents` and `tax_cents` (charged on ever-paid orders minus paid back), in the same aggregate query, over the same scope as `gross_cents` (whole org for an owner, led events for a lead). `ledgerSummary` in `rules.ts` takes the two new sums.
 - Refunds of transferred tickets work as before and go to the buyer (C-864, C-865).
 - Acceptance: C-772 to C-781, C-864, C-865, and every refund, ledger and event-cancel clause still green.
+
+## Follow-up T4 (triage, 14:25; Gemini audit 14:15 item 2): an empty `ticket_ids` is a body error
+- `{"ticket_ids": []}` names no ticket, so it is a malformed body, and SPEC line 67 puts 400 before 409. Today a pending or cancelled order answers it 409 `invalid_order_state`, because the empty check is in `selectTickets` after `assertOrderRefundable`. Put the empty list in the body schema check (400 `validation_error` for every order status, before the state check). A made-up or other-order ticket id on a non-refundable order stays 409 (ADR 0252; the conformance test of C-378 pins it). Update ADR 0252's decision line and the needs reading, with a database test that failed before.

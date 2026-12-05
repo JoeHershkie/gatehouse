@@ -97,6 +97,16 @@ test("any other card value is 400 invalid_card; a missing one is validation_erro
   assert.equal(errorCode(missing), "validation_error");
 });
 
+test("a card_number that is present but not a string is 400 invalid_card", async () => {
+  const o = await pendingOrder();
+  for (const card of [4242424242424242, null, true, {}, ["4242424242424242"]]) {
+    const res = await pay(o, card);
+    assert.equal(res.statusCode, 400);
+    assert.equal(errorCode(res), "invalid_card");
+  }
+  assert.equal((await pay(o, "4242424242424242")).statusCode, 200);
+});
+
 test("only the buyer pays or cancels: org members get 403, anyone else 404", async () => {
   const o = await pendingOrder();
   const staff = await member(h.db, o.org.id, "staff");

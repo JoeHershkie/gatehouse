@@ -10,10 +10,11 @@ import type { AuthUser } from "../../shared/types.ts";
 import { parse } from "../../shared/validate.ts";
 import { expireLockedOrders } from "./expiry.ts";
 import { lockTicketTypes, releaseHolds } from "./inventory.ts";
-import { cardLast4, classifyCard, type CardOutcome } from "./rules.ts";
+import { classifyCard, type CardOutcome } from "./rules.ts";
 import { issueTickets, loadItems, orderJson, ticketsJson } from "./store.ts";
 
 export const PayBody = Type.Object({ card_number: Type.String() });
+const PayInput = Type.Object({ card_number: Type.Unknown() });
 
 export interface OrderAccess {
   order: OrderRow;
@@ -63,9 +64,8 @@ export const payOrder: Handler = async (req, _reply, ctx) => {
   const user = caller(req);
   const orderId = pathId(req, "orderId");
   await requireBuyer(ctx.db, orderId, user);
-  const body = parse(PayBody, req.body);
-  const outcome = classifyCard(body.card_number);
-  const last4 = cardLast4(body.card_number);
+  const body = parse(PayInput, req.body);
+  const { outcome, last4 } = classifyCard(body.card_number);
   const result = await withTx(ctx.db, (c) => payTx(c, orderId, user, outcome, last4, ctx.config.orderHoldSeconds));
   if (result.kind === "expired") throw invalidState("expired");
   return result.body;

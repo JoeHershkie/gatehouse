@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../../../src/shared/errors.ts";
-import { cardLast4, classifyCard, effectiveStatus, mergeLines, orderRequestHash, parseIdempotencyKey } from "../../../src/modules/orders/rules.ts";
+import { classifyCard, effectiveStatus, mergeLines, orderRequestHash, parseIdempotencyKey } from "../../../src/modules/orders/rules.ts";
 
 const code = (fn: () => unknown): string => {
   try {
@@ -43,12 +43,11 @@ test("lines merge per ticket type and sort, so split or reordered bodies hash th
 });
 
 test("cards: one approves, one declines, every other value is invalid_card", () => {
-  assert.equal(classifyCard("4242424242424242"), "approved");
-  assert.equal(classifyCard("4000000000000002"), "declined");
-  for (const bad of ["", "4242424242424241", " 4242424242424242", "42424242424242424"]) {
+  assert.deepEqual(classifyCard("4242424242424242"), { outcome: "approved", last4: "4242" });
+  assert.deepEqual(classifyCard("4000000000000002"), { outcome: "declined", last4: "0002" });
+  for (const bad of ["", "4242424242424241", " 4242424242424242", "42424242424242424", 4242424242424242, null, true, {}, ["4242424242424242"]]) {
     assert.equal(code(() => classifyCard(bad)), "invalid_card");
   }
-  assert.equal(cardLast4("4242424242424242"), "4242");
 });
 
 test("a pending order past expires_at reads as expired", () => {

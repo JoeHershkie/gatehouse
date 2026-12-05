@@ -34,14 +34,15 @@ export const DECLINED_CARD = "4000000000000002";
 
 export type CardOutcome = "approved" | "declined";
 
-export function classifyCard(cardNumber: string): CardOutcome {
-  if (cardNumber === APPROVED_CARD) return "approved";
-  if (cardNumber === DECLINED_CARD) return "declined";
-  throw new ApiError("invalid_card", "Card number is not valid");
+export interface Card {
+  outcome: CardOutcome;
+  last4: string;
 }
 
-export function cardLast4(cardNumber: string): string {
-  return cardNumber.slice(-4);
+export function classifyCard(cardNumber: unknown): Card {
+  if (cardNumber === APPROVED_CARD) return { outcome: "approved", last4: APPROVED_CARD.slice(-4) };
+  if (cardNumber === DECLINED_CARD) return { outcome: "declined", last4: DECLINED_CARD.slice(-4) };
+  throw new ApiError("invalid_card", "Card number is not valid");
 }
 
 export function effectiveStatus(o: { status: OrderStatus; expires_at: Date | null }, nowMs: number): OrderStatus {

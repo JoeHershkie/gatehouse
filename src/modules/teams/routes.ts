@@ -1,13 +1,12 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Type } from "typebox";
-import { isLead, managesTeam, orgAccess, orgTeams, requireOrgOwner, type OrgAccess } from "../../shared/access.ts";
+import { isLead, lockedOrgAccess, managesTeam, mayAddToTeam, mayRemoveFromTeam, orgAccess, orgTeams, requireOrgOwner, type OrgAccess } from "../../shared/access.ts";
 import { pgCode, withTx, type Client } from "../../shared/db.ts";
 import { ApiError, forbidden, invalid, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
 import { caller, pathParams, type AppContext, type RouteDef } from "../../shared/route.ts";
 import { serializeTeam, serializeTeamMember, serializeTeamMembership, type TeamRow } from "../../shared/serialize.ts";
 import { noBody, parse } from "../../shared/validate.ts";
-import { mayAddToTeam, mayRemoveFromTeam } from "./limits.ts";
 import { AddTeamMemberBody, CreateTeamBody, PatchTeamBody } from "./schemas.ts";
 import * as store from "./store.ts";
 import { childDepth, planMove } from "./tree.ts";
@@ -36,8 +35,7 @@ async function memberAccess(req: FastifyRequest, ctx: AppContext): Promise<OrgAc
 async function underOrgLock<T>(req: FastifyRequest, ctx: AppContext, fn: (tx: Client, a: OrgAccess, teams: TeamRow[]) => Promise<T>): Promise<T> {
   const first = await memberAccess(req, ctx);
   return withTx(ctx.db, async (tx) => {
-    await store.lockOrg(tx, first.orgId);
-    const a = await orgAccess(tx, first.orgId, first.userId);
+    const a = await lockedOrgAccess(tx, first.orgId, first.userId);
     return fn(tx, a, await orgTeams(tx, a.orgId));
   });
 }

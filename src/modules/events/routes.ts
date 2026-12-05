@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Type } from "typebox";
-import { mayCreateEventInTeam, mayMoveEvent, orgAccess, seesEvent, type OrgAccess } from "../../shared/access.ts";
+import { lockedOrgAccess, mayCreateEventInTeam, mayMoveEvent, orgAccess, seesEvent, type OrgAccess } from "../../shared/access.ts";
 import { pgCode, withTx, type Client } from "../../shared/db.ts";
 import { ApiError, forbidden, invalid, notFound } from "../../shared/errors.ts";
 import { parsePage, toPage } from "../../shared/pagination.ts";
@@ -17,7 +17,7 @@ import {
   requireSalesWindow,
 } from "./schemas.ts";
 import * as store from "./store.ts";
-import { findTeam, lockOrg } from "../teams/store.ts";
+import { findTeam } from "../teams/store.ts";
 
 const MAX_PER_ORDER_DEFAULT = 10;
 
@@ -66,8 +66,7 @@ async function memberEvent(req: FastifyRequest, ctx: AppContext): Promise<{ a: O
 }
 
 async function lockedAccess(tx: Client, first: OrgAccess): Promise<OrgAccess> {
-  await lockOrg(tx, first.orgId);
-  return orgAccess(tx, first.orgId, first.userId);
+  return lockedOrgAccess(tx, first.orgId, first.userId);
 }
 
 async function orgTeam(db: Client, orgId: string, teamId: string): Promise<string> {

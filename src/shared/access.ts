@@ -149,3 +149,34 @@ export function mayCreateEventInTeam(a: OrgAccess, teamId: string | null): boole
 export function mayMoveEvent(a: OrgAccess, from: string | null, to: string | null): boolean {
   return a.isOwner || (from !== null && to !== null && a.led.includes(from) && a.led.includes(to));
 }
+
+/**
+ * Lock the org row (FOR NO KEY UPDATE: other rows reference it) and read the caller's access again
+ * under it. Every writer of the team tree, team memberships or an event's team goes through this, so
+ * their checks and writes serialise per org and never act on access read before a concurrent change.
+ */
+export async function lockedOrgAccess(tx: Queryable, orgId: string, userId: string): Promise<OrgAccess> {
+  if (!(await one(tx, "SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE", [orgId]))) throw notFound();
+  return orgAccess(tx, orgId, userId);
+}
+
+/**
+ * Adding `target` to `teamId`: an owner always; a lead only if the target is already in a team of the
+ * subtree, of one of the caller's lead teams, that contains `teamId` (so only an owner adds a user to
+ * their first team). Call after managesTeam.
+ */
+export function mayAddToTeam(a: OrgAccess, target: OrgAccess, teamId: string, teams: readonly Pick<TeamRow, "id" | "parent_team_id">[]): boolean {
+  if (a.isOwner) return true;
+  const scope = new Set<string>();
+  for (const t of a.teams) {
+    if (t.role !== "lead") continue;
+    const subtree = subtreeIds(teams, [t.teamId]);
+    if (subtree.includes(teamId)) for (const id of subtree) scope.add(id);
+  }
+  return target.teams.some((t) => scope.has(t.teamId));
+}
+
+/** Removing `target` from a team: an owner always; a lead only if it is not the target's last team in the org. Call after managesTeam. */
+export function mayRemoveFromTeam(a: OrgAccess, target: OrgAccess): boolean {
+  return a.isOwner || target.teams.length > 1;
+}

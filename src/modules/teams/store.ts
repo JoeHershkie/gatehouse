@@ -8,10 +8,6 @@ export type MemberRowSeq = UserRow & { role: TeamRole; seq: number };
 
 const TEAM_COLUMNS = "id, seq, org_id, name, parent_team_id, depth, created_at";
 
-export async function lockOrg(db: Queryable, orgId: string): Promise<void> {
-  await db.query("SELECT id FROM orgs WHERE id = $1 FOR NO KEY UPDATE", [orgId]);
-}
-
 export function findTeam(db: Queryable, orgId: string, teamId: string): Promise<TeamRowSeq | undefined> {
   return one<TeamRowSeq>(db, `SELECT ${TEAM_COLUMNS} FROM teams WHERE id = $1 AND org_id = $2`, [teamId, orgId]);
 }

@@ -231,3 +231,63 @@ test("a cancelled event can still be moved off its team by the owner, so the tea
   assert.equal((await h.call("PATCH", url, t.owner.token, { team_id: null })).status, 200);
   assert.equal((await h.call("DELETE", `${teamsUrl(t)}/${team.id}`, t.owner.token)).status, 204);
 });
+
+test("a team_id-only PATCH on a cancelled event that keeps its team is 409 event_cancelled; a real move is 200", async () => {
+  const t = await buildTenant(db);
+  const music = await t.team(null, "Music");
+  const sports = await t.team(null, "Sports");
+  const staff = await t.staff();
+  const events = `/api/orgs/${t.org.id}/events`;
+  const inTeam = await t.event(music.id, "cancelled");
+  const noTeam = await t.event(null, "cancelled");
+  const stamp = async (id: string) => (await one<{ updated_at: Date }>(db, "SELECT updated_at FROM events WHERE id = $1", [id]))?.updated_at.getTime();
+  const before = [await stamp(inTeam.id), await stamp(noTeam.id)];
+
+  for (const [who, token] of [["owner", t.owner.token], ["staff", staff.token]] as const) {
+    const same = await h.call("PATCH", `${events}/${inTeam.id}`, token, { team_id: music.id });
+    assert.equal(same.status, 409, `${who}: same team`);
+    assert.equal(same.body.error?.code, "event_cancelled");
+    const stillNull = await h.call("PATCH", `${events}/${noTeam.id}`, token, { team_id: null });
+    assert.equal(stillNull.status, 409, `${who}: still no team`);
+    assert.equal(stillNull.body.error?.code, "event_cancelled");
+  }
+  assert.deepEqual([await stamp(inTeam.id), await stamp(noTeam.id)], before, "nothing written");
+
+  assert.equal((await h.call("PATCH", `${events}/${inTeam.id}`, t.owner.token, { team_id: "missing" })).status, 404, "404 before 409");
+  assert.equal((await h.call("PATCH", `${events}/${noTeam.id}`, staff.token, { team_id: music.id })).status, 403, "403 before 409");
+
+  const moved = await h.call("PATCH", `${events}/${inTeam.id}`, t.owner.token, { team_id: sports.id });
+  assert.equal(moved.status, 200);
+  assert.equal((moved.body.event as { team_id: string }).team_id, sports.id);
+  const toNone = await h.call("PATCH", `${events}/${inTeam.id}`, t.owner.token, { team_id: null });
+  assert.equal(toNone.status, 200);
+  assert.equal((toNone.body.event as { team_id: unknown }).team_id, null);
+  const toTeam = await h.call("PATCH", `${events}/${noTeam.id}`, t.owner.token, { team_id: music.id });
+  assert.equal(toTeam.status, 200);
+  assert.equal((toTeam.body.event as { team_id: string }).team_id, music.id);
+});
+
+test("removing a team member: a userId not in the team is 404 before the 403 for a caller who may not manage the team", async () => {
+  const t = await buildTenant(db);
+  const music = await t.team(null, "Music");
+  const sports = await t.team(null, "Sports");
+  const inMusic = await t.staff();
+  await t.join(music, inMusic, "member");
+  const inSports = await t.staff();
+  await t.join(sports, inSports, "member");
+  const outside = await t.staff();
+  const loose = await t.staff();
+  const url = (userId: string) => `${teamsUrl(t)}/${music.id}/members/${userId}`;
+
+  for (const [who, caller] of [["team member", inMusic], ["staff in no team", loose]] as const) {
+    for (const [what, userId] of [["a made-up id", "no-such-user"], ["an org member outside the team", outside.user.id], ["another team's member", inSports.user.id]] as const) {
+      const res = await h.call("DELETE", url(userId), caller.token);
+      assert.equal(res.status, 404, `${who}, ${what}`);
+      assert.equal(res.body.error?.code, "not_found");
+    }
+    const real = await h.call("DELETE", url(inMusic.user.id), caller.token);
+    assert.equal(real.status, 403, `${who}, a real member of the team`);
+    assert.equal(real.body.error?.code, "forbidden");
+  }
+  assert.equal((await many(db, "SELECT 1 FROM team_memberships WHERE team_id = $1", [music.id])).length, 1, "nothing removed");
+});

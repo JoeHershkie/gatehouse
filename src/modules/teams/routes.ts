@@ -141,10 +141,10 @@ async function addMember(req: FastifyRequest, reply: FastifyReply, ctx: AppConte
 async function removeMember(req: FastifyRequest, reply: FastifyReply, ctx: AppContext) {
   await underOrgLock(req, ctx, async (tx, a, teams) => {
     const team = pathTeam(req, teams);
-    if (!managesTeam(a, team.id)) throw forbidden();
-    noBody(req.body);
     const target = await orgAccess(tx, a.orgId, pathId(req, "userId"));
     if (!target.teams.some((t) => t.teamId === team.id)) throw notFound();
+    if (!managesTeam(a, team.id)) throw forbidden();
+    noBody(req.body);
     if (!mayRemoveFromTeam(a, target)) throw forbidden("Only an org owner can remove a user from their last team");
     await store.deleteMember(tx, team.id, target.userId);
   });

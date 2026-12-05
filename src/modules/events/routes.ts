@@ -135,9 +135,9 @@ async function patchEvent(req: FastifyRequest, _reply: FastifyReply, ctx: AppCon
     let teamId = event.team_id;
     if (body.team_id !== undefined && body.team_id !== event.team_id) {
       teamId = body.team_id === null ? null : await orgTeam(tx, a.orgId, body.team_id);
-      if (!mayMoveEvent(a, event.team_id, teamId)) throw forbidden("Only an org owner, or a lead of both teams, can move an event");
+      if (teamId !== event.team_id && !mayMoveEvent(a, event.team_id, teamId)) throw forbidden("Only an org owner, or a lead of both teams, can move an event");
     }
-    if (!onlyMoves) refuseCancelled(event);
+    if (!onlyMoves || teamId === event.team_id) refuseCancelled(event);
     const fields = {
       title: body.title ?? event.title,
       description: body.description ?? event.description,

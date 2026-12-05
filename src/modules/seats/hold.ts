@@ -57,14 +57,18 @@ export async function holdSeats(
   return wanted.map((l) => byLower.get(l) ?? l);
 }
 
-/** Waitlist promotion: the first available seat of the type (creation order) for the promoted order, or null. */
+/**
+ * Waitlist promotion: the first available seat of the type (creation order) for the promoted order, or null.
+ * It waits for a locked seat rather than skipping it, so a seat being released in another transaction is never
+ * passed over and a free unit always finds its seat. Call after locking the ticket type row.
+ */
 export async function holdNextSeat(db: Queryable, orderId: string, ticketTypeId: string, status: TakenStatus): Promise<string | null> {
   const rows = await many<{ label: string }>(
     db,
     `WITH next AS (
-       SELECT id FROM seats WHERE ticket_type_id = $1 AND status = 'available' ORDER BY id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED
+       SELECT id FROM seats WHERE ticket_type_id = $1 AND status = 'available' ORDER BY id LIMIT 1 FOR NO KEY UPDATE
      )
-     UPDATE seats s SET status = $3, order_id = $2 FROM next WHERE s.id = next.id RETURNING s.label`,
+     UPDATE seats s SET status = $3, order_id = $2 FROM next WHERE s.id = next.id AND s.status = 'available' RETURNING s.label`,
     [ticketTypeId, orderId, status],
   );
   return rows[0]?.label ?? null;
@@ -75,23 +79,34 @@ export async function sellOrderSeats(db: Queryable, orderId: string): Promise<vo
   await db.query("UPDATE seats SET status = 'sold' WHERE order_id = $1 AND status = 'held'", [orderId]);
 }
 
-/** A pending order dies (cancel, expiry, event cancel): its held seats are available again. */
+/**
+ * A pending order dies (cancel, expiry, event cancel): its held seats are available again. Seat locks are taken
+ * in (ticket type, lower(label)) order, the order every seat writer uses.
+ */
 export async function releaseOrderSeats(db: Queryable, orderIds: readonly string[]): Promise<void> {
   if (orderIds.length === 0) return;
   await db.query(
     `UPDATE seats SET status = 'available', order_id = NULL
-      WHERE id IN (SELECT id FROM seats WHERE order_id = ANY($1::text[]) AND status = 'held' ORDER BY id FOR NO KEY UPDATE)`,
+      WHERE id IN (SELECT id FROM seats WHERE order_id = ANY($1::text[]) AND status = 'held'
+                    ORDER BY ticket_type_id, lower(label) FOR NO KEY UPDATE)
+        AND status = 'held'`,
     [orderIds],
   );
 }
 
-/** Tickets voided by a refund or an event cancel: their sold seats are available again. */
+/**
+ * Tickets voided by a refund or an event cancel: their sold seats are available again. A seat is freed only
+ * while it still belongs to the ticket's order, so a repeated call never frees a seat someone has since bought.
+ */
 export async function releaseTicketSeats(db: Queryable, ticketIds: readonly string[]): Promise<void> {
   if (ticketIds.length === 0) return;
   await db.query(
     `UPDATE seats SET status = 'available', order_id = NULL
-      WHERE id IN (SELECT s.id FROM seats s JOIN tickets t ON t.ticket_type_id = s.ticket_type_id AND lower(t.seat) = lower(s.label)
-                    WHERE t.id = ANY($1::text[]) AND s.status = 'sold' ORDER BY s.id FOR NO KEY UPDATE OF s)`,
+      WHERE id IN (SELECT s.id FROM seats s
+                      JOIN tickets t ON t.ticket_type_id = s.ticket_type_id AND lower(t.seat) = lower(s.label) AND t.order_id = s.order_id
+                    WHERE t.id = ANY($1::text[]) AND s.status = 'sold'
+                    ORDER BY s.ticket_type_id, lower(s.label) FOR NO KEY UPDATE OF s)
+        AND status = 'sold'`,
     [ticketIds],
   );
 }
